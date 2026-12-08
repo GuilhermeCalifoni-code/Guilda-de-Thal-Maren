@@ -1,11 +1,11 @@
 # Guilda de Thal’Maren
 
-Portal de RPG persistente — v0.1.1 em desenvolvimento.
+Portal de RPG persistente — v0.1.1.
 
 React + TypeScript + Vite + Supabase Auth. Vercel para avaliação não comercial. Não inserir chaves privadas no GitHub. O banco e a infraestrutura são exclusivos deste projeto.
 
 ## Desenvolvimento
-Copie `.env.example` para `.env.local`, configure as variáveis públicas e execute `npm install` e `npm run dev`.
+Copie .env.example para .env.local, configure as variáveis públicas e execute npm install e npm run dev. npm run build gera dist. Configure Site URL e Redirect URLs no Supabase para o domínio oficial e localhost:5173, conforme necessário. Teste cadastro, confirmação por e-mail, login, logout e recuperação com conta autorizada antes do lançamento. Google e Discord ainda não habilitados. O serviço padrão de e-mail do Supabase tem limites; configure SMTP antes de convidar usuários externos.
 
 ## Escopo inicial
-Autenticação, perfis e área autenticada. Missões, PEG, mercado e Hotmart serão módulos posteriores. Google e Discord dependem de configuração dos provedores. A confirmação de e-mail permanece habilitada quando exigida pelo Supabase.
+Autenticação, perfis e área autenticada. Missões, PEG, mercado e Hotmart serão módulos posteriores. Não há cobrança nesta prévia. A promoção de cargos é feita exclusivamente por administrador de banco autorizado. Migração inicial em supabase/migrations.
