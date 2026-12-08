@@ -1,0 +1,2 @@
+alter table public.account_admin_audit drop constraint account_admin_audit_action_check;
+alter table public.account_admin_audit add constraint account_admin_audit_action_check check(action in ('create','password_reset','role_change'));

@@ -1,17 +1,15 @@
-# Guilda de Thal’Maren
+# Guilda de Thal’Maren — v0.2.0
 
-Portal de RPG persistente — v0.1.3.
-
-React + TypeScript + Vite + Supabase Auth. Vercel para avaliação não comercial. Não inserir chaves privadas no GitHub. O banco e a infraestrutura são exclusivos deste projeto.
+Portal privado de RPG persistente. React, TypeScript, Vite e Supabase Auth. Vercel para avaliação não comercial.
 
 ## Desenvolvimento
-Copie .env.example para .env.local, configure as variáveis públicas e execute npm install e npm run dev. npm run build gera dist. Configure Site URL e Redirect URLs no Supabase para o domínio oficial e localhost:5173, conforme necessário. Teste cadastro, confirmação por e-mail, login, logout e recuperação com conta autorizada antes do lançamento. Google e Discord ainda não habilitados. O serviço padrão de e-mail do Supabase tem limites; configure SMTP antes de convidar usuários externos.
+Copie .env.example para .env.local e configure as variáveis públicas. npm install; npm run dev; npm run build. Nunca versionar chaves privadas ou senhas.
 
-## Escopo inicial
-Autenticação, perfis e área autenticada. Missões, PEG, mercado e Hotmart serão módulos posteriores. Não há cobrança nesta prévia. A promoção de cargos é feita exclusivamente por administrador de banco autorizado. Migração inicial em supabase/migrations.
+## Acesso
+Sem cadastro público na interface. Trigger de criação rejeita usuários sem marca administrativa em app_metadata (não controlável pelo cliente). Configure também Authentication > Providers / configurações de acesso para desabilitar signups públicos no dashboard do Supabase. Quatro cargos: player, gm, admin, super_admin. O primeiro Super ADM é provisionado pelo operador autorizado do banco; não existe senha padrão ou promoção por cadastro. O e-mail da conta inicial deve ser confirmado. A função guild-accounts valida JWT com getUser, confirmação e cargo atual no banco antes de listar, criar, redefinir senha ou alterar cargos. verify_jwt=false no gateway porque a validação é feita na função; chaves privilegiadas nunca são enviadas ao frontend. Contas administrativas são criadas com email_confirm=true, cabendo ao Super ADM verificar a identidade do destinatário. Senhas novas têm mínimo de 12 caracteres; não são salvas em logs ou tabelas próprias. Auditoria registra somente ator, alvo, ação e horário. A função não permite alterar o próprio cargo. A alteração de senha pelo próprio endpoint Auth do Supabase não está bloqueada por esta interface. Antes de uso real, testar login, criação, negação de acesso por cargo, redefinição, revogação de sessões, auditoria e confirmar configurações Auth.
 
-## Identidade visual
-Artes locais em `public/assets/`: fundo desktop, fundo mobile e marca recortada. WebP compacto para carregamento rápido. Autenticação e políticas do banco preservadas.
+## Home
+Navegação conforme cargo, módulos em preparação identificados como tais. A gestão de contas é a única operação administrativa implementada nesta versão. Sem dados fictícios, cobrança ou gestão de missões ainda. RLS permanece ativo. Imagens locais preservadas.
 
-## V0.1.3 — Tela de login
-Composição baseada na referência aprovada. Fundos WebP próximos da resolução original, marca WebP com canal alfa real, hierarquia editorial e layout adaptado a telas estreitas. A sessão continua persistente e os provedores sociais permanecem desabilitados até configuração. Sem alterações no backend.
+## Migrações
+Em supabase/migrations. A atribuição do proprietário inicial foi feita separadamente e não é incluída em SQL público.

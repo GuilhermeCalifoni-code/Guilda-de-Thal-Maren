@@ -1,0 +1,2 @@
+[functions.guild-accounts]
+verify_jwt = false
