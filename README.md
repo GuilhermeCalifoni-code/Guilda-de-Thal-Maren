@@ -19,3 +19,6 @@ Home com indicadores reais; fichas básicas com matriz padrão; missão e faixa 
 
 ## V0.4.0 — refinamento
 Edição segura de registros de personagens (sem alteração de progressão), contratos sem reservas, verbetes e rumores pendentes. Cancelamento administrativo com liberação de vagas e restituição de créditos do ciclo atual. Diálogos temáticos nativos acessíveis, detalhes e filtros de contratos, destaque do aventureiro, histórico de compras. Anotações mecânicas de ficha ainda dependem de validação do mestre.
+
+## V0.5.0
+Ficha de regras estruturada e revisão manual por mestre responsável ou ADM; lista de espera sem consumo de crédito com aviso de vagas; mensagens persistentes para reservas, cancelamentos, recompensas, evolução, compras e revisão; filtros locais e consulta da auditoria de acessos. As fichas não possuem cálculo automático integral de regras D&D, e a lista de espera notifica, sem reservar automaticamente.

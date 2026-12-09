@@ -54,3 +54,6 @@ Cada item só é concluído quando a interface corresponde ao design, a persist�
 ## V0.4.0 — execução parcial
 - Edição de registros, cancelamento administrativo, filtros e detalhes de contratos, diálogos e histórico de compras implementados no código. Não equivalem à homologação E2E.
 - Restam ficha mecânica completa, gestão de membros ampliada, imagens individuais, automações, integrações e validação em navegador.
+
+## V0.5.0 — execução
+- Ficha estruturada e revisão, lista de espera e mensageiros implementados; busca e auditoria administrativa. Sem alegação de homologação completa.
