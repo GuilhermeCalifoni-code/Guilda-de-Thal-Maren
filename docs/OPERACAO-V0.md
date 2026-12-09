@@ -57,3 +57,14 @@ Cada item só é concluído quando a interface corresponde ao design, a persist�
 
 ## V0.5.0 — execução
 - Ficha estruturada e revisão, lista de espera e mensageiros implementados; busca e auditoria administrativa. Sem alegação de homologação completa.
+
+### Evidência de QA — V0.5.0
+- [x] Vercel: READY, domínio oficial associado, commit de frontend 46fa82d.
+- [x] Teste SQL transacional sob role authenticated: edição de ficha ignora alterações de PEG, nível e ouro; contrato sem reservas editável; contrato reservado bloqueia edição; cancelamento administrativo restaura crédito do ciclo atual.
+- [x] Teste SQL transacional com dois usuários confirmados: ficha enviada e aprovada; lista de espera sem débito; privacidade de notificações por proprietário; cancelamento abre vaga e gera aviso; reserva encerra espera; relatório distribui PEG e ouro e gera mensagens; leitura de mensagens.
+- [x] Bug de ambiguidade SQL descoberto durante QA e corrigido na migração 20261209202845; repetição do teste bem-sucedida.
+- [x] 13 tabelas guild_* com RLS; acesso anônimo às novas RPCs negado; nenhum personagem/contrato de teste persistiu.
+- [x] Auditor de segurança: resta alerta de proteção contra senhas vazadas; nenhuma outra ocorrência retornada.
+- [ ] E2E autenticado por navegador: DNS/rede do ambiente indisponível para o domínio; não homologado.
+- [ ] Não confundir ausência de logs de runtime da Vercel com ausência de erros no navegador.
+- [ ] Regras de D&D automáticas, retratos individuais, novas artes por missão/item, calendário, suspensão, gestão financeira completa, integração/renovação Hotmart, ofertas automáticas e barganha IA permanecem abertas. Lista de espera avisa vagas sem garantir prioridade ou reserva automática. Ficha mecânica é registro manual revisável, não motor de regras.
