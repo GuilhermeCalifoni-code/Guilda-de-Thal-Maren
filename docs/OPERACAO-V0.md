@@ -68,3 +68,6 @@ Cada item só é concluído quando a interface corresponde ao design, a persist�
 - [ ] E2E autenticado por navegador: DNS/rede do ambiente indisponível para o domínio; não homologado.
 - [ ] Não confundir ausência de logs de runtime da Vercel com ausência de erros no navegador.
 - [ ] Regras de D&D automáticas, retratos individuais, novas artes por missão/item, calendário, suspensão, gestão financeira completa, integração/renovação Hotmart, ofertas automáticas e barganha IA permanecem abertas. Lista de espera avisa vagas sem garantir prioridade ou reserva automática. Ficha mecânica é registro manual revisável, não motor de regras.
+
+## V0.6.0 — Ambientes imersivos
+Mural de madeira com contratos em pergaminho e aviso vazio, mercado por balcões com ilustrações vetoriais de equipamentos, biblioteca como acervo aberto, crônicas encadernadas, registro de aventureiro e navegação de ambientes. Texturas locais e transições CSS com prefers-reduced-motion. Artes existentes reutilizadas; operações e banco inalterados. Validação visual real permanece pendente.

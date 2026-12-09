@@ -22,3 +22,6 @@ Edição segura de registros de personagens (sem alteração de progressão), co
 
 ## V0.5.0
 Ficha de regras estruturada e revisão manual por mestre responsável ou ADM; lista de espera sem consumo de crédito com aviso de vagas; mensagens persistentes para reservas, cancelamentos, recompensas, evolução, compras e revisão; filtros locais e consulta da auditoria de acessos. As fichas não possuem cálculo automático integral de regras D&D, e a lista de espera notifica, sem reservar automaticamente.
+
+## V0.6.0 — Ambientes imersivos
+Mural de madeira com contratos em pergaminho e aviso vazio, mercado por balcões com ilustrações vetoriais de equipamentos, biblioteca como acervo aberto, crônicas encadernadas, registro de aventureiro e navegação de ambientes. Texturas locais e transições CSS com prefers-reduced-motion. Artes existentes reutilizadas; operações e banco inalterados. Validação visual real permanece pendente.
