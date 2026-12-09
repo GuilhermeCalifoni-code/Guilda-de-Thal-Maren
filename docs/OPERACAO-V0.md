@@ -50,3 +50,7 @@ Data: 2026-12-09. Base: V0.3.0 publicada (01db066) e correção de provisionamen
  
 ## Critério de aceite
 Cada item só é concluído quando a interface corresponde ao design, a persistência é conferida, erros previsíveis são tratados, permissões são testadas e evidências ficam registradas. P0 antes de expansão. Sem dados falsamente apresentados como reais.
+
+## V0.4.0 — execução parcial
+- Edição de registros, cancelamento administrativo, filtros e detalhes de contratos, diálogos e histórico de compras implementados no código. Não equivalem à homologação E2E.
+- Restam ficha mecânica completa, gestão de membros ampliada, imagens individuais, automações, integrações e validação em navegador.
