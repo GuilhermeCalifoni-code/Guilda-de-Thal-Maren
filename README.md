@@ -13,3 +13,6 @@ Navegação conforme cargo, módulos em preparação identificados como tais. A 
 
 ## Migrações
 Em supabase/migrations. A atribuição do proprietário inicial foi feita separadamente e não é incluída em SQL público.
+
+## V0.3.0 — módulos principais
+Home com indicadores reais; fichas básicas com matriz padrão; missão e faixa de nível; reserva atômica com créditos mensais administrados manualmente; cancelamento até 48 horas; encerramento atômico com PEG e ouro; inventário e compras; ofertas de 0–10% administradas manualmente; biblioteca; boatos com validação Super ADM; arquivo; administração. Arte local recortada dos conceitos aprovados. Catálogo inicial de cinco itens sujeito à revisão. Sem dados fictícios de jogadores ou missões. Não há integração de pagamentos, renovação automatizada, espera, morte, criação completa de fichas, venda, barganha por IA ou ajuste de classe automatizado. A regra de cancelamento foi interpretada como até 48h antes; devolução só para o ciclo vigente. Regras de autorização verificadas no banco por RPCs com funções privadas e RLS. Teste E2E com contas autorizadas ainda obrigatório.
