@@ -28,3 +28,6 @@ Mural de madeira com contratos em pergaminho e aviso vazio, mercado por balcões
 
 ## V0.7.0 — Mapas de exploração
 Mural de missões com quatro ramificações expansíveis por dificuldade, contagens reais conforme filtros, pergaminhos selecionáveis e detalhes com as operações já existentes. Boatos agrupados em Rumores, Confirmados e Contestados. Nenhuma conexão narrativa ou bloqueio de progressão foi inventado. Animações CSS leves, layout responsivo e movimento reduzido. Banco inalterado. Homologação visual autenticada pendente.
+
+## V0.7.1 — Artes HD
+Quatro ambientes com imagens independentes de 1440 × 810 em WebP: salão, mural de missões, mercado e biblioteca. Mantidos o login, as imagens específicas de outros registros e as regras de negócio.
