@@ -34,3 +34,6 @@ Quatro ambientes com imagens independentes de 1440 × 810 em WebP: salão, mural
 
 ## V0.8.0 — interface de jogo
 Salão em cenário integral com seis destinos clicáveis e HUD compacto; menu de navegação sob demanda; mural com ramificações laterais e contrato aberto ao lado; mercado com expositor selecionável e painel de compra; ficha com brasão neutro, mochila e caminho de progressão. As artes aprovadas são utilizadas como cenário, sem textos ou botões rasterizados dos mockups. Regras, dados e permissões preservados. Layout responsivo, sem bibliotecas adicionais. Homologação autenticada no navegador pendente.
+
+## V0.8.1 — Salão explorável
+Arte independente sem interface rasterizada, com biblioteca, escadaria, quadro de contratos, arquivo, mercado e taverna físicos. Coordenadas dos pontos ancoradas à dimensão da imagem, layout de largura integral corrigido com especificidade contra CSS legado, mapa rolável em telas estreitas. Banco inalterado.
