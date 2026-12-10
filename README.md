@@ -40,3 +40,6 @@ Arte independente sem interface rasterizada, com biblioteca, escadaria, quadro d
 
 ## V0.8.2 — Mural físico
 Contratos reais visíveis por dificuldade em um mural de madeira com pergaminhos, selos e fios. Seleção abre o contrato integral; operações existentes preservadas. Sem alteração no banco.
+
+## V0.8.3 — Movimento do mural
+Entrada escalonada dos ramos, acomodação discreta dos pergaminhos, reflexo dos selos em interação e abertura suave dos detalhes. Animações finitas CSS de até 800 ms, respeito a movimento reduzido; nenhuma mudança em banco, regras ou dependências.

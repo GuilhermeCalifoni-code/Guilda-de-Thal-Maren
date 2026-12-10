@@ -112,3 +112,34 @@
 @media(max-width:1000px){.contract-wall{border-width:8px;padding:22px}.wall-lanes{gap:14px}.wall-category strong{font-size:24px}.wall-contract strong{font-size:19px}}
 @media(max-width:720px){.room-missions.game-world .dash-content{padding:16px 12px}.contract-room-heading{align-items:flex-start;flex-direction:column}.contract-controls{padding:10px}.contract-controls .contract-toolbar>label{max-width:none;width:100%}.contract-wall{padding:18px 12px;border-width:6px}.wall-header{padding:10px 14px;gap:10px}.wall-header h2{font-size:24px}.wall-branches{display:none}.wall-lanes{grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 14px;margin-top:25px}.wall-category{min-height:155px}.wall-papers{padding-top:20px}.wall-papers:before{height:20px}.wall-contract{padding:17px 9px 10px}.wall-contract strong{font-size:18px}.wall-opened-contract .contract-paper{padding:15px}.wall-opened-contract .contract-paper h3{font-size:25px}}
 @media(prefers-reduced-motion:reduce){.wall-category,.wall-contract{transition:none;transform:none!important}.wall-opened-contract{animation:none}}
+
+/* V0.8.3 — subtle, finite noticeboard motion; no JS animation or new assets. */
+.contract-wall .wall-seal{position:relative;isolation:isolate}
+.contract-wall .wall-seal::after{content:"";position:absolute;inset:2px;border-radius:50%;background:radial-gradient(ellipse at 30% 18%,#fff5ce65,transparent 64%);opacity:0;pointer-events:none}
+.contract-wall .wall-category:focus-visible,.contract-wall .wall-contract:focus-visible{outline:2px solid #f7dd9c;outline-offset:4px}
+@media(prefers-reduced-motion:no-preference){
+ .contract-wall .wall-header{animation:wall-heading-in .38s ease-out both}
+ .contract-wall .wall-branches{animation:wall-thread-in .42s .10s ease-out both;transform-origin:top center}
+ .contract-wall .wall-lane{animation:wall-lane-in .36s cubic-bezier(.2,.65,.35,1) both}
+ .contract-wall .wall-lane:nth-child(1){animation-delay:.06s}
+ .contract-wall .wall-lane:nth-child(2){animation-delay:.12s}
+ .contract-wall .wall-lane:nth-child(3){animation-delay:.18s}
+ .contract-wall .wall-lane:nth-child(4){animation-delay:.24s}
+ .contract-wall .wall-category,.contract-wall .wall-contract{transform-origin:50% 6px}
+ .contract-wall .wall-contract{animation:wall-paper-settle .8s cubic-bezier(.25,.55,.35,1) both}
+ .contract-wall .wall-contract:nth-child(2){animation-delay:.05s}
+ .contract-wall .wall-contract:nth-child(n+3){animation-delay:.10s}
+ .contract-wall .wall-category:hover .wall-seal::after,.contract-wall .wall-category:focus-visible .wall-seal::after,.contract-wall .wall-lane.active .wall-seal::after{opacity:.85}
+ .contract-wall .wall-seal::after{transition:opacity .22s ease}
+ .contract-wall .wall-opened-contract{animation:wall-unfold .36s cubic-bezier(.2,.7,.3,1) both;transform-origin:top center}
+ .contract-wall .wall-contract:focus-visible,.contract-wall .wall-category:focus-visible{animation:none}
+}
+@keyframes wall-heading-in{from{opacity:.65;translate:0 -4px}to{opacity:1;translate:0 0}}
+@keyframes wall-thread-in{from{opacity:.15;scale:1 .8}to{opacity:1;scale:1 1}}
+@keyframes wall-lane-in{from{opacity:.55;translate:0 6px}to{opacity:1;translate:0 0}}
+@keyframes wall-paper-settle{0%{rotate:-.6deg;opacity:.7}35%{rotate:.35deg;opacity:1}68%{rotate:-.12deg}100%{rotate:0deg;opacity:1}}
+@keyframes wall-unfold{from{opacity:.45;translate:0 -7px;scale:1 .985}to{opacity:1;translate:0 0;scale:1 1}}
+@media(prefers-reduced-motion:reduce){
+ .contract-wall .wall-header,.contract-wall .wall-branches,.contract-wall .wall-lane,.contract-wall .wall-contract,.contract-wall .wall-opened-contract{animation:none!important;translate:none;rotate:none;scale:none}
+ .contract-wall .wall-seal::after{transition:none}
+}
