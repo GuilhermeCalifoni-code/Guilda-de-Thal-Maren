@@ -31,3 +31,6 @@ Mural de missões com quatro ramificações expansíveis por dificuldade, contag
 
 ## V0.7.1 — Artes HD
 Quatro ambientes com imagens independentes de 1440 × 810 em WebP: salão, mural de missões, mercado e biblioteca. Mantidos o login, as imagens específicas de outros registros e as regras de negócio.
+
+## V0.8.0 — interface de jogo
+Salão em cenário integral com seis destinos clicáveis e HUD compacto; menu de navegação sob demanda; mural com ramificações laterais e contrato aberto ao lado; mercado com expositor selecionável e painel de compra; ficha com brasão neutro, mochila e caminho de progressão. As artes aprovadas são utilizadas como cenário, sem textos ou botões rasterizados dos mockups. Regras, dados e permissões preservados. Layout responsivo, sem bibliotecas adicionais. Homologação autenticada no navegador pendente.
