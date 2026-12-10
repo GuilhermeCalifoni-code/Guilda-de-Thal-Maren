@@ -43,3 +43,6 @@ Contratos reais visíveis por dificuldade em um mural de madeira com pergaminhos
 
 ## V0.8.3 — Movimento do mural
 Entrada escalonada dos ramos, acomodação discreta dos pergaminhos, reflexo dos selos em interação e abertura suave dos detalhes. Animações finitas CSS de até 800 ms, respeito a movimento reduzido; nenhuma mudança em banco, regras ou dependências.
+
+## V0.8.4 — UX autoexplicativa
+Próximos passos contextuais no salão, descrições dos destinos, orientação para criar personagem ou liberar créditos, distinção entre PEG/ouro/créditos, ajuda opcional por ambiente, detalhes de contrato com rolagem automática, instruções administrativas e atalhos para resolver bloqueios. Sem mudanças nas regras ou no banco.
