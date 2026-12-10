@@ -37,3 +37,6 @@ Salão em cenário integral com seis destinos clicáveis e HUD compacto; menu de
 
 ## V0.8.1 — Salão explorável
 Arte independente sem interface rasterizada, com biblioteca, escadaria, quadro de contratos, arquivo, mercado e taverna físicos. Coordenadas dos pontos ancoradas à dimensão da imagem, layout de largura integral corrigido com especificidade contra CSS legado, mapa rolável em telas estreitas. Banco inalterado.
+
+## V0.8.2 — Mural físico
+Contratos reais visíveis por dificuldade em um mural de madeira com pergaminhos, selos e fios. Seleção abre o contrato integral; operações existentes preservadas. Sem alteração no banco.
