@@ -36,3 +36,54 @@
 @media(max-width:760px){.guild-world .portal-banner{min-height:180px}.guild-world .banner-content{padding:24px 18px}.guild-world .portal-stats .dash-card{padding:14px 12px}.room-home .portal-columns{grid-template-columns:1fr}.destination-door{min-height:165px}.destination-caption{padding:12px}.destination-caption strong{font-size:20px}.destination-caption small{font-size:10px}.library-book{grid-template-columns:1fr}.library-book .book-page{padding:23px}.physical-board,.market-counter,.chronicle-shelf{padding:18px 12px;border-width:6px}.physical-board .contract-grid,.physical-board .rumor-grid{gap:24px}.wood-inscription{padding:10px 12px;gap:10px}.adventurer-desk{padding:8px}.merchant-door{min-height:112px}.merchant-door strong{font-size:15px}}
 @media(max-width:420px){.destination-grid{gap:9px}.destination-door{min-height:150px}.destination-caption strong{font-size:19px}.destination-caption small{display:none}.guild-world .portal-banner>.portal-art{opacity:.65}.physical-board .contract-grid,.physical-board .rumor-grid{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){.room-stage{animation:none}.guild-world .guild-sidebar nav button,.destination-door,.destination-door>.portal-art,.merchant-door,.contract-paper,.item-glyph,.guild-world .dash-action{transition:none!important}.guild-world .guild-sidebar nav button:hover,.destination-door:hover,.destination-door:hover>.portal-art,.merchant-door:hover,.merchant-door.chosen,.contract-paper:hover,.market-counter .portal-card:hover .item-glyph,.guild-world .dash-action:hover:not(:disabled){transform:none}}
+
+/* V0.7 — mapas de contratos e relatos. */
+.guild-world .branch-board{padding:clamp(16px,3vw,38px);background:radial-gradient(ellipse at 50% 12%,#9c704933,transparent 55%),url('/assets/wood-planks.svg') center/420px auto,#382519;min-height:330px}
+.branch-tree{position:relative;margin:0 auto;max-width:1160px;text-align:center}
+.tree-root{display:inline-flex;align-items:center;gap:13px;background:linear-gradient(140deg,#2c1b12,#56351e);color:#efd3a4;border:3px double #bd935b;padding:12px 22px;box-shadow:0 6px 15px #0006;border-radius:4px;cursor:pointer}
+.tree-root strong{display:block;font:600 clamp(21px,2.5vw,30px)/1.1 var(--serif)}
+.tree-root small{display:block;color:#ddc29c;font-size:11px;margin-top:6px}
+.tree-root svg{width:33px;height:33px;color:#d4a764;flex:none}
+.tree-trunk{width:2px;height:30px;background:repeating-linear-gradient(to bottom,#b69769 0 6px,transparent 6px 9px);margin:auto}
+.tree-branches{position:relative;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(9px,1.8vw,24px);padding-top:29px}
+.tree-branches.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+.tree-branches:before{content:"";position:absolute;top:0;left:12.5%;right:12.5%;border-top:2px dashed #c1a071}
+.tree-branches.three:before{left:16.666%;right:16.666%}
+.tree-branch{position:relative;min-width:0;--seal:#9a825b;--seal-dark:#5d4931}
+.tree-branch:before{content:"";position:absolute;top:-29px;left:50%;height:29px;border-left:2px dashed #c1a071}
+.tree-branch.tone-easy{--seal:#8f9d65;--seal-dark:#48592e}.tree-branch.tone-medium{--seal:#c7a45b;--seal-dark:#71521f}.tree-branch.tone-hard{--seal:#d18a51;--seal-dark:#884a26}.tree-branch.tone-deadly{--seal:#ba6656;--seal-dark:#742e26}.tree-branch.tone-rumor{--seal:#c7a45b;--seal-dark:#71521f}.tree-branch.tone-confirmed{--seal:#8f9d65;--seal-dark:#48592e}.tree-branch.tone-contested{--seal:#ba6656;--seal-dark:#742e26}
+.tree-branch-button{position:relative;display:flex;flex-direction:column;align-items:center;gap:8px;min-height:176px;width:100%;padding:16px 8px 12px;color:#3b291b;background:#e7d3a7 url('/assets/parchment.svg') center/cover;border:2px solid #a98552;border-radius:2px;box-shadow:2px 6px 12px #0007;transition:transform .18s,box-shadow .18s,border-color .18s}
+.tree-branch-button:before{content:"";position:absolute;inset:5px;border:1px solid #8a684b50;pointer-events:none}
+.tree-branch-button:hover,.tree-branch-button[aria-expanded=true]{transform:translateY(-3px);border-color:var(--seal);box-shadow:0 0 0 2px var(--seal-dark),2px 9px 18px #0007}
+.tree-seal{display:grid;place-items:center;width:45px;height:45px;border:3px double #f3d8a988;border-radius:50%;color:#fff0ce;background:radial-gradient(circle at 35% 25%,var(--seal),var(--seal-dark));box-shadow:0 3px 6px #422b1d50}
+.tree-seal svg{width:25px;height:25px;stroke-width:1.5}
+.tree-branch-button strong{font:600 clamp(19px,2.1vw,27px)/1.12 var(--serif);color:#412a1b;overflow-wrap:anywhere}
+.tree-branch-button small{font-size:11px;color:#604a33;line-height:1.35}
+.tree-branch-button .tree-count{font-size:11px;font-weight:650;color:#fff0ce;background:var(--seal-dark);padding:4px 8px;border-radius:20px;margin-top:auto}
+.tree-chevron{font-size:12px;color:#67472b;line-height:1;transition:transform .2s}.tree-branch-button[aria-expanded=true] .tree-chevron{transform:rotate(180deg)}
+.tree-guide{font:italic 16px/1.5 var(--serif);color:#f0d8b2;margin:28px 0 4px}
+.tree-expansion{position:relative;margin:34px 0 0;padding:22px clamp(10px,2vw,26px) 16px;border:1px solid #c6a16a80;background:#1f140fb5;box-shadow:inset 0 0 20px #0004;animation:tree-reveal .28s ease-out}
+.tree-expansion:before{content:"";position:absolute;top:-34px;left:50%;height:34px;border-left:2px dashed #c1a071}
+.tree-expansion-head{display:flex;justify-content:space-between;align-items:center;gap:12px;text-align:left;margin-bottom:14px}
+.tree-expansion-head h3{font:500 25px/1.2 var(--serif);color:#edce99;margin:0}
+.tree-expansion-head p{font-size:11px;margin:5px 0 0;color:#cdb79b}
+.tree-node-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:18px;padding:20px 0 5px;position:relative}
+.tree-node-grid:before{content:"";position:absolute;top:0;left:0;right:0;border-top:1px dashed #b69361}
+.tree-node{position:relative;width:100%;display:flex;flex-direction:column;gap:8px;align-items:stretch;text-align:left;padding:9px;background:#e4cda0 url('/assets/parchment.svg') center/cover;border:1px solid #a47d49;color:#3b2617;border-radius:2px;box-shadow:0 4px 8px #0005;transition:transform .18s,box-shadow .18s}
+.tree-node:before{content:"";position:absolute;top:-21px;left:50%;height:20px;border-left:1px dashed #b69361}
+.tree-node:hover,.tree-node[aria-expanded=true]{transform:translateY(-2px);box-shadow:0 0 0 2px #d5ab71,0 5px 12px #0006}
+.tree-node>.portal-art{width:100%;aspect-ratio:16/9;border:1px solid #9f7e52}
+.tree-node strong{font:600 19px/1.2 var(--serif);overflow-wrap:anywhere}.tree-node small{font-size:11px;line-height:1.45;color:#60462d}.tree-node-label{font-size:10px;letter-spacing:.06em;color:#76502b;margin-top:auto;padding-top:5px;border-top:1px solid #aa8a5c77}
+.tree-selected{padding-top:18px;max-width:760px;margin:auto;animation:tree-reveal .25s ease-out}
+.tree-selected .contract-paper{width:100%;text-align:left}
+.tree-selected .contract-paper>.portal-art{aspect-ratio:16/7;max-height:230px}
+.tree-selected .contract-paper .description{display:block;-webkit-line-clamp:unset;overflow:visible;white-space:pre-wrap}
+.tree-selected .contract-paper .portal-card-body{padding:16px;gap:12px}
+.tree-selected .rumor-scroll{text-align:left}
+.tree-selected .rumor-scroll .preserve{overflow-wrap:anywhere}
+.tree-empty{border:1px dashed #bd9d6b80;padding:20px 12px;color:#e3c7a0;font:italic 17px/1.5 var(--serif)}
+.tree-selected-close{display:flex;justify-content:flex-end;margin:0 0 17px}
+@keyframes tree-reveal{from{opacity:0;transform:translateY(-5px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:760px){.tree-branches{grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 10px;padding-top:20px}.tree-branches.three{grid-template-columns:repeat(3,minmax(0,1fr))}.tree-branches:before{left:25%;right:25%}.tree-branches.three:before{left:16.666%;right:16.666%}.tree-branch:before{top:-20px;height:20px}.tree-branch-button{min-height:152px;padding:12px 5px 9px}.tree-seal{width:38px;height:38px}.tree-seal svg{width:21px;height:21px}.tree-branch-button strong{font-size:20px}.tree-branch-button small{font-size:10px}.tree-root{padding:10px 12px}.tree-node-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.tree-node strong{font-size:17px}.tree-expansion{padding:16px 10px 12px}.tree-expansion-head h3{font-size:21px}.tree-selected .contract-paper .portal-card-body{padding:6px}}
+@media(max-width:400px){.tree-branches.three{grid-template-columns:1fr;gap:22px}.tree-branches.three:before{display:none}.tree-branches.three .tree-branch-button{min-height:105px;gap:5px}.tree-node-grid{grid-template-columns:1fr}.tree-branch-button strong{font-size:18px}}
+@media(prefers-reduced-motion:reduce){.tree-expansion,.tree-selected{animation:none}.tree-branch-button,.tree-node,.tree-chevron{transition:none}.tree-branch-button:hover,.tree-branch-button[aria-expanded=true],.tree-node:hover,.tree-node[aria-expanded=true]{transform:none}}
