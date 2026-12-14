@@ -1,0 +1,25 @@
+
+/* V0.9.0 — restrained atmosphere, accessible login and account controls. */
+.login-shell .panel{border-radius:13px;border-color:#b58b54b0;box-shadow:0 24px 70px #0009,inset 0 0 0 3px #c89b5320;background:linear-gradient(145deg,#251e19f5,#181513f7 62%,#251c16f5)}
+.login-shell .panel:after{content:"";position:absolute;inset:7px;border:1px solid #b38f4e25;border-radius:8px;pointer-events:none}
+.login-ambient{position:absolute;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(ellipse at 17% 37%,#d5a15818,transparent 46%),radial-gradient(ellipse at 85% 18%,#e4a75012,transparent 48%)}
+.login-shell .brand-heading{max-width:340px}.login-shell .brand h2{font-weight:500}.login-shell .brand-description{max-width:470px}
+.login-shell .field{border-radius:5px;min-height:52px}.login-shell .primary,.login-shell .secondary{border-radius:5px}.login-shell .icon{min-width:44px;min-height:44px}
+.login-shell .field:focus-within{outline:2px solid #e2b878;outline-offset:2px}
+.login-shell .safe{display:flex;align-items:center;justify-content:center;gap:6px}.login-shell .safe svg{width:13px;height:13px}
+.login-shell .closed-access{font-size:13px;color:#dfcdb3;line-height:1.5}.login-shell .closed-access p{margin:5px 0 8px}
+.auth-check{display:flex!important;align-items:center;gap:8px;font:400 13px system-ui,sans-serif;color:#dfd0bb}
+.auth-check input[type=checkbox]{display:inline-block;width:18px;height:18px;min-height:0;padding:0;margin:0;accent-color:#b38a53;flex:none}
+.caps-warning,.login-error{margin:0}.caps-warning{font-size:12px;color:#edbd78}
+.login-progress{text-align:center;padding:24px 0}.login-progress h2{font:500 29px var(--serif);margin:16px 0 8px}.login-progress p{font-size:13px;color:#cbbba7}
+.login-spinner{display:inline-block;width:20px;height:20px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:login-spin .85s linear infinite;vertical-align:middle;flex:none}
+.login-progress .login-spinner{width:32px;height:32px;color:#d0a773}.auth-back{display:block;margin:12px auto}
+.account-security-dialog{color:#f0e3ce;background:#231c17;border:1px solid #b79761;border-radius:8px;padding:24px;width:min(540px,calc(100vw - 28px));max-height:calc(100svh - 32px);overflow:auto;box-shadow:0 18px 60px #0009}
+.account-security-dialog::backdrop{background:#100c0ae0}.account-security-dialog header{padding-inline:20px}.account-security-dialog header h2{font-size:30px}.account-security-dialog section{border-top:1px solid #b7996540;margin-top:20px;padding-top:16px}.account-security-dialog section h3{font:600 21px var(--serif);margin:0 0 8px;color:#e5c28a}.account-security-dialog section p{font-size:13px;color:#d5c6b0;line-height:1.6}.account-security-dialog form{gap:12px}.account-security-dialog .security-close{position:absolute;top:10px;right:10px;width:36px;height:36px;background:none;border:1px solid #9e805470;color:#e9c58b;font-size:22px}.account-security-dialog .secondary{min-height:44px;font-size:16px;border-radius:4px}.auth-enrollment img{display:block;max-width:200px;background:#fff;padding:8px;margin:14px auto}.auth-enrollment code{display:block;overflow-wrap:anywhere;user-select:all;font-size:12px;padding:10px}.auth-enrollment details{margin:12px 0}
+@keyframes login-spin{to{transform:rotate(360deg)}}
+@keyframes login-entrance{from{opacity:.55;transform:translateY(7px)}to{opacity:1;transform:none}}
+@keyframes login-light{0%,100%{opacity:.7}50%{opacity:1}}
+@media(prefers-reduced-motion:no-preference){.login-shell .brand-inner,.login-shell .panel{animation:login-entrance .55s ease-out both}.login-shell .panel{animation-delay:.08s}.login-ambient{animation:login-light 7s ease-in-out infinite}.game-world>.dashboard-main{animation:login-entrance .25s ease-out both}}
+@media(prefers-reduced-motion:reduce){.login-spinner{animation:none;border-right-color:currentColor}.login-shell .brand-inner,.login-shell .panel,.login-ambient{animation:none}}
+@media(max-width:860px){.login-shell .brand-heading{width:min(100%,220px)}.login-shell .panel{padding:25px 20px 22px}.login-shell .options{gap:12px}.login-shell .brand h2{font-size:24px}.auth-check{font-size:12px}}
+@media(max-width:375px){.login-shell .panel{padding:20px 15px}.login-shell .brand-heading{width:178px}.login-shell .options{align-items:flex-start}.login-shell .auth-check{font-size:11px}}

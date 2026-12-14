@@ -46,3 +46,6 @@ Entrada escalonada dos ramos, acomodação discreta dos pergaminhos, reflexo dos
 
 ## V0.8.4 — UX autoexplicativa
 Próximos passos contextuais no salão, descrições dos destinos, orientação para criar personagem ou liberar créditos, distinção entre PEG/ouro/créditos, ajuda opcional por ambiente, detalhes de contrato com rolagem automática, instruções administrativas e atalhos para resolver bloqueios. Sem mudanças nas regras ou no banco.
+
+## V0.9.0 — Login e segurança da conta
+Interface refinada, contraste, movimento reduzido, estados de validação/repetição, Caps Lock, persistência local ou por aba, ajuda de recuperação assistida, troca de senha, TOTP opt-in e desafio para sessões com fator verificado, revogação das outras sessões e testes unitários no build. Sem cadastro público no frontend. Pendências: configuração nativa de signup/rate limits, MFA obrigatório no servidor, senha temporária obrigatória, suspensão/revogação imediata, recuperação automática/SMTP e E2E autenticado. Não houve alteração das contas nem das políticas de banco nesta release.
