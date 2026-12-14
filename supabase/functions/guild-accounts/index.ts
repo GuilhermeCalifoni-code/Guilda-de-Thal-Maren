@@ -19,6 +19,16 @@ Deno.serve(async(req)=>{
  if(authError||!user||!user.email_confirmed_at)return reply(401,{error:'Sessão inválida ou e-mail não confirmado.'});
  const {data:actor,error:roleError}=await db.from('profiles').select('role').eq('id',user.id).single();
  if(roleError||actor?.role!=='super_admin')return reply(403,{error:'Acesso exclusivo do Super ADM.'});
+ const accountCheck=await db.auth.admin.getUserById(user.id);
+ if(accountCheck.error||!accountCheck.data.user)return reply(503,{error:'Não foi possível verificar a conta.'});
+ if(accountCheck.data.user.banned_until&&Date.parse(accountCheck.data.user.banned_until)>Date.now())return reply(403,{error:'Acesso indisponível.'});
+ const factorCheck=await db.auth.admin.mfa.listFactors({userId:user.id});
+ if(factorCheck.error||!factorCheck.data)return reply(503,{error:'Não foi possível verificar o segundo fator.'});
+ // Decode only after getUser(token) has verified the JWT with Auth.
+ const part=token.split('.')[1].replace(/-/g,'+').replace(/_/g,'/');
+ const claims=JSON.parse(atob(part.padEnd(Math.ceil(part.length/4)*4,'=')));
+ if(factorCheck.data.factors.some(f=>f.status==='verified')&&claims.aal!=='aal2')return reply(403,{error:'Confirme o segundo fator para administrar a Guilda.'});
+
  const raw=await req.text();
  if(raw.length>8192)return reply(413,{error:'Solicitação muito grande.'});
  let b;try{b=JSON.parse(raw)}catch{return reply(400,{error:'Dados inválidos.'})}
