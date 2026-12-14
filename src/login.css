@@ -23,3 +23,34 @@
 @media(prefers-reduced-motion:reduce){.login-spinner{animation:none;border-right-color:currentColor}.login-shell .brand-inner,.login-shell .panel,.login-ambient{animation:none}}
 @media(max-width:860px){.login-shell .brand-heading{width:min(100%,220px)}.login-shell .panel{padding:25px 20px 22px}.login-shell .options{gap:12px}.login-shell .brand h2{font-size:24px}.auth-check{font-size:12px}}
 @media(max-width:375px){.login-shell .panel{padding:20px 15px}.login-shell .brand-heading{width:178px}.login-shell .options{align-items:flex-start}.login-shell .auth-check{font-size:11px}}
+
+/* V0.9.1 — gateway composition: full-height illustrated world, dedicated entrance. */
+#root .login-gateway{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(390px,1fr);align-items:stretch;gap:0;padding:0;min-height:100svh;background:#17130f;isolation:isolate}
+#root .login-gateway::before{display:none}
+.login-gateway .gateway-world{position:relative;isolation:isolate;display:flex;min-height:100svh;align-items:flex-end;justify-content:flex-start;overflow:hidden;padding:clamp(32px,4.8vw,85px);border-right:1px solid #9f7c4b70;background:#201811}
+.gateway-scenery{position:absolute;inset:0;z-index:-2;background:#211913 url('/assets/room-hall-explorable.webp') center center/cover no-repeat}
+.gateway-scenery:after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#100b08fa 0%,#140e0be3 15%,#1a110d83 34%,transparent 69%),linear-gradient(90deg,#0e090830,transparent 80%),linear-gradient(180deg,#120c08a0,transparent 23%)}
+.login-gateway .login-ambient{background:radial-gradient(ellipse at 48% 37%,#ecb65e1c,transparent 60%)}
+.gateway-world-top,.gateway-world-bottom{position:absolute;left:clamp(32px,4.8vw,85px);right:clamp(32px,4.8vw,85px);display:flex;justify-content:space-between;align-items:center;color:#e2c69d;font-size:10px;letter-spacing:.18em;gap:12px}
+.gateway-world-top{top:30px}.gateway-world-bottom{bottom:24px;padding-top:14px;border-top:1px solid #c8aa6940;font-size:9px}
+.gateway-edition{display:flex;align-items:center;gap:8px}.gateway-edition i{width:4px;height:4px;background:#b98c50;transform:rotate(45deg)}
+.login-gateway .brand-inner{text-align:left;max-width:740px;margin:0 0 52px;text-shadow:0 3px 20px #080503}
+.gateway-eyebrow{display:flex;align-items:center;gap:10px;color:#e3b56e;font-size:10px;font-weight:600;letter-spacing:.19em;margin-bottom:16px}
+.gateway-eyebrow span{width:26px;height:1px;background:#c49b5d}.gateway-eyebrow span:last-child{display:none}
+.login-gateway .brand-inner h1{font:400 clamp(43px,5vw,79px)/1.04 var(--serif);letter-spacing:-.045em;color:#f7e7cd;margin:0 0 22px}
+.login-gateway .brand-inner h1 em{font-weight:400;color:#e3b66e}
+.login-gateway .brand-description{display:block;margin:0;max-width:440px;color:#e1d1bd;font:400 16px/1.65 system-ui,sans-serif}
+.gateway-traits{display:flex;flex-wrap:wrap;gap:18px;margin-top:28px}.gateway-traits span{display:flex;align-items:center;gap:7px;font-size:12px;color:#dfc9a6}.gateway-traits svg{width:20px;height:20px;color:#d0a365}
+.login-gateway .access{position:relative;min-height:100svh;padding:clamp(26px,4vw,58px);background:radial-gradient(ellipse at 50% 0%,#59402735,transparent 58%),linear-gradient(145deg,#211b17,#171411 58%,#201811);isolation:isolate}
+.login-gateway .access:before{content:"";position:absolute;inset:12px;border:1px solid #b48b4b35;pointer-events:none;z-index:-1}
+.login-gateway .panel{border:0;border-radius:0;background:none;backdrop-filter:none;box-shadow:none;padding:0;max-width:410px;width:100%}
+.login-gateway .panel:before,.login-gateway .panel:after{display:none}
+.gateway-crest{display:flex;justify-content:center;margin:0 auto 18px}.gateway-crest img{width:clamp(138px,13vw,205px);height:auto;filter:drop-shadow(0 5px 14px #0007)}
+.login-gateway .demo{font-size:10px;letter-spacing:.2em;gap:12px;margin-bottom:20px}.login-gateway .demo span{width:25px}
+.login-gateway .panel header{text-align:left}.login-gateway .panel header h2{font:500 clamp(28px,2.8vw,40px)/1.13 var(--serif);letter-spacing:-.025em}.login-gateway .panel header p{font:400 14px/1.5 system-ui,sans-serif;color:#c6b5a0}
+.login-gateway .ornament.small{margin:18px 0;justify-content:flex-start;font-size:13px}.login-gateway .ornament.small span{flex:1;max-width:none}
+.login-gateway form{gap:15px}.login-gateway label{font-size:13px}.login-gateway .field{background:#0c09085c;border:1px solid #a38b6455;min-height:53px}.login-gateway .field input{font-size:15px}.login-gateway .primary{min-height:55px;margin-top:8px;letter-spacing:.02em;font-size:20px}
+.login-gateway .closed-access{font-size:12px}.login-gateway .safe{margin-top:22px;color:#a99b89;font-size:11px}
+@media(min-width:861px) and (max-height:760px){.login-gateway .access{padding-block:24px}.gateway-crest img{width:150px}.gateway-crest{margin-bottom:10px}.login-gateway .demo{margin-bottom:12px}.login-gateway .ornament.small{margin:12px 0}.login-gateway form{gap:12px}.login-gateway .safe{margin-top:15px}}
+@media(max-width:860px){#root .login-gateway{grid-template-columns:minmax(0,1fr);min-height:100svh}.login-gateway .gateway-world{min-height:300px;align-items:flex-end;border-right:0;border-bottom:1px solid #b48b4b60;padding:64px 24px 22px}.gateway-scenery{background-position:center 45%}.gateway-scenery:after{background:linear-gradient(0deg,#140e0af7,transparent 95%)}.gateway-world-top{left:24px;right:24px;top:20px}.gateway-world-bottom{display:none}.login-gateway .brand-inner{margin:0;max-width:550px}.login-gateway .brand-inner h1{font-size:clamp(32px,7.5vw,51px);margin-bottom:10px}.gateway-eyebrow{font-size:9px;margin-bottom:10px}.login-gateway .brand-description{font-size:13px;line-height:1.5}.gateway-traits{display:none}.login-gateway .access{min-height:0;padding:28px 24px 36px}.login-gateway .access:before{inset:8px}.gateway-crest img{width:140px}.gateway-crest{margin-bottom:12px}.login-gateway .demo{margin-bottom:15px}.login-gateway .field input{font-size:16px}}
+@media(max-width:375px){.login-gateway .gateway-world{padding:54px 18px 20px;min-height:265px}.login-gateway .access{padding:24px 18px 28px}.gateway-world-top{left:18px;right:18px}.gateway-crest img{width:120px}}

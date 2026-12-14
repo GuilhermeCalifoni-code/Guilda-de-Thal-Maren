@@ -52,3 +52,6 @@ Interface refinada, contraste, movimento reduzido, estados de validação/repeti
 
 ### V0.9.0 — validação e guardas de servidor (14/12/2026)
 Preview e produção READY; 7 testes de auth aprovados, TypeScript e Vite aprovados. Migração 20261214174210 aplicada após teste transacional com rollback: AAL1 sem fator válido, AAL1 com fator negado, AAL2 aceito, suspensão negada. Edge guild-accounts v2 valida suspensão e AAL para quem cadastrou fator. As 3 contas existentes não foram alteradas; nenhum fator cadastrado. MFA permanece opt-in até configuração pelos administradores. Auditor apontou senhas vazadas desativadas; npm indicou 1 vulnerabilidade alta sem identificação detalhada no log. E2E autenticado, recuperação por e-mail, troca obrigatória de senha temporária, interface de suspensão e revogação imediata de todos os tokens pendentes. Sem contratação paga.
+
+## V0.9.1 — Entrada cinematográfica
+Nova composição com cenário em tela cheia à esquerda, portal dedicado à direita, brasão sobre formulário, tipografia editorial e versão mobile reorganizada. Reutiliza arte limpa do salão; autenticação e banco preservados.
