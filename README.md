@@ -58,3 +58,6 @@ Nova composição com cenário em tela cheia à esquerda, portal dedicado à dir
 
 ## V0.9.2 — Estandarte de entrada
 Login central em estandarte vinho com trama vetorial, bordado dourado, haste e cordões. Cenário integral existente; campos reais, responsividade e autenticação preservados. Sem nova dependência.
+
+## V0.9.3 — Estandarte refinado
+Refinamento baseado na captura real: estandarte maior, veludo com dobras e textura procedural, bordado irregular, metal envelhecido, tipografia e campos maiores e cenário do salão mais detalhado. Autenticação, permissões e banco inalterados. Validação de build e revisão visual pelo usuário.
