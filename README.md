@@ -55,3 +55,6 @@ Preview e produção READY; 7 testes de auth aprovados, TypeScript e Vite aprova
 
 ## V0.9.1 — Entrada cinematográfica
 Nova composição com cenário em tela cheia à esquerda, portal dedicado à direita, brasão sobre formulário, tipografia editorial e versão mobile reorganizada. Reutiliza arte limpa do salão; autenticação e banco preservados.
+
+## V0.9.2 — Estandarte de entrada
+Login central em estandarte vinho com trama vetorial, bordado dourado, haste e cordões. Cenário integral existente; campos reais, responsividade e autenticação preservados. Sem nova dependência.
