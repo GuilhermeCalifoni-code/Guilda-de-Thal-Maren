@@ -61,3 +61,6 @@ Login central em estandarte vinho com trama vetorial, bordado dourado, haste e c
 
 ## V0.9.3 — Estandarte refinado
 Refinamento baseado na captura real: estandarte maior, veludo com dobras e textura procedural, bordado irregular, metal envelhecido, tipografia e campos maiores e cenário do salão mais detalhado. Autenticação, permissões e banco inalterados. Validação de build e revisão visual pelo usuário.
+
+## V0.9.4 — Mural horizontal de contratos
+Mural inspirado na referência aprovada: filtros à esquerda, estandartes por dificuldade, contratos em pergaminhos horizontais, detalhe real à direita e estados reais de reserva. Mantidas as operações e regras existentes, sem criar missões fictícias. Em telas menores, detalhe abaixo. Nomes de mestres somente quando autorizados pelos dados disponíveis; participantes apresentados como ocupação agregada.
