@@ -64,3 +64,6 @@ Refinamento baseado na captura real: estandarte maior, veludo com dobras e textu
 
 ## V0.9.4 — Mural horizontal de contratos
 Mural inspirado na referência aprovada: filtros à esquerda, estandartes por dificuldade, contratos em pergaminhos horizontais, detalhe real à direita e estados reais de reserva. Mantidas as operações e regras existentes, sem criar missões fictícias. Em telas menores, detalhe abaixo. Nomes de mestres somente quando autorizados pelos dados disponíveis; participantes apresentados como ocupação agregada.
+
+## V0.10.0 — Mesa virtual experimental
+Acesso por reserva confirmada no mural e painel da Sala dos Mestres. Abertura e fechamento explícitos, grade de demonstração, tokens de personagens reservados e rolagens no servidor. Estado persistido por missão, acesso validado por RPC privada, atualização de 5 em 5 segundos enquanto a aba está visível. Sem mapas personalizados, voz/vídeo ou fog of war nesta versão.
