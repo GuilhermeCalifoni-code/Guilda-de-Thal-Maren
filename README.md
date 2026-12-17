@@ -67,3 +67,6 @@ Mural inspirado na referência aprovada: filtros à esquerda, estandartes por di
 
 ## V0.10.0 — Mesa virtual experimental
 Acesso por reserva confirmada no mural e painel da Sala dos Mestres. Abertura e fechamento explícitos, grade de demonstração, tokens de personagens reservados e rolagens no servidor. Estado persistido por missão, acesso validado por RPC privada, atualização de 5 em 5 segundos enquanto a aba está visível. Sem mapas personalizados, voz/vídeo ou fog of war nesta versão.
+
+## V0.10.1 — Ficha rápida no VTT
+Card de PV atuais/máximos, dano, cura, CA, iniciativa e deslocamento, ficha completa em modal, atributos e inventário. Atualização atômica e limitada aos PV válidos no registro original, mantendo a revisão para alterações de vida. Ficha completa carregada sob demanda. Acesso restrito ao personagem da reserva ou mestre autorizado. Sem tabelas adicionais.
