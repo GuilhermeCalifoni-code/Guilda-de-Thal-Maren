@@ -51,3 +51,6 @@ O build de produção com cliente Supabase incluído alerta que o chunk acima de
 
 ### Ajuste 2 — React Router no build
 A resolução original do pacote 7.9.6 aponta para `dist/development` inclusive em produção. `vite.config.ts` direciona a importação à entrada ESM `dist/production/index.mjs` somente no build de produção; o plugin verifica e falha se algum módulo do Router vier de development. Build passou: JS **547,60 → 546,30 kB**, gzip **160,30 → 159,80 kB**; CSS 168,73 kB. O aviso de módulo development desapareceu. A frase de diagnóstico de navigate ainda existe no código oficial de produção do pacote; não é prova de uso de development, nem foi removida por patch de dependência.
+
+### Ajuste 3 — congelamento do hook
+`usePortalFeature.tsx` permanece byte a byte igual a A (310 linhas, 8.372 bytes). O teste `tests/portal-feature-freeze.test.mjs` verifica SHA-256; nenhum estado da Lanterna poderá entrar no hook. Casca em `src/app/shell/`, salão em `src/features/home/`, login em `src/features/auth/`.
