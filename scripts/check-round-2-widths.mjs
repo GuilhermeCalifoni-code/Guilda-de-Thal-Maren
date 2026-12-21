@@ -4,17 +4,17 @@ import { mkdir } from "node:fs/promises";
 // Every registered route pattern, plus the unauthenticated login and GM table mode.
 const routes = [
   ["/", "r2", ".ln-hall"],
-  ["/mensagens", "r2", ".notice-letter"],
+  ["/mensagens", "r2", ".ln-r3-message"],
   ["/contratos", "r2", ".ln-contract-card"],
   ["/contratos/mock-mission-2", "r2", ".ln-contract-detail"],
   ["/personagens", "r2", ".ln-character-layout"],
   ["/personagens/mock-char-2", "r2", ".ln-character-layout"],
   ["/personagens/mock-char-1/editar", "r2", ".ln-sheet-editor"],
-  ["/mercado", "r2", ".shop-scene"],
-  ["/biblioteca", "r2", ".library-book"],
-  ["/biblioteca/mock-lore-1", "r2", ".lore-entry"],
-  ["/boatos", "r2", ".branch-tree"],
-  ["/cronicas", "r2", ".portal-banner"],
+  ["/mercado", "r2", ".ln-r3-item"],
+  ["/biblioteca", "r2", ".ln-r3-lore-list"],
+  ["/biblioteca/mock-lore-1", "r2", ".ln-r3-record"],
+  ["/boatos", "r2", ".ln-r3-rumor"],
+  ["/cronicas", "r2", ".ln-r3-chronicle-card"],
   ["/mestres", "gm", ".portal-banner"],
   ["/admin", "admin", ".portal-banner"],
   ["/acessos", "super_admin", ".account-page"],
@@ -30,7 +30,7 @@ export async function assertViewport(page, description) {
     const internal = {};
     // Only these deliberately horizontally scrollable regions may contain
     // off-screen children. A clipped root/layout/card is NEVER an exception.
-    const allowedScrollers = ".ln-ui-tabs,.table-scroll,.vtt-map-scroll";
+    const allowedScrollers = ".ln-ui-tabs,.ln-finish-chips,.table-scroll,.vtt-map-scroll";
     for (const el of document.querySelectorAll("body *")) {
       if (
         !el.getClientRects().length ||
@@ -50,7 +50,7 @@ export async function assertViewport(page, description) {
         scroller.scrollWidth > scroller.clientWidth
       ) {
         const key = Array.from(scroller.classList).find((name) =>
-          ["ln-ui-tabs", "table-scroll", "vtt-map-scroll"].includes(name),
+          ["ln-ui-tabs", "ln-finish-chips", "table-scroll", "vtt-map-scroll"].includes(name),
         );
         internal[key] = (internal[key] || 0) + 1;
         continue;
