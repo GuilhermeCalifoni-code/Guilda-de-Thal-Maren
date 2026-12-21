@@ -3,7 +3,7 @@
 ## Etapa A — camada de acabamento (aprovada, com correções concluídas)
 
 Base: `main @ ea7353a`. Branch: `redesign/rodada-3`. PR: [#2](https://github.com/GuilhermeCalifoni-code/Guilda-de-Thal-Maren/pull/2).
-Sem merge. Etapas A e B concluídas; C e D não iniciadas.
+Sem merge. Etapas A e B aprovadas; Etapa C concluída, aguardando revisão. D não iniciada.
 
 ### Entregas
 
@@ -145,7 +145,7 @@ Commit separado, publicado antes da implementação de B: `1c4bf2a`.
 - Skeleton: aria-hidden nos blocos; área com aria-busy e um único texto Carregando… acessível ao leitor de tela.
 - Integração em B: o host DOM das regiões vivas é movido, sem recriar as regiões, para o diálogo nativo aberto no celular; assim a ação do toast permanece acessível na folha. A mudança de produto na coluna desktop também atualiza o foco para o novo título e restaura o novo acionador ao fechar.
 
-## Etapa B — cinco telas (concluída; aguarda revisão)
+## Etapa B — cinco telas (aprovada, com correções concluídas)
 
 - Branch: `redesign/rodada-3`, [PR #2](https://github.com/GuilhermeCalifoni-code/Guilda-de-Thal-Maren/pull/2), sem merge.
 - Preview Vercel do commit de implementação `98a168d`: [abrir](https://guilda-thalmaren-8a4f4gf7z-guilhermecalifoni-codes-projects.vercel.app/) — estado READY. A autenticação normal está mantida; fixtures de dados são exclusivos do ambiente local.
@@ -223,8 +223,115 @@ VTT: reentrada após horário de início, sem cabeçalho OK
 - O canvas "Thal'Maren — direções visuais" não estava acessível no ambiente nem foi localizado pelo título; as cinco telas seguem a especificação textual e os tokens aprovados. A revisão de fidelidade aos seis quadros fica para o responsável pelo produto.
 - Crônicas: não foi acrescentado o filtro "Só com meus personagens": as reservas não estavam carregadas na tela, e a regra B4 orienta omitir nesse caso. 
 - Mercado: reaproveita a consulta de inventário já existente para obter "Você tem N"; nenhuma RPC ou endpoint novo. A confirmação de compra existente foi preservada. 
-- O identificador "Registro N" da Biblioteca é a posição do verbete na coleção ordenada, pois não há número de registro persistido. A semana de Mensagens inicia segunda-feira no fuso de São Paulo.
+- O identificador "Registro N" da Biblioteca é a posição do verbete na coleção ordenada, pois não há número de registro persistido. Na entrega original, Mensagens usava semana civil de São Paulo; substituída na revisão por grupos de dias do calendário (abaixo).
 - No celular a situação de estoque pode ficar abaixo do preço, para preservar legibilidade. O catálogo permite olhar sem personagem; a compra desabilitada tem motivo explícito.
 - Foram atualizados somente os seletores de prontidão e a exceção de rolagem interna dos chips nos checks antigos; os testes funcionais do VTT permaneceram intactos.
 
-**Pausa obrigatória:** Etapa B entregue para revisão. Não iniciar C ou D e não fazer merge sem nova autorização.
+**Revisão:** B aprovada, com os ajustes registrados abaixo.
+
+
+## Correções solicitadas da Etapa B
+
+Commit independente, publicado antes de C: `06615dc`.
+
+- Mensagens: Hoje, Ontem, Últimos 7 dias (2 a 7 dias atrás no calendário local), Antes; grupos vazios omitidos. O teste fixa segunda-feira, 21/12/2026 às 11h em São Paulo e inclui domingo à noite, sábado, limites de 7/8 dias e 10 dias atrás.
+- Crônicas: reserva fixa de 180×120 px, alinhada ao topo. O componente recorta o frame do sprite de arte original por escala proporcional de cobertura, limitada a 1x das dimensões intrínsecas, centrando a imagem/frame em surface-2. Painel desktop com total em destaque e rótulo/número na mesma linha.
+- Mercado: Voltar e Esc devolvem foco ao botão de compra; confirmação aguarda o refetch e devolve foco ao botão atualizado (também em erro de preço); se ele ficou indisponível, foco no título. Mock `r3_last_stock` e testes de navegador para última unidade no desktop e celular.
+- Build: 67 testes unitários aprovados, incluindo o caso civil de agrupamento; check de navegador B aprovado antes da limpeza.
+
+## Etapa C — limpeza do CSS legado (concluída; aguarda revisão)
+
+Commit de implementação: `62002ba`. Branch `redesign/rodada-3`; PR #2 aberto, sem merge.
+
+### Auditoria e extração
+
+- `scripts/css-usage.mjs` usa o parser TypeScript e PostCSS já instalados no projeto. Procura classes nas strings de TSX, incluindo concatenações, condicionais e template chunks; procura em outros fontes e HTML adicionalmente. O relatório JSON registra arquivo/linha/função, expressões dinâmicas, evidências e cada seletor com classificação.
+- Modo padrão é relatório (dry run); `--apply` executa o plano sobre a base pré-limpeza e recusa repetir a extração caso o arquivo administrativo já exista. Seletores só são removidos se uma classe necessária está ausente, ou se todas as alternativas positivas de :is/:where estão ausentes. Não se usam :not, :has, atributos ou classes de dúvida como prova de remoção.
+- 151 classes com uso literal, 259 sem referência literal e 36 na lista de dúvida. Foram removidos 1.229 seletores comprovadamente sem uso e movidos 229 para `src/styles/legacy-admin.css`. Foram preservados 224 seletores com classes dinâmicas nos arquivos originais; os demais seletores com dúvida que são exclusivos das áreas administrativas podem ser movidos intactos. Nenhuma classe de dúvida foi eliminada, nem qualquer seletor contendo uma delas foi removido.
+- A extração mantém regras exclusivas aos componentes administrativos, incluindo as usadas pelos helpers comprovadamente exclusivos. Importação somente em MasterScreen, AdminScreen e Accounts; como as rotas atuais são importadas estaticamente, o Vite ainda concentra o CSS no bundle principal (sem nova estratégia de lazy-loading). O comentário no novo arquivo marca sua remoção futura.
+- Nenhum arquivo legado ficou vazio. `vtt.css` foi excluído da auditoria/limpeza e teve SHA-256 idêntico antes/depois. Nenhuma alteração em código VTT, banco, RPC, infraestrutura, dependências ou hook congelado.
+
+### Tamanho do CSS por arquivo
+
+Valores de tamanho no fonte, em bytes (não minificado):
+
+| Arquivo | Antes | Depois | Seletores removidos | Seletores movidos |
+|---|---:|---:|---:|---:|
+| `game.css` | 67.198 | 15.901 | 478 | 31 |
+| `codex.css` | 31.669 | 17.460 | 137 | 12 |
+| `login.css` | 28.403 | 3.643 | 261 | 0 |
+| `immersion.css` | 27.512 | 12.492 | 112 | 51 |
+| `portal.css` | 19.880 | 2.816 | 98 | 108 |
+| `vtt.css` | 12.259 | 12.259 | 0 | 0 |
+| `style.css` | 11.888 | 6.564 | 65 | 0 |
+| `home.css` | 11.153 | 2.233 | 78 | 27 |
+| `styles/legacy-admin.css` | 0 | 22.116 | — | recebe 229 |
+| **Total legado (incluindo VTT)** | **209.962** | **95.484** | **1.229** | **229** |
+
+Arquivo CSS principal minificado do build, medido em bytes com gzip padrão do Node/Vite:
+
+| Métrica | Antes (após correções B) | Depois C | Redução |
+|---|---:|---:|---:|
+| CSS sem gzip | 227.866 B (227,87 kB) | 135.506 B (135,51 kB) | 40,53% |
+| CSS gzip | 46.818 B (46,82 kB) | 27.156 B (27,16 kB) | 42,00% |
+
+### Lista de dúvida
+
+A lista abaixo foi conservada; o JSON da auditoria identifica as ocorrências e os seletores correspondentes, incluindo as combinações não removidas.
+
+`art-0`, `art-1`, `art-2`, `art-3`, `art-4`, `art-5`, `art-6`, `art-7`, `diff-1`, `diff-3`, `diff-4`, `lore-entry`, `lore-row`, `peg-line`, `room-accounts`, `room-admin`, `room-home`, `room-library`, `room-market`, `room-master`, `room-missions`, `room-notifications`, `room-stage`, `rumor-grid`, `rumor-scroll`, `tone-confirmed`, `tone-contested`, `tone-deadly`, `tone-easy`, `tone-hard`, `tone-medium`, `tone-rumor`, `vtt-mobile-map`, `vtt-mobile-sheet`, `vtt-mobile-tabs`, `vtt-mobile-tools`.
+
+
+Também foram preservados seletores complexos sem prova de ausência de classe necessária, regras sem classe, keyframes e as classes literais de componentes legados que ainda existem no TSX. O comportamento com prefixos/sufixos foi tratado conservadoramente, inclusive onde há coincidências textuais.
+
+### Comparação visual
+
+```sh
+SHOTS_STAGE=c-antes npm run shots
+SHOTS_STAGE=c-depois npm run shots
+python scripts/compare-shots.py --before c-antes --after c-depois --diff c-diff
+```
+
+- 34 pares principais: 16 rotas/estados em 1440×900 e 390×844, mais salão 1280×800 e 1920×1080. Inclui VTT jogador e mestre. Mantidas as máscaras rasterizadas da Rodada 1, pela interseção das áreas visíveis e proteção do foreground, limite exclusivo de 0,05% dos pixels não mascarados.
+- 33 pares idênticos pixel a pixel; um par não idêntico, aprovado manualmente: login desktop, 17 pixels de diferença fora das máscaras (0,003573%, diferença máxima de 1 nível RGB, borda/serrilhado de campos). Sem diferença de layout, cor intencional ou texto. Imagem de diferença: `shots/c-diff/1440x900/login.png`.
+- Todos os pares de Mestres, Administração, Gestão de acessos e ambos os modos do VTT principais foram idênticos sem precisar de máscaras.
+- Verificação adicional de profundidade (22 pares): topo, meio, fim, gerenciar contrato (Mestres com perfil admin, pois o fixture gm não tem contratos próprios), editar cargo em Acessos. 22/22 idênticos pixel a pixel, com os mesmos critérios. Capturas em `shots/c-staff-antes` e `shots/c-staff-depois`; relatório em `shots/c-staff-diff/report.json`.
+- Comandos extras: `SHOTS_STAGE=c-antes SHOTS_STAFF_DEPTH=1 SHOTS_ONLY=mestres,admin,acessos SHOTS_DIR=shots/c-staff-antes npm run shots`, análogo para c-depois, então `python scripts/compare-shots.py --before c-staff-antes --after c-staff-depois --diff c-staff-diff`. A referência extra foi reproduzida no workspace original com os arquivos pré-limpeza restaurados temporariamente; uma tentativa em diretório separado não carregou as fontes locais, então foi descartada.
+- Na verificação adicional foi detectada uma mudança na altura do textarea mobile após a extração: a regra `.portal-form textarea { font-size: 16px }` originalmente vinha depois de `.dashboard textarea { font: inherit }`. Como o novo CSS é importado mais cedo, a regra de 16px foi relocada como `.dashboard .portal-form textarea` na media de 500px para preservar a precedência. Nenhum valor ou estilo visual foi redesenhado; a repetição confirmou igualdade. A exceção explícita consta do JSON da auditoria.
+- No total 56 pares aprovados, 55 idênticos pixel a pixel. Capturas, máscaras, JSON de auditoria e comparações, log de build e testes no pacote de evidências.
+
+### Verificação funcional
+
+Comandos executados após a última correção da cascata:
+
+```sh
+VITE_SUPABASE_URL=https://fixture.supabase.co VITE_SUPABASE_PUBLISHABLE_KEY=fixture npm run build
+node scripts/check-round-3-a.mjs
+node scripts/check-round-3-b.mjs
+npm run check:stage-a
+npm run check:stage-b
+node scripts/check-round-2.mjs
+```
+
+- 67/67 testes unitários aprovados; 0 falhas. TypeScript e build Vite aprovados, versão de produção do React Router verificada. Avisos preexistentes de chunk JS e diretivas React Query permanecem.
+- Check A: foco, teclado, toast, movimento reduzido e contraste/alvos de toque aprovados.
+- Check B: 48 verificações responsivas sem overflow de página; compra, devolução de foco em Voltar/Esc, erro, sucesso e última unidade; regras e ações de Biblioteca/Boatos/Crônicas/Mensagens aprovadas. 
+- Rodadas 1 e 2: rotas, cache, login/MFA, salão, reservas, edição/perícias e fichas aprovados. 18/18 rotas/estados em cada largura 360, 390 e 430.
+- VTT, checklist original:
+```
+VTT: reserva confirmada OK
+VTT: movimento do token OK
+VTT: régua OK
+VTT: zoom OK
+VTT: modificador, vantagem e desvantagem OK
+VTT: chat OK
+VTT: dano e cura OK
+VTT: ficha completa OK
+VTT: condições OK
+VTT: foco sem cabeçalho e saída para o contrato OK
+VTT: reentrada após horário de início, sem cabeçalho OK
+```
+- `usePortalFeature.tsx` permanece com 237 linhas.
+- [Preview Vercel da implementação](https://guilda-thalmaren-6iv3eufwz-guilhermecalifoni-codes-projects.vercel.app/) — `62002ba`, READY. Os testes são em fixture local, sem transações reais.
+
+**Pausa obrigatória:** Etapa C entregue. Etapa D não iniciada, sem merge. A atualização do rodapé para V0.12.0 fica registrada para D; a versão atual permanece V0.11.0.
