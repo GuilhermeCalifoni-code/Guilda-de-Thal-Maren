@@ -145,3 +145,27 @@ Pacote de evidências separado, pois `shots/` já está ignorado no Git. As 8 ca
 ## 7. Pendências
 
 Revisão das capturas pelo responsável e validação homologatória com contas reais, sem alterar base ou infraestrutura nesta rodada. Nenhum merge realizado. A limitação de concorrência atômica da RPC existente foi registrada na seção 4. A capa permanece neutra conforme a especificação.
+
+## 8. Correções de revisão (pré-merge)
+
+A revisão aprovou a Rodada 2 e a reentrada na mesa enquanto o mestre a mantiver aberta. Correções feitas na mesma branch, sem merge.
+
+- **Contratos no celular:** a grade externa agora tem trilha `minmax(0, 1fr)`, cabeçalho e listas limitados à largura disponível, campo de busca flexível e chips quebrando linha em vez de serem cortados. O erro original passava no teste de `scrollWidth` por conta do recorte da shell.
+- **Especialização:** SVG sem preenchimento com contorno `--ln-line-strong` quando desligada; preenchimento `--ln-brass` quando ligada. Botão desabilitado com `title="Exige proficiência"` sem proficiência. A função pura impede ativação inválida e remove a especialização quando a proficiência é retirada. O teste confirma a serialização e a preservação de anotações legadas.
+- **Acabamento:** seletor móvel em sua própria linha e botão Novo personagem abaixo. Uma única função `formatContractDate` apresenta o horário de início nos cartões, detalhe e salão, no fuso America/Sao_Paulo, no padrão `Qui, 25 dez · 18h` (minutos não nulos aparecem, por exemplo `18h30`).
+
+### Verificações de revisão
+
+| Viewport | Largura de cabeçalho/lista/cartões de Contratos | Right máximo desses componentes | Rotas/estados aprovados | Extrapolações de layout |
+| --- | ---: | ---: | ---: | ---: |
+| 360 × 844 | 328 px | 344 px | 18/18 | 0 |
+| 390 × 844 | 358 px | 374 px | 18/18 | 0 |
+| 430 × 844 | 398 px | 414 px | 18/18 | 0 |
+
+`scripts/check-round-2.mjs` chama `scripts/check-round-2-widths.mjs` e mede `getBoundingClientRect().right` dos elementos renderizados, além de `scrollWidth`. A única exceção são descendentes efetivamente contidos em áreas deliberadamente roláveis já presentes na Rodada 2: abas de ficha, tabela de acessos e mapa VTT. O próprio contêiner deve caber na tela e a rolagem deve alcançar o fim; recorte da shell, cartões, cabeçalho, filtro e chips de Contratos nunca são exceções. Contratos e edição da ficha apresentaram zero elementos brutos com right acima do viewport. Os 54 carregamentos abrangem todos os padrões de rota, login e modos jogador/mestre da mesa. Filtros e seletor de personagem abertos também foram avaliados.
+
+- `npm test`: 42/42 aprovados.
+- `npm run build` com as variáveis fictícias da R2: aprovado, incluindo TypeScript e verificador do React Router de produção.
+- `npm run check:stage-a`, `npm run check:stage-b`, `node scripts/check-round-2.mjs`: aprovados no mock; toda a lista de regressão do VTT repetida.
+- Capturas do viewport 390 × 844 em `shots/rodada-2/correcoes/`, incluindo as duas rotas solicitadas e a região das perícias.
+- Nenhuma alteração em banco, RPC, infraestrutura, dependências, componentes VTT ou regra de reentrada. Nenhuma alteração em `usePortalFeature.tsx`.

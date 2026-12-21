@@ -13,7 +13,7 @@ import {
   compatible,
   type ContractAction,
 } from "../../lib/contractAction";
-import { fmt, money, plural } from "../../lib/format";
+import { formatContractDate, money, plural } from "../../lib/format";
 import { difficulty, bands, bandNames } from "../../lib/rules";
 import type { Mission, Reservation, Report, Wait } from "../../lib/types";
 import { ShellIcon } from "../../app/shell/Icon";
@@ -401,8 +401,8 @@ export function MissionsScreen({
                   <div className="ln-contract-card-body">
                     <h3>{m.title}</h3>
                     <small>
-                      {fmt(m.starts_at)} · {difficulty[m.difficulty]} ·{" "}
-                      {slotText(m)}
+                      {formatContractDate(m.starts_at)} ·{" "}
+                      {difficulty[m.difficulty]} · {slotText(m)}
                     </small>
                     <span>
                       Níveis {m.band}–{m.band + 3} · {m.difficulty} PEG
@@ -457,7 +457,7 @@ export function MissionsScreen({
                 </section>
                 <dl className="ln-contract-facts">
                   {[
-                    ["Quando", fmt(current.starts_at)],
+                    ["Quando", formatContractDate(current.starts_at)],
                     [
                       "Duração",
                       current.duration_minutes +

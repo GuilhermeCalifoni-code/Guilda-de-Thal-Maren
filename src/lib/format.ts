@@ -19,3 +19,34 @@ export const localDate = (s: string) => {
     .toISOString()
     .slice(0, 16);
 };
+
+const contractDateFormatter = new Intl.DateTimeFormat("pt-BR", {
+  timeZone: "America/Sao_Paulo",
+  weekday: "short",
+  day: "numeric",
+  month: "short",
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
+});
+
+/** Short contract schedule; keep minutes when the session is not on the hour. */
+export function formatContractDate(value: string): string {
+  const parts = contractDateFormatter.formatToParts(new Date(value));
+  const part = (type: Intl.DateTimeFormatPartTypes) =>
+    parts.find((item) => item.type === type)?.value ?? "";
+  const weekday = part("weekday").replace(/\.$/, "");
+  const month = part("month").replace(/\.$/, "");
+  const time =
+    part("hour") + "h" + (part("minute") === "00" ? "" : part("minute"));
+  return (
+    weekday.charAt(0).toUpperCase() +
+    weekday.slice(1) +
+    ", " +
+    part("day") +
+    " " +
+    month +
+    " · " +
+    time
+  );
+}

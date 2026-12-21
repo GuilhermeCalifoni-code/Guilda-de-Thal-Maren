@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {peg,difficulty,bands,bandNames,cycle,price} from '../src/lib/rules.ts';
-import {fmt,money,field,n,localDate,plural} from '../src/lib/format.ts';
+import {fmt,money,field,n,localDate,plural,formatContractDate} from '../src/lib/format.ts';
 test('progression thresholds and mission bands preserve original rules',()=>{
  assert.equal(peg.length,20);assert.equal(peg[1],6);assert.equal(peg[19],456);
  assert.ok(peg.every((v,i)=>i===0||v>peg[i-1]));
@@ -36,4 +36,12 @@ test('plural chooses singular only for exactly one',()=>{
  assert.equal(plural(2,'não lida','não lidas'),'não lidas');
  assert.equal(plural(1,'crédito','créditos'),'crédito');
  assert.equal(plural(0,'crédito','créditos'),'créditos');
+});
+
+test('short contract date is in São Paulo, with weekday and meaningful minutes',()=>{
+ assert.equal(formatContractDate('2025-12-25T21:00:00Z'),'Qui, 25 dez · 18h');
+ assert.equal(formatContractDate('2026-12-25T21:30:00Z'),'Sex, 25 dez · 18h30');
+ assert.equal(formatContractDate('2026-01-01T01:05:00Z'),'Qua, 31 dez · 22h05');
+ assert.equal(formatContractDate('2026-01-01T03:00:00Z'),'Qui, 1 jan · 00h');
+ assert.equal(formatContractDate('2026-09-07T15:00:00Z'),'Seg, 7 set · 12h');
 });

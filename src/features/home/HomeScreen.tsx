@@ -10,7 +10,7 @@ import {
   useRumors,
   useCredits,
 } from "../../lib/queries";
-import { fmt, money, plural } from "../../lib/format";
+import { formatContractDate, money, plural } from "../../lib/format";
 import { peg } from "../../lib/rules";
 import { supabase } from "../../lib/supabase";
 import type {
@@ -196,7 +196,7 @@ export function HomeScreen({
             <h2>{next.title}</h2>
             <p className="ln-next-meta">
               <ShellIcon name="calendar" size={17} />
-              {fmt(next.starts_at)}
+              {formatContractDate(next.starts_at)}
             </p>
             <p className="ln-next-meta">
               <ShellIcon name="characters" size={17} />

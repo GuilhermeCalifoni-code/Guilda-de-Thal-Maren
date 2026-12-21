@@ -1,7 +1,7 @@
 import { useEffect, useRef, type ReactNode, type FormEvent } from "react";
 import type { Item, Mission } from "../lib/types";
 import { difficulty, bandNames, bands } from "../lib/rules";
-import { fmt, plural } from "../lib/format";
+import { formatContractDate, plural } from "../lib/format";
 export function Art({
   index = 0,
   extra = "",
@@ -462,7 +462,7 @@ export function MissionCard({
           <p className="notice error">Cancelada: {m.cancel_reason}</p>
         )}
         <div className="portal-meta">
-          <span>{fmt(m.starts_at)}</span>
+          <span>{formatContractDate(m.starts_at)}</span>
           <span>
             Níveis {m.band}–{m.band + 3}
           </span>
