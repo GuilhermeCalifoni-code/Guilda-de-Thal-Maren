@@ -9,6 +9,11 @@ export default defineConfig(({ command, mode }) => {
   const production = command === "build" && mode === "production";
   const routerRoot = dirname(require.resolve("react-router/package.json"));
   return {
+    // Permit only the standalone, data-free UI showcase on Vercel previews.
+    // Real authentication and development fixtures retain their existing guard.
+    define: {
+      __LANTERNA_PREVIEW__: JSON.stringify(process.env.VERCEL_ENV === "preview"),
+    },
     resolve: {
       alias: production
         ? [

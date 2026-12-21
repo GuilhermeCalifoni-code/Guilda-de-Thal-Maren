@@ -1,3 +1,4 @@
+import "../../styles/legacy-admin.css";
 import { useEffect, useState, type FormEvent } from "react";
 import { supabase } from "../../lib/supabase";
 import { roleNames, type Role } from "../../app/roles";

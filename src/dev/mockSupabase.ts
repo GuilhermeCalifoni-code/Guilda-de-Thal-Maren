@@ -6,11 +6,11 @@ export function createMockSupabase() {
   const scenario =
     params.get("mock") || sessionStorage.getItem(marker) || "player";
   let role =
-    scenario === "gm"
+    scenario === "gm" || scenario === "r3_gm"
       ? "gm"
       : scenario === "admin"
         ? "admin"
-        : scenario === "super_admin"
+        : scenario === "super_admin" || scenario === "r3_super_admin"
           ? "super_admin"
           : "player";
   let logged = scenario !== "login";
@@ -23,6 +23,7 @@ export function createMockSupabase() {
     factor_type: "totp",
     status: "verified",
   };
+  const extended = scenario.startsWith("r3") || params.get("r3") === "1";
   const pause = () => new Promise<void>((resolve) => setTimeout(resolve, 350));
   sessionStorage.setItem(marker, scenario);
   const uid = "mock-player",
@@ -319,6 +320,128 @@ export function createMockSupabase() {
       rows.guild_reservations = [];
       rows.guild_waitlist = [];
     }
+  }
+  if (extended) {
+    items[0].description =
+      "Espada de aço com empunhadura de couro. Uma lâmina robusta para jornadas nas estradas.";
+    items[1].description =
+      "Escudo de carvalho reforçado em ferro. Proteção para a linha de frente.";
+    items[2].description =
+      "Frasco de poção revitalizante. Ideal para longas expedições.";
+    items[3].stock = 0;
+    if (scenario === "r3_last_stock") items[0].stock = 1;
+    items[4].price_cp = 25000;
+    items[5].description = "Fragmento de minério para artesãos e ferreiros.";
+    rows.guild_lore[0].body =
+      "A fortaleza guarda os caminhos do norte há gerações. ERIDAN, O VIGIA observa as muralhas, enquanto A Ordem da Lanterna mantém os portões.\n\n> Toda estrada começa com uma luz.\n\nOs escribas guardam os relatos de cada estação e recebemos viajantes de terras distantes.";
+    rows.guild_lore.push(
+      {
+        id: "mock-lore-3",
+        title: "A ponte antiga",
+        category: "Locais",
+        body: "A ponte liga a velha estrada à fortaleza.",
+        art: 2,
+        created_at: date(-3),
+      },
+      {
+        id: "mock-lore-4",
+        title: "Corvos das ruínas",
+        category: "Bestiário",
+        body: "Aves que espreitam as ruínas ao amanhecer.",
+        art: 2,
+        created_at: date(-4),
+      },
+    );
+    rows.guild_rumors.push({
+      id: "mock-rumor-3",
+      author_id: gm,
+      title: "O mapa desaparecido",
+      body: "Diziam que o mapa revelava um atalho sob a montanha. A investigação não encontrou evidências.",
+      status: "Contestado",
+      created_at: date(-3),
+    });
+    const past = [
+      mission("mock-r3-partial", "A travessia do vale", 2, -12, 3, "closed"),
+      mission("mock-r3-fail", "As ruínas esquecidas", 3, -37, 4, "closed"),
+      mission("mock-r3-other", "A noite sem estrelas", 1, -39, 2, "closed"),
+    ];
+    missions.push(...past);
+    rows.guild_reports.push(
+      {
+        mission_id: past[0].id,
+        result: "Sucesso parcial",
+        narrative:
+          "A companhia atravessou o vale ao anoitecer.\n\nAinda assim, parte dos suprimentos ficou para trás e a estrada precisará ser patrulhada novamente.",
+        created_at: date(-12),
+      },
+      {
+        mission_id: past[1].id,
+        result: "Fracasso",
+        narrative:
+          "A expedição retornou sem recuperar o artefato.\n\nO mestre registrou uma nova investigação para a Guilda.",
+        created_at: date(-37),
+      },
+      {
+        mission_id: past[2].id,
+        result: "Outro",
+        narrative: "A expedição foi registrada pelos escribas.",
+        created_at: date(-39),
+      },
+    );
+    rows.guild_notifications.push(
+      {
+        id: "mock-note-3",
+        kind: "vacancy",
+        message: "Abriu uma vaga em Ecos da Floresta.",
+        target_id: missions[1].id,
+        read_at: null,
+        created_at: new Date().toISOString(),
+      },
+      {
+        id: "mock-note-4",
+        kind: "cancellation",
+        message: "O contrato foi cancelado pelo mestre.",
+        target_id: missions[2].id,
+        read_at: date(-2),
+        created_at: date(-2),
+      },
+      {
+        id: "mock-note-5",
+        kind: "reward",
+        message: "Uma nova recompensa foi registrada.",
+        target_id: null,
+        read_at: date(-12),
+        created_at: date(-12),
+      },
+    );
+    if (scenario === "r3_art") {
+      rows.guild_reports = Array.from({ length: 8 }, (_, i) => {
+        const entry: Row = {
+          ...mission("mock-r3-art-" + i, "Arte " + i, 1, -i, 1, "closed"),
+          art: i,
+        };
+        missions.push(entry);
+        return {
+          mission_id: entry.id,
+          result: "Sucesso",
+          narrative:
+            "Expedição registrada para verificar o recorte do quadro " +
+            i +
+            ".",
+          created_at: date(-i),
+        };
+      });
+    }
+    if (scenario === "r3_empty")
+      for (const key of [
+        "guild_items",
+        "guild_lore",
+        "guild_rumors",
+        "guild_reports",
+        "guild_notifications",
+      ])
+        rows[key] = [];
+    if (scenario === "r3_no_character") rows.guild_characters = [];
   }
   if (scenario === "empty") {
     rows.guild_characters = [];
@@ -618,6 +741,76 @@ export function createMockSupabase() {
             break;
         }
         return ok(clone(getRoom()));
+      }
+      if (a === "buy") {
+        await pause();
+        await pause();
+        await pause();
+        const item = rows.guild_items.find((x) => x.id === b.item_id),
+          character = rows.guild_characters.find(
+            (x) => x.id === b.character_id && x.owner_id === uid,
+          );
+        const fail = (message: string) => ({
+          data: null,
+          error: { code: "P0001", message },
+        });
+        if (!item || item.stock < 1) return fail("Item indisponível");
+        if (scenario === "r3_price_error" && item.price_cp === 500) {
+          item.price_cp = 600;
+          return fail("Preço alterado; atualize o mercado");
+        }
+        const cost = Math.ceil(
+          (Number(item.price_cp) * (100 - item.discount)) / 100,
+        );
+        if (cost !== b.expected_price_cp)
+          return fail("Preço alterado; atualize o mercado");
+        if (!character || character.gold_cp < cost)
+          return fail("Ouro insuficiente");
+        character.gold_cp -= cost;
+        item.stock--;
+        const existing = rows.guild_inventory.find(
+          (x) => x.character_id === character.id && x.item_id === item.id,
+        );
+        if (existing) existing.quantity++;
+        else
+          rows.guild_inventory.push({
+            character_id: character.id,
+            item_id: item.id,
+            quantity: 1,
+          });
+        rows.guild_purchases.push({
+          id: "purchase-" + ++sequence,
+          character_id: character.id,
+          item_id: item.id,
+          price_cp: cost,
+          created_at: new Date().toISOString(),
+        });
+      }
+      if (a === "lore_create")
+        rows.guild_lore.unshift({
+          id: "lore-" + ++sequence,
+          ...b,
+          created_at: new Date().toISOString(),
+        });
+      if (a === "lore_edit") {
+        const r = rows.guild_lore.find((x) => x.id === b.id);
+        if (r) Object.assign(r, b);
+      }
+      if (a === "rumor_create")
+        rows.guild_rumors.unshift({
+          id: "rumor-" + ++sequence,
+          author_id: uid,
+          status: "Rumor",
+          ...b,
+          created_at: new Date().toISOString(),
+        });
+      if (a === "rumor_edit") {
+        const r = rows.guild_rumors.find((x) => x.id === b.id);
+        if (r) Object.assign(r, b);
+      }
+      if (a === "rumor_review") {
+        const r = rows.guild_rumors.find((x) => x.id === b.id);
+        if (r) r.status = b.status;
       }
       if (a === "notifications_read")
         rows.guild_notifications.forEach((n) => (n.read_at = date(0)));

@@ -1,0 +1,818 @@
+/* Lanterna, Rodada 3. Scoped so the legacy management rooms and VTT remain untouched. */
+.ln-shell.game-world:has(.ln-r3) .dash-content {
+  max-width: 1600px;
+  margin: auto;
+  padding: 28px 32px 48px;
+  min-width: 0;
+  width: 100%;
+}
+.ln-r3 {
+  display: grid;
+  gap: 24px;
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.ln-r3 > *,
+.ln-r3 :is(section, aside, article, div, form, dl) {
+  min-width: 0;
+}
+.ln-shell.game-world .dash-content .ln-r3 h3 {
+  font: 600 20px/1.3 var(--ln-display);
+}
+.ln-shell.game-world .dash-content .ln-r3 p {
+  margin: 0;
+  text-align: left;
+}
+.ln-r3 .ln-finish-pagehead {
+  margin-bottom: 4px;
+}
+.ln-r3 .ln-finish-chips {
+  max-width: 100%;
+}
+.ln-r3 input:not([type="checkbox"]),
+.ln-r3 select,
+.ln-r3 textarea {
+  min-height: 44px;
+}
+.ln-shell
+  .dash-content
+  .ln-r3
+  :is(button, a, input, select, textarea, [tabindex]):focus-visible,
+.ln-finish-sheet.ln-finish-sheet-mobile
+  :is(button, a, input, select, textarea, [tabindex]):focus-visible,
+.ln-toast-host .ln-finish-toast button:focus-visible {
+  outline: 2px solid var(--ln-brass-hi);
+  outline-offset: 2px;
+}
+.ln-r3 .ln-r3-link,
+.ln-finish-sheet .ln-r3-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 8px 0;
+  color: var(--ln-brass-hi);
+  font: 600 17px/1.3 var(--ln-body);
+  text-decoration: none;
+  width: fit-content;
+  max-width: 100%;
+}
+.ln-r3 .ln-r3-link:hover {
+  text-decoration: underline;
+}
+.ln-r3 .ln-ui-empty {
+  background: var(--ln-surface);
+  padding: 28px 16px;
+}
+.ln-r3 .ln-r3-preserve,
+.ln-finish-sheet .ln-r3-preserve {
+  white-space: pre-wrap;
+}
+.ln-r3-loading {
+  display: grid;
+  gap: 12px;
+}
+.ln-r3-toolbar {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  justify-content: space-between;
+}
+.ln-r3-toolbar input {
+  max-width: 320px;
+}
+.ln-r3-section-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.ln-r3-section-label h2 {
+  font-size: 22px;
+}
+.ln-r3-market-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 200px) minmax(0, 1fr) minmax(0, 326px);
+  gap: 20px;
+  align-items: start;
+}
+.ln-r3-market-nav,
+.ln-r3-market-main,
+.ln-r3-library-nav {
+  display: grid;
+  gap: 14px;
+  align-content: start;
+}
+.ln-r3-market-nav {
+  position: sticky;
+  top: 92px;
+}
+.ln-market .ln-finish-page-action {
+  min-width: 240px;
+}
+.ln-r3 .ln-r3-check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  cursor: pointer;
+}
+.ln-r3 .ln-r3-check input[type="checkbox"] {
+  flex: none;
+  width: 20px;
+  height: 20px;
+}
+.ln-r3-item-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.ln-r3 .ln-r3-item {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  min-height: 44px;
+  text-align: left;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--ln-line-strong);
+  background: var(--ln-surface);
+  color: var(--ln-text);
+  border-radius: var(--ln-panel-radius);
+  box-shadow: none;
+  transition: border-color var(--ln-dur-1) var(--ln-ease);
+  width: 100%;
+}
+.ln-r3 .ln-r3-item:hover,
+.ln-r3 .ln-r3-item[aria-pressed="true"] {
+  border-color: var(--ln-brass-hi);
+}
+.ln-r3-item-mark {
+  height: 76px;
+  display: grid;
+  place-items: center;
+  background: var(--ln-surface-2);
+  font: 400 39px/1 var(--ln-display);
+  border-top: 3px solid currentColor;
+  color: var(--ln-category-gear);
+}
+.ln-r3-tone-weapons {
+  color: var(--ln-category-weapons);
+}
+.ln-r3-tone-armor {
+  color: var(--ln-category-armor);
+}
+.ln-r3-tone-consumables {
+  color: var(--ln-category-consumables);
+}
+.ln-r3-tone-gear {
+  color: var(--ln-category-gear);
+}
+.ln-r3-tone-magic {
+  color: var(--ln-category-magic);
+}
+.ln-r3-tone-materials {
+  color: var(--ln-category-materials);
+}
+.ln-r3-item-content {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  min-width: 0;
+  flex: 1;
+  align-content: start;
+}
+.ln-shell.game-world .dash-content .ln-r3 .ln-r3-item h3 {
+  font-size: 17px;
+}
+.ln-shell.game-world .dash-content .ln-r3 .ln-r3-item p {
+  font: 400 15px/1.3 var(--ln-body);
+  color: var(--ln-muted);
+}
+.ln-r3-item-price {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px;
+  font: 500 16px/1.2 var(--ln-body);
+}
+.ln-r3-item-price strong,
+.ln-r3-detail-lines strong {
+  color: var(--ln-brass-hi);
+  font-weight: 700;
+}
+.ln-r3-item-price del,
+.ln-r3-detail-lines del {
+  color: var(--ln-muted);
+  font-size: 14px;
+}
+.ln-r3-discount {
+  color: var(--ln-ok-text);
+  font-size: 14px;
+}
+.ln-r3-item-state {
+  font: 500 15px/1.2 var(--ln-body);
+  color: var(--ln-text-2);
+}
+.ln-r3-state-poor {
+  color: var(--ln-danger);
+}
+.ln-r3-state-out {
+  color: var(--ln-muted);
+}
+.ln-r3 .ln-r3-item-out {
+  color: var(--ln-muted);
+  background: var(--ln-bg);
+}
+.ln-r3 .ln-r3-item-out h3,
+.ln-r3 .ln-r3-item-out strong,
+.ln-r3 .ln-r3-item-out .ln-r3-item-mark {
+  color: var(--ln-muted);
+}
+.ln-r3-owned {
+  font: 500 14px/1.3 var(--ln-body);
+  color: var(--ln-ok-text);
+}
+.ln-r3-detail-placeholder {
+  border: 1px solid var(--ln-line);
+  background: var(--ln-surface);
+  border-radius: var(--ln-panel-radius);
+  padding: 18px;
+  display: grid;
+  gap: 12px;
+}
+.ln-finish-sheet .ln-r3-item-mark {
+  height: 116px;
+  border-radius: var(--ln-control-radius);
+}
+.ln-r3-detail-lines {
+  display: grid;
+  gap: 0;
+  margin: 0;
+}
+.ln-r3-detail-lines > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--ln-line);
+  padding: 12px 0;
+}
+.ln-r3-detail-lines dt {
+  color: var(--ln-muted);
+}
+.ln-r3-detail-lines dd {
+  margin: 0;
+  text-align: right;
+}
+.ln-r3-library-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 250px) minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+.ln-r3-library-three {
+  grid-template-columns: minmax(0, 245px) minmax(0, 1fr) minmax(0, 280px);
+}
+.ln-r3-lore-list {
+  display: grid;
+  gap: 6px;
+}
+.ln-r3-lore-list a,
+.ln-r3-links a {
+  display: grid;
+  gap: 4px;
+  padding: 12px;
+  min-height: 44px;
+  border: 1px solid var(--ln-line);
+  border-radius: var(--ln-control-radius);
+  background: var(--ln-surface);
+  color: var(--ln-text);
+  text-decoration: none;
+  line-height: 1.3;
+}
+.ln-r3-lore-list a[aria-current="page"] {
+  border-color: var(--ln-brass);
+  background: var(--ln-surface-2);
+  color: var(--ln-brass-hi);
+}
+.ln-r3-links {
+  display: grid;
+  gap: 10px;
+}
+.ln-r3-library-main {
+  min-width: 0;
+}
+.ln-r3-record {
+  max-width: 680px;
+  width: 100%;
+  margin: 0 auto;
+  border: 1px solid var(--ln-line);
+  border-radius: var(--ln-panel-radius);
+  background: var(--ln-surface);
+  overflow: hidden;
+}
+.ln-r3-record-hero {
+  position: relative;
+  height: 220px;
+  isolation: isolate;
+  display: flex;
+  align-items: flex-end;
+  overflow: hidden;
+}
+.ln-r3-record-hero .portal-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  aspect-ratio: auto;
+  background-color: var(--ln-surface-2);
+  z-index: -2;
+}
+.ln-r3-record-hero::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, transparent 0%, var(--ln-surface) 89%);
+  z-index: -1;
+}
+.ln-r3-record-hero > div:not(.portal-art) {
+  padding: 20px;
+  width: 100%;
+  background: linear-gradient(transparent, var(--ln-surface));
+}
+.ln-r3-record-hero span {
+  color: var(--ln-brass-hi);
+  font: 600 15px/1.4 var(--ln-body);
+  display: block;
+  margin-bottom: 7px;
+}
+.ln-r3-record-hero h2 {
+  font: 600 30px/1.2 var(--ln-display);
+}
+.ln-r3-reading {
+  padding: 24px;
+  display: grid;
+  gap: 20px;
+}
+.ln-shell.game-world .dash-content .ln-r3 .ln-r3-reading :is(p, blockquote) {
+  font: 400 20px/1.65 var(--ln-font-read);
+  color: var(--ln-text-2);
+  white-space: pre-wrap;
+  margin: 0;
+  text-align: left;
+}
+.ln-r3-reading blockquote {
+  border-left: 3px solid var(--ln-brass);
+  padding: 8px 16px;
+  background: var(--ln-surface-2);
+  font-style: italic;
+}
+.ln-r3-capitular::first-letter {
+  font: 600 3.2em/0.9 var(--ln-display);
+  color: var(--ln-brass-hi);
+  float: left;
+  margin: 4px 8px 0 0;
+}
+.ln-r3-reading-nav {
+  display: flex;
+  justify-content: space-between;
+  padding: 8px 24px 16px;
+  gap: 8px;
+  border-top: 1px solid var(--ln-line);
+}
+.ln-r3-record > .ln-ui-button-wrap {
+  padding: 0 24px 20px;
+}
+.ln-r3-form {
+  display: grid;
+  gap: 14px;
+}
+.ln-r3-form label {
+  display: grid;
+  gap: 5px;
+}
+.ln-r3-form :is(input, select, textarea) {
+  min-height: 44px;
+}
+.ln-r3-rumor-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+.ln-r3-has-editor {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 380px);
+}
+.ln-r3-rumor-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  align-items: stretch;
+}
+.ln-r3-rumor-grid > .ln-ui-empty {
+  grid-column: 1/-1;
+}
+.ln-r3-rumor,
+.ln-r3-rumor-invite {
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+  gap: 14px;
+  background: var(--ln-surface);
+  border: 1px solid var(--ln-line);
+  border-top: 3px solid var(--ln-brass);
+  border-radius: var(--ln-panel-radius);
+  padding: 20px;
+  min-width: 0;
+}
+.ln-r3-rumor-confirmed {
+  border-top-color: var(--ln-ok-text);
+}
+.ln-r3-rumor-contested {
+  border-top-color: var(--ln-danger);
+}
+.ln-r3-rumor-contested h3 {
+  text-decoration: line-through;
+}
+.ln-r3-rumor-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: space-between;
+  width: 100%;
+  align-items: baseline;
+}
+.ln-r3-rumor-meta strong {
+  text-transform: uppercase;
+  color: var(--ln-brass-hi);
+  font-size: 14px;
+  letter-spacing: 0.04em;
+}
+.ln-r3-rumor-confirmed .ln-r3-rumor-meta strong {
+  color: var(--ln-ok-text);
+}
+.ln-r3-rumor-contested .ln-r3-rumor-meta strong {
+  color: var(--ln-danger);
+}
+.ln-shell.game-world .dash-content .ln-r3 .ln-r3-rumor-body {
+  font: 400 17px/1.65 var(--ln-font-read);
+  white-space: pre-wrap;
+  color: var(--ln-text-2);
+}
+.ln-shell.game-world
+  .dash-content
+  .ln-r3
+  .ln-r3-rumor-contested
+  .ln-r3-rumor-body {
+  color: var(--ln-muted);
+}
+.ln-r3-rumor-actions {
+  margin-top: auto;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  width: 100%;
+}
+.ln-r3-rumor-invite {
+  border: 1px dashed var(--ln-line-strong);
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  min-height: 180px;
+}
+.ln-r3-new {
+  animation: ln-r3-highlight var(--ln-dur-3) var(--ln-ease) 1;
+}
+@keyframes ln-r3-highlight {
+  from {
+    background: var(--ln-line-strong);
+  }
+  to {
+    background: var(--ln-surface);
+  }
+}
+.ln-r3-archive-search {
+  max-width: 400px;
+}
+.ln-r3-archive-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 280px);
+  align-items: start;
+  gap: 24px;
+}
+.ln-r3-timeline {
+  display: grid;
+  gap: 24px;
+}
+.ln-r3-timeline section {
+  display: grid;
+  gap: 14px;
+}
+.ln-r3-timeline h2 {
+  font-size: 22px;
+}
+.ln-r3-timeline-row {
+  display: grid;
+  grid-template-columns: 120px minmax(0, 1fr);
+  gap: 16px;
+  position: relative;
+}
+.ln-r3-timeline-date {
+  border-right: 1px solid var(--ln-line-strong);
+  padding: 10px 15px 10px 0;
+  display: grid;
+  align-content: start;
+  gap: 5px;
+}
+.ln-r3-timeline-date span {
+  color: inherit;
+}
+.ln-r3-result-ok {
+  color: var(--ln-ok-text);
+}
+.ln-r3-result-warn {
+  color: var(--ln-warn);
+}
+.ln-r3-result-danger {
+  color: var(--ln-danger);
+}
+.ln-r3-result-neutral {
+  color: var(--ln-muted);
+}
+.ln-r3-chronicle-card {
+  display: grid;
+  grid-template-columns: 180px minmax(0, 1fr);
+  gap: 0;
+  background: var(--ln-surface);
+  border: 1px solid var(--ln-line);
+  border-radius: var(--ln-panel-radius);
+  overflow: hidden;
+}
+.ln-r3-chronicle-art {
+  height: 120px;
+  width: 180px;
+  align-self: start;
+  background-color: var(--ln-surface-2);
+  background-image: url("/assets/guild-world.webp");
+  background-repeat: no-repeat;
+  overflow: hidden;
+}
+.ln-r3-chronicle-card > div:not(.ln-r3-chronicle-art) {
+  display: grid;
+  gap: 10px;
+  align-content: start;
+  padding: 18px;
+}
+.ln-shell.game-world .dash-content .ln-r3 .ln-r3-chronicle-card p {
+  font: 400 17px/1.55 var(--ln-font-read);
+}
+.ln-shell.game-world
+  .dash-content
+  .ln-r3
+  .ln-r3-chronicle-card
+  small.ln-r3-result-ok {
+  color: var(--ln-ok-text);
+}
+.ln-shell.game-world
+  .dash-content
+  .ln-r3
+  .ln-r3-chronicle-card
+  small.ln-r3-result-warn {
+  color: var(--ln-warn);
+}
+.ln-shell.game-world
+  .dash-content
+  .ln-r3
+  .ln-r3-chronicle-card
+  small.ln-r3-result-danger {
+  color: var(--ln-danger);
+}
+.ln-r3-archive-stats {
+  display: grid;
+  gap: 16px;
+  background: var(--ln-surface);
+  border: 1px solid var(--ln-line);
+  padding: 20px;
+  border-radius: var(--ln-panel-radius);
+}
+.ln-r3-archive-stats > div {
+  display: grid;
+  gap: 12px;
+}
+.ln-r3-archive-stats > div > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+.ln-r3-archive-total {
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--ln-line);
+}
+.ln-r3-archive-stats .ln-r3-archive-total strong {
+  color: var(--ln-brass-hi);
+  font-size: 30px;
+}
+.ln-r3-archive-stats strong {
+  font: 600 24px/1.2 var(--ln-display);
+}
+.ln-messages {
+  max-width: 860px;
+  margin: auto;
+}
+.ln-r3-message-list {
+  display: grid;
+  gap: 24px;
+}
+.ln-r3-message-list section {
+  display: grid;
+  gap: 8px;
+}
+.ln-r3-message-list h2 {
+  font-size: 22px;
+}
+.ln-r3-message {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  gap: 14px;
+  border-bottom: 1px solid var(--ln-line);
+  padding: 16px 14px;
+  min-width: 0;
+}
+.ln-r3-unread {
+  background: var(--ln-surface-2);
+  border-left: 3px solid var(--ln-alert);
+  border-radius: var(--ln-control-radius);
+}
+.ln-r3-message-icon {
+  display: grid;
+  place-items: center;
+  align-self: start;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--ln-line-strong);
+  border-radius: 50%;
+  font-size: 24px;
+  color: var(--ln-brass-hi);
+}
+.ln-r3-message-title {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 5px 10px;
+  align-items: baseline;
+  margin-bottom: 5px;
+}
+.ln-r3-message-title strong {
+  font-weight: 500;
+  color: var(--ln-text);
+}
+.ln-r3-unread .ln-r3-message-title strong {
+  font-weight: 700;
+}
+.ln-r3-message p {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 1199px) {
+  .ln-r3-market-grid {
+    grid-template-columns: minmax(0, 160px) minmax(0, 1fr) minmax(0, 276px);
+    gap: 12px;
+  }
+  .ln-r3-library-three {
+    grid-template-columns: minmax(0, 190px) minmax(0, 1fr) minmax(0, 220px);
+    gap: 14px;
+  }
+  .ln-r3-has-editor .ln-r3-rumor-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 1023px) {
+  .ln-shell.game-world:has(.ln-r3) .dash-content {
+    padding: 20px 16px 48px;
+  }
+  .ln-r3-market-grid,
+  .ln-r3-library-grid,
+  .ln-r3-library-three,
+  .ln-r3-rumor-layout,
+  .ln-r3-archive-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+  .ln-r3-market-nav {
+    position: static;
+  }
+  .ln-r3-item-grid,
+  .ln-r3-rumor-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .ln-r3-archive-stats {
+    order: -1;
+  }
+  .ln-r3-archive-stats > div {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .ln-r3-archive-stats > div > div {
+    flex-direction: column-reverse;
+    gap: 4px;
+  }
+  .ln-shell.game-world .dash-content .ln-r3 .ln-r3-reading :is(p, blockquote) {
+    font-size: 18px;
+  }
+  .ln-r3-links {
+    max-width: 680px;
+    width: 100%;
+    margin: auto;
+  }
+}
+@media (max-width: 599px) {
+  .ln-r3 {
+    gap: 18px;
+  }
+  .ln-r3 .ln-finish-pagehead {
+    align-items: stretch;
+    flex-direction: column;
+  }
+  .ln-market .ln-finish-page-action {
+    min-width: 0;
+    width: 100%;
+  }
+  .ln-r3-toolbar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+  .ln-r3-toolbar input {
+    max-width: none;
+  }
+  .ln-r3-item-content {
+    padding: 10px;
+    gap: 6px;
+  }
+  .ln-r3-item-mark {
+    height: 64px;
+  }
+  .ln-r3-rumor-grid,
+  .ln-r3-has-editor .ln-r3-rumor-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ln-r3-timeline-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 5px;
+  }
+  .ln-r3-timeline-date {
+    display: flex;
+    align-items: center;
+    border: 0;
+    padding: 0;
+    gap: 8px;
+  }
+  .ln-r3-chronicle-card {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ln-r3-chronicle-card .ln-r3-chronicle-art {
+    display: none;
+  }
+  .ln-r3-reading {
+    padding: 18px;
+  }
+  .ln-r3-record-hero h2 {
+    font-size: 24px;
+  }
+  .ln-r3-message {
+    grid-template-columns: 44px minmax(0, 1fr);
+    gap: 10px;
+    padding: 12px 8px;
+  }
+  .ln-r3 .ln-r3-section-label h2 {
+    font-size: 20px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ln-r3 .ln-r3-item {
+    transition: none;
+  }
+  .ln-r3-new {
+    animation: none;
+  }
+}
+
+@media (min-width: 1024px) {
+  .ln-r3-item-content {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+  }
+  .ln-r3-item-content > :is(h3, p, .ln-r3-owned) {
+    grid-column: 1/-1;
+  }
+  .ln-r3-item-state {
+    text-align: right;
+    align-self: center;
+  }
+}
+@media (max-width: 1023px) {
+  .ln-finish-sheet-mobile .ln-finish-toast {
+    bottom: 16px;
+    max-width: calc(100vw - 32px);
+  }
+}

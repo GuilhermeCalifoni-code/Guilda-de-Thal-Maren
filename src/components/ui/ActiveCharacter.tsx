@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { Char, Credit } from "../../lib/types";
-import { plural } from "../../lib/format";
+import { plural, money } from "../../lib/format";
 import { Monogram } from "./index";
 import { Link } from "react-router";
 export function ActiveCharacter({
@@ -8,11 +8,13 @@ export function ActiveCharacter({
   chars,
   select,
   wallet,
+  mode = "credits",
 }: {
   char?: Char;
   chars: Char[];
   select: (id: string) => void;
   wallet?: Credit;
+  mode?: "credits" | "gold";
 }) {
   const [open, setOpen] = useState(false),
     ref = useRef<HTMLDivElement>(null);
@@ -45,9 +47,11 @@ export function ActiveCharacter({
         <span>
           <strong>{char?.name || "Escolha um personagem"}</strong>
           <small>
-            {wallet?.unlimited
-              ? "Créditos ilimitados"
-              : n + " " + plural(n, "crédito", "créditos")}
+            {mode === "gold"
+              ? "Bolsa: " + money(char?.gold_cp ?? 0)
+              : wallet?.unlimited
+                ? "Créditos ilimitados"
+                : n + " " + plural(n, "crédito", "créditos")}
           </small>
         </span>
         <span aria-hidden="true">⌄</span>

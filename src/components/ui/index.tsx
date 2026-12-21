@@ -4,6 +4,7 @@ import {
   useRef,
   type ButtonHTMLAttributes,
   type ReactNode,
+  type Ref,
 } from "react";
 export type ButtonVariant = "primary" | "secondary" | "ghost";
 export function Button({
@@ -16,6 +17,7 @@ export function Button({
 }: ButtonHTMLAttributes<HTMLButtonElement> & {
   variant?: ButtonVariant;
   reason?: string;
+  ref?: Ref<HTMLButtonElement>;
 }) {
   const id = useId();
   return (
@@ -182,13 +184,19 @@ export function StickyActionBar({
 export function EmptyState({
   title,
   children,
+  description,
+  action,
 }: {
   title: string;
   children?: ReactNode;
+  description?: string;
+  action?: ReactNode;
 }) {
   return (
     <div className="ln-ui-empty">
       <strong>{title}</strong>
+      {description && <p>{description}</p>}
+      {action}
       {children}
     </div>
   );
@@ -257,3 +265,16 @@ export function Monogram({
     </span>
   );
 }
+
+export {
+  PageHeader,
+  FilterChips,
+  SideNav,
+  Skeleton,
+  ToastRegion,
+  useToast,
+  LoadingArea,
+  Sheet,
+  guildEmptyStates,
+} from "./LanternaFinish";
+export type { CountedOption } from "./LanternaFinish";

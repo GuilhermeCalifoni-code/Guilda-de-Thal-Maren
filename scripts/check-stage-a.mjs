@@ -10,12 +10,12 @@ try {
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  const ready=async()=>{await page.locator('.ln-header,.vtt-grid').first().waitFor();await page.locator('.portal-loading').waitFor({state:'hidden'});};
  for(const [url,scenario,selector] of [
- ['/', 'player','.ln-hall'],['/mensagens','player','.notice-letter'],['/contratos','player','.ln-contracts'],['/contratos/mock-mission-2','player','.ln-contract-detail'],['/personagens','player','.ln-character-layout'],['/personagens/mock-char-2','player','.ln-character-layout'],['/mercado','player','.shop-scene'],['/biblioteca','player','.library-book'],['/biblioteca/mock-lore-1','player','.lore-entry'],['/boatos','player','.branch-tree'],['/cronicas','player','.portal-banner'],['/mestres','gm','.portal-banner'],['/admin','admin','.portal-banner'],['/acessos','super_admin','.account-page'],['/mesa/mock-mission-1','player','.vtt-grid']]){
+ ['/', 'player','.ln-hall'],['/mensagens','player','.ln-r3-message'],['/contratos','player','.ln-contracts'],['/contratos/mock-mission-2','player','.ln-contract-detail'],['/personagens','player','.ln-character-layout'],['/personagens/mock-char-2','player','.ln-character-layout'],['/mercado','player','.ln-r3-item'],['/biblioteca','player','.ln-r3-lore-list'],['/biblioteca/mock-lore-1','player','.ln-r3-record'],['/boatos','player','.ln-r3-rumor'],['/cronicas','player','.ln-r3-chronicle-card'],['/mestres','gm','.portal-banner'],['/admin','admin','.portal-banner'],['/acessos','super_admin','.account-page'],['/mesa/mock-mission-1','player','.vtt-grid']]){
   await page.goto(base+url+'?mock='+scenario);await ready();await expect(page.locator(selector).first()).toBeVisible();
   await page.reload();await ready();await expect(page.locator(selector).first()).toBeVisible();
   if(url.includes('mock-mission-2'))await expect(page.locator('.ln-contract-detail')).toContainText('Ecos da Floresta');
   if(url.includes('mock-char-2'))await expect(page.locator('.ln-sheet-heading h1')).toHaveText('Lyra Brumavento');
-  if(url.includes('mock-lore-1'))await expect(page.locator('.lore-entry')).toContainText('Eridan, o Vigia');
+  if(url.includes('mock-lore-1'))await expect(page.locator('.ln-r3-record')).toContainText('Eridan, o Vigia');
   console.log('URL e F5:',url);
  }
  for(const path of ['/mestres','/admin','/acessos']){await page.goto(base+path+'?mock=player');await expect(page).toHaveURL(base+'/');await expect(page.locator('.ln-hall')).toBeVisible();}

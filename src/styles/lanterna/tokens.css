@@ -10,6 +10,13 @@
   --ln-text-2: #d9c9ae;
   --ln-muted: #b9a88e;
   --ln-on-brass: #1a120c;
+  --ln-category-weapons: #d09c82;
+  --ln-category-armor: #9cb7c9;
+  --ln-category-consumables: #a3c19c;
+  --ln-category-gear: #c7b088;
+  --ln-category-magic: #c5a9df;
+  --ln-category-materials: #d1be83;
+  --ln-ok-text: #9fd4a8;
   --ln-ok: #2f6b45;
   --ln-warn: #e79a6b;
   --ln-danger: #ef8a80;
@@ -17,6 +24,11 @@
   --ln-control-radius: 4px;
   --ln-panel-radius: 8px;
   --ln-display: "Cinzel", Georgia, serif;
+  --ln-font-read: "Alegreya", Georgia, serif;
+  --ln-dur-1: 120ms;
+  --ln-dur-2: 200ms;
+  --ln-dur-3: 320ms;
+  --ln-ease: ease-out;
   --ln-body: "Alegreya Sans", system-ui, sans-serif;
 }
 .ln-shell,
