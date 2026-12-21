@@ -9,6 +9,7 @@ import {
   noticeKind,
   groupNotices,
 } from "../src/lib/lanternaRecords.ts";
+import { relativeTime } from "../src/lib/format.ts";
 const item = { price_cp: 1000, discount: 10, stock: 2 };
 test("estoque precede ouro, desconto e diferença em PO", () => {
   assert.deepEqual(marketState({ ...item, stock: 0 }, 0), {
@@ -100,8 +101,8 @@ test("mensagens: segunda 11h em SP, ontem civil, limites 2–7 dias e grupos vaz
   const now = new Date("2026-12-21T14:00:00Z"); // segunda, 11h em São Paulo
   const data = [
     { id: "hoje", created_at: "2026-12-21T03:00:00Z" },
-    { id: "domingo", created_at: "2026-12-21T01:30:00Z" }, // domingo 22h30 local
-    { id: "sabado", created_at: "2026-12-19T23:00:00Z" },
+    { id: "domingo", created_at: "2026-12-20T21:00:00Z" }, // domingo 18h local
+    { id: "sabado", created_at: "2026-12-19T21:00:00Z" },
     { id: "sete", created_at: "2026-12-14T03:00:00Z" },
     { id: "oito", created_at: "2026-12-14T02:59:59Z" },
     { id: "dez", created_at: "2026-12-11T14:00:00Z" },
@@ -120,4 +121,6 @@ test("mensagens: segunda 11h em SP, ontem civil, limites 2–7 dias e grupos vaz
     ["Ontem"],
   );
   assert.deepEqual(groupNotices([], now), []);
+  assert.equal(relativeTime(data[1].created_at, now), "ontem");
+  assert.equal(relativeTime(data[2].created_at, now), "há 2 dias");
 });

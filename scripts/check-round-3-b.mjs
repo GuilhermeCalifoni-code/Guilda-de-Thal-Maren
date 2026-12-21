@@ -296,7 +296,7 @@ try {
   const arts = await page.locator(".ln-r3-chronicle-art").evaluateAll((nodes) =>
     nodes.map((el) => {
       const r = el.getBoundingClientRect(),
-        img = el.querySelector("img");
+        style = getComputedStyle(el);
       return {
         width: r.width,
         height: r.height,
@@ -304,7 +304,8 @@ try {
           Math.abs(r.top - el.parentElement.getBoundingClientRect().top - 1) <
           1.1,
         noUpscale:
-          img.width <= img.naturalWidth && img.height <= img.naturalHeight,
+          parseFloat(style.backgroundSize) <= 640 &&
+          parseFloat(style.backgroundSize.split(" ")[1]) <= 720,
       };
     }),
   );

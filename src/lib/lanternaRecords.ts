@@ -1,4 +1,4 @@
-import { money } from "./format.ts";
+import { civilDay, money } from "./format.ts";
 import { price } from "./rules.ts";
 import type { Item, Lore, Report, Notice } from "./types.ts";
 export function normalize(value: string) {
@@ -91,12 +91,6 @@ export const noticeKind = (kind: string) =>
   Object.hasOwn(noticeKinds, kind)
     ? noticeKinds[kind]
     : { icon: "◇", title: "Aviso da Guilda", contract: false };
-const zoneDate = new Intl.DateTimeFormat("en-CA", {
-  timeZone: "America/Sao_Paulo",
-  year: "numeric",
-  month: "2-digit",
-  day: "2-digit",
-});
 export function groupNotices(notices: Notice[], now = new Date()) {
   const groups: Record<string, Notice[]> = {
     Hoje: [],
@@ -104,13 +98,11 @@ export function groupNotices(notices: Notice[], now = new Date()) {
     "Últimos 7 dias": [],
     Antes: [],
   };
-  const serial = (date: Date) =>
-    Date.parse(zoneDate.format(date) + "T00:00:00Z") / 86400000;
-  const today = serial(now);
+  const today = civilDay(now);
   for (const note of [...notices].sort(
     (a, b) => Date.parse(b.created_at) - Date.parse(a.created_at),
   )) {
-    const days = today - serial(new Date(note.created_at));
+    const days = today - civilDay(new Date(note.created_at));
     groups[
       days <= 0
         ? "Hoje"

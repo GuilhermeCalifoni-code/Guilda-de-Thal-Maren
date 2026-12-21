@@ -22,6 +22,7 @@ export function NotificationsScreen({
     all = (query.data || []) as Notice[];
   const { busy, run } = useLanternaAction(uid, profile.role),
     unread = all.filter((x) => !x.read_at).length;
+  const now = new Date();
   return (
     <section className="ln-r2 ln-finish ln-r3 ln-messages">
       <PageHeader
@@ -67,7 +68,7 @@ export function NotificationsScreen({
         />
       ) : (
         <div className="ln-r3-message-list">
-          {groupNotices(all).map(([group, notes]) => (
+          {groupNotices(all, now).map(([group, notes]) => (
             <section key={group}>
               <h2>{group}</h2>
               {notes.map((note) => {
@@ -99,7 +100,7 @@ export function NotificationsScreen({
                     <div>
                       <div className="ln-r3-message-title">
                         <strong>{kind.title}</strong>
-                        <small>{relativeTime(note.created_at)}</small>
+                        <small>{relativeTime(note.created_at, now)}</small>
                       </div>
                       {!note.read_at && (
                         <span className="ln-sr-only">Não lida</span>

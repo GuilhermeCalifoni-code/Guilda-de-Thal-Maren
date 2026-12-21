@@ -51,7 +51,23 @@ export function formatContractDate(value: string): string {
   );
 }
 
-/** Elapsed time in whole units. Future timestamps (clock skew) are "agora". */
+const civilDateFormatter = new Intl.DateTimeFormat("en-CA", {
+  timeZone: "America/Sao_Paulo",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+});
+
+/** Ordinal calendar day in São Paulo, independent of the elapsed 24h periods. */
+export function civilDay(date: Date): number {
+  if (!Number.isFinite(date.getTime())) return NaN;
+  const parts = civilDateFormatter.formatToParts(date);
+  const part = (type: Intl.DateTimeFormatPartTypes) =>
+    Number(parts.find((item) => item.type === type)?.value);
+  return Date.UTC(part("year"), part("month") - 1, part("day")) / 86_400_000;
+}
+
+/** Civil days in São Paulo; elapsed hours/minutes only within the same day. */
 export function relativeTime(value: string, now: Date = new Date()): string {
   const date = new Date(value);
   const minutes = Math.max(
@@ -59,11 +75,14 @@ export function relativeTime(value: string, now: Date = new Date()): string {
     Math.floor((now.getTime() - date.getTime()) / 60_000),
   );
   if (!Number.isFinite(minutes)) return "Data indisponível";
-  if (minutes < 1) return "agora";
-  if (minutes < 60) return `há ${minutes} min`;
-  const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `há ${hours} ${plural(hours, "hora", "horas")}`;
-  const days = Math.floor(hours / 24);
+  if (date > now) return "agora";
+  const days = civilDay(now) - civilDay(date);
+  if (days === 0) {
+    if (minutes < 1) return "agora";
+    if (minutes < 60) return `há ${minutes} min`;
+    const hours = Math.floor(minutes / 60);
+    return `há ${hours} ${plural(hours, "hora", "horas")}`;
+  }
   if (days === 1) return "ontem";
   if (days < 7) return `há ${days} ${plural(days, "dia", "dias")}`;
   if (days < 30) {

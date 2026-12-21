@@ -548,20 +548,10 @@
   height: 120px;
   width: 180px;
   align-self: start;
-  display: grid;
-  place-items: center;
   background-color: var(--ln-surface-2);
-}
-.ln-r3-chronicle-art-frame {
-  position: relative;
+  background-image: url("/assets/guild-world.webp");
+  background-repeat: no-repeat;
   overflow: hidden;
-}
-.ln-r3-chronicle-art-frame img {
-  position: absolute;
-  max-width: none;
-  max-height: none;
-  object-fit: cover;
-  display: block;
 }
 .ln-r3-chronicle-card > div:not(.ln-r3-chronicle-art) {
   display: grid;

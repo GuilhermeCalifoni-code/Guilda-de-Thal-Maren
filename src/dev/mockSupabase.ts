@@ -414,6 +414,24 @@ export function createMockSupabase() {
         created_at: date(-12),
       },
     );
+    if (scenario === "r3_art") {
+      rows.guild_reports = Array.from({ length: 8 }, (_, i) => {
+        const entry: Row = {
+          ...mission("mock-r3-art-" + i, "Arte " + i, 1, -i, 1, "closed"),
+          art: i,
+        };
+        missions.push(entry);
+        return {
+          mission_id: entry.id,
+          result: "Sucesso",
+          narrative:
+            "Expedição registrada para verificar o recorte do quadro " +
+            i +
+            ".",
+          created_at: date(-i),
+        };
+      });
+    }
     if (scenario === "r3_empty")
       for (const key of [
         "guild_items",

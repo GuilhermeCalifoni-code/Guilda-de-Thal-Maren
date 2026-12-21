@@ -19,39 +19,24 @@ import {
   resultTone,
 } from "../../lib/lanternaRecords";
 import type { Mission, Report } from "../../lib/types";
-// Every frame in the existing artwork sprite is 1/2 of its width and 1/4 of its height.
+// The 640×720 sprite contains eight 320×180 frames (2 columns, 4 rows).
+// Scale to 120px per row and center the 180px window within each 213.33px frame.
+// A fixed background avoids global image rules stretching the sprite.
 function ChronicleArt({ index }: { index: number }) {
-  const [natural, setNatural] = useState({ width: 640, height: 720 });
-  const frameWidth = natural.width / 2,
-    frameHeight = natural.height / 4;
-  const frame = Math.max(0, Math.min(7, index));
-  const scale = Math.min(1, Math.max(180 / frameWidth, 120 / frameHeight));
-  const width = Math.min(180, frameWidth * scale),
-    height = Math.min(120, frameHeight * scale);
+  const frame = Math.max(0, Math.min(7, Math.trunc(index) || 0));
+  const scale = 120 / 180;
+  const frameWidth = 320 * scale;
+  const crop = (frameWidth - 180) / 2;
   return (
-    <div className="ln-r3-chronicle-art" aria-hidden="true">
-      <div className="ln-r3-chronicle-art-frame" style={{ width, height }}>
-        <img
-          src="/assets/guild-world.webp"
-          alt=""
-          onLoad={(e) => {
-            const { naturalWidth, naturalHeight } = e.currentTarget;
-            if (naturalWidth && naturalHeight)
-              setNatural({ width: naturalWidth, height: naturalHeight });
-          }}
-          style={{
-            width: natural.width * scale,
-            height: natural.height * scale,
-            left:
-              (width - frameWidth * scale) / 2 -
-              (frame % 2) * frameWidth * scale,
-            top:
-              (height - frameHeight * scale) / 2 -
-              Math.floor(frame / 2) * frameHeight * scale,
-          }}
-        />
-      </div>
-    </div>
+    <div
+      className="ln-r3-chronicle-art"
+      aria-hidden="true"
+      data-art-index={frame}
+      style={{
+        backgroundSize: `${640 * scale}px 480px`,
+        backgroundPosition: `${-(frame % 2) * frameWidth - crop}px ${-Math.floor(frame / 2) * 120}px`,
+      }}
+    />
   );
 }
 export function ArchiveScreen({
