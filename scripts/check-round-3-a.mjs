@@ -172,14 +172,17 @@ try {
         path: shots + "/componentes-" + width + "x" + height + ".png",
         fullPage: true,
       });
-    const trigger = page.getByRole("button", { name: "Abrir detalhe" });
-    await trigger.click();
+    const trigger = page.getByRole("button", { name: "Ver escudo" });
+    await trigger.focus();
+    await page.keyboard.press("Enter");
     const sheet = page.locator(".ln-finish-sheet");
     await expect(sheet).toBeVisible();
     await assertLayout(page, width + "px folha aberta");
     if (width < 1024) {
       await expect(sheet).toHaveAttribute("open", "");
-      await expect(sheet.getByRole("button", { name: "Fechar" })).toBeFocused();
+      await expect(
+        sheet.getByRole("heading", { name: "Detalhe do item" }),
+      ).toBeFocused();
       await page.keyboard.press("Shift+Tab");
       await expect(
         sheet.getByRole("button", { name: "Confirmar demonstração" }),
@@ -194,14 +197,25 @@ try {
       const rect = await sheet.boundingBox();
       expect(rect.x).toBeGreaterThan(1000);
       await page.screenshot({ path: shots + "/folha-1440x900.png" });
-      await sheet.getByRole("button", { name: "Fechar" }).click();
+      await expect(
+        sheet.getByRole("heading", { name: "Detalhe do item" }),
+      ).toBeFocused();
+      await page.keyboard.press("Escape");
     }
     await expect(sheet).toHaveCount(0);
     await expect(trigger).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(sheet.getByRole("heading")).toBeFocused();
+    await sheet.getByRole("button", { name: "Fechar" }).click();
+    await expect(trigger).toBeFocused();
+    await expect(page.locator(".ln-toast-live[role=status]")).toBeEmpty();
+    await expect(page.locator(".ln-toast-live[role=alert]")).toBeEmpty();
     const success = page.getByRole("button", { name: "Simular sucesso" });
     await success.click();
     const toast = page.locator(".ln-finish-toast");
-    await expect(toast.getByRole("status")).toContainText("Escudo foi");
+    await expect(page.locator(".ln-toast-live[role=status]")).toContainText(
+      "Escudo foi",
+    );
     await assertLayout(page, width + "px aviso");
     if (width === 390 || width === 1440)
       await page.screenshot({
@@ -211,9 +225,15 @@ try {
     await expect(sheet).toBeVisible();
     await sheet.getByRole("button", { name: "Fechar" }).click();
     await page.getByRole("button", { name: "Simular erro" }).click();
-    await expect(toast.getByRole("alert")).toContainText("Item indisponível");
+    await expect(page.locator(".ln-toast-live[role=alert]")).toContainText(
+      "Item indisponível",
+    );
     if (width === 390) {
       await expect(toast).toHaveCSS("bottom", "96px");
+      await toast.hover();
+      await page.waitForTimeout(5100);
+      await expect(toast).toBeVisible();
+      await page.mouse.move(0, 0);
       await expect(toast).toHaveCount(0, { timeout: 6000 });
     } else await toast.getByRole("button", { name: "Dispensar aviso" }).click();
     console.log(
@@ -236,6 +256,33 @@ try {
     await page.close();
     console.log("Mock " + role + ": demonstração e movimento único OK");
   }
+  const timed = await browser.newPage({
+    viewport: { width: 1440, height: 900 },
+  });
+  await timed.clock.install();
+  await timed.goto(base + "/?mock=ui");
+  const ok = timed.getByRole("button", { name: "Simular sucesso" });
+  await ok.click();
+  const toast = timed.locator(".ln-finish-toast");
+  await timed.mouse.move(0, 0);
+  await timed.clock.fastForward(5100);
+  await expect(toast).toBeVisible();
+  await toast.getByRole("button", { name: "Ver na mochila" }).focus();
+  await timed.clock.fastForward(9000);
+  await expect(toast).toBeVisible();
+  await ok.focus();
+  await timed.clock.fastForward(7900);
+  await expect(toast).toBeVisible();
+  await timed.clock.fastForward(200);
+  await expect(toast).toHaveCount(0);
+  await ok.click();
+  await toast.getByRole("button", { name: "Ver na mochila" }).click();
+  await timed.getByRole("button", { name: "Fechar", exact: true }).click();
+  await expect(timed.locator("main")).toBeFocused();
+  await timed.close();
+  console.log(
+    "Toast: regiões persistentes, 8s com ação, pausa por foco e fallback main OK",
+  );
   expect(errors).toEqual([]);
   console.log("Etapa A: todos os checks passaram; nenhum erro JavaScript.");
 } finally {

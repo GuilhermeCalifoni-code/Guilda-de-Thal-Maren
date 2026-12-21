@@ -1,10 +1,14 @@
 import {
+  createContext,
+  useContext,
+  useCallback,
   useEffect,
   useId,
   useLayoutEffect,
   useRef,
   useState,
   type ReactNode,
+  type RefObject,
   type KeyboardEvent,
 } from "react";
 import { createPortal } from "react-dom";
@@ -141,8 +145,7 @@ export function Skeleton({
   return (
     <div
       className={"ln-finish-skeleton ln-finish-skeleton-" + variant}
-      role="status"
-      aria-label="Carregando"
+      aria-hidden="true"
     >
       <div aria-hidden="true">
         {variant !== "paragraph" && (
@@ -158,29 +161,95 @@ export function Skeleton({
   );
 }
 
-export function Toast({
+export type ToastMessage = {
+  message: string;
+  kind?: "success" | "error";
+  action?: { label: string; onClick: () => void };
+};
+const ToastContext = createContext<(message: ToastMessage) => void>(() => {});
+export const useToast = () => useContext(ToastContext);
+
+export function LoadingArea({ children }: { children: ReactNode }) {
+  return (
+    <div aria-busy="true" className="ln-loading-area">
+      <span className="ln-sr-only">Carregando…</span>
+      {children}
+    </div>
+  );
+}
+
+/** The two live regions exist before messages arrive, and survive route changes. */
+export function ToastRegion({ children }: { children: ReactNode }) {
+  const [toast, setToast] = useState<(ToastMessage & { id: number }) | null>(
+    null,
+  );
+  const id = useRef(0);
+  const show = useCallback(
+    (message: ToastMessage) => setToast({ ...message, id: ++id.current }),
+    [],
+  );
+  return (
+    <ToastContext.Provider value={show}>
+      {children}
+      {createPortal(
+        <div className="ln-toast-region">
+          {(["success", "error"] as const).map((kind) => (
+            <div
+              key={kind}
+              role={kind === "error" ? "alert" : "status"}
+              aria-atomic="true"
+              className="ln-toast-live"
+            >
+              {toast && (toast.kind ?? "success") === kind && (
+                <Toast
+                  key={toast.id}
+                  {...toast}
+                  onDismiss={() =>
+                    setToast((current) =>
+                      current?.id === toast.id ? null : current,
+                    )
+                  }
+                />
+              )}
+            </div>
+          ))}
+        </div>,
+        document.body,
+      )}
+    </ToastContext.Provider>
+  );
+}
+
+function Toast({
   message,
   kind = "success",
   action,
   onDismiss,
-}: {
-  message: string;
-  kind?: "success" | "error";
-  action?: { label: string; onClick: () => void };
-  onDismiss: () => void;
-}) {
+}: ToastMessage & { onDismiss: () => void }) {
   const dismiss = useRef(onDismiss);
+  dismiss.current = onDismiss;
+  const [hover, setHover] = useState(false);
+  const [focus, setFocus] = useState(false);
   useEffect(() => {
-    dismiss.current = onDismiss;
-  }, [onDismiss]);
-  useEffect(() => {
-    const timer = window.setTimeout(() => dismiss.current(), 5_000);
+    if (hover || focus) return;
+    const timer = window.setTimeout(
+      () => dismiss.current(),
+      action ? 8000 : 5000,
+    );
     return () => window.clearTimeout(timer);
-  }, [message, kind]);
-  return createPortal(
-    <div className={"ln-r2 ln-finish-toast ln-finish-toast-" + kind}>
+  }, [hover, focus, action]);
+  return (
+    <div
+      className={"ln-r2 ln-finish-toast ln-finish-toast-" + kind}
+      onMouseEnter={() => setHover(true)}
+      onMouseLeave={() => setHover(false)}
+      onFocusCapture={() => setFocus(true)}
+      onBlurCapture={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node)) setFocus(false);
+      }}
+    >
       <div className="ln-finish-toast-copy">
-        <p role={kind === "error" ? "alert" : "status"}>{message}</p>
+        <p>{message}</p>
         {action && (
           <button
             type="button"
@@ -202,8 +271,7 @@ export function Toast({
       >
         ×
       </button>
-    </div>,
-    document.body,
+    </div>
   );
 }
 
@@ -214,16 +282,23 @@ export function Sheet({
   title,
   children,
   onClose,
+  returnFocusTo,
 }: {
   title: string;
   children: ReactNode;
   onClose: () => void;
+  returnFocusTo?: RefObject<HTMLElement | null> | string;
 }) {
   const [desktop, setDesktop] = useState(
     () => window.matchMedia(desktopSheet).matches,
   );
   const dialog = useRef<HTMLDialogElement>(null);
   const titleId = useId();
+  const heading = useRef<HTMLHeadingElement>(null);
+  const fallback = useRef(returnFocusTo);
+  fallback.current = returnFocusTo;
+  const close = useRef(onClose);
+  close.current = onClose;
   const trigger = useRef<HTMLElement | null>(null);
   useLayoutEffect(() => {
     trigger.current =
@@ -232,7 +307,27 @@ export function Sheet({
         : null;
     return () => {
       queueMicrotask(() => {
-        if (trigger.current?.isConnected) trigger.current.focus();
+        const candidate = trigger.current;
+        if (
+          candidate?.isConnected &&
+          candidate !== document.body &&
+          candidate.getClientRects().length
+        ) {
+          candidate.focus();
+          if (document.activeElement === candidate) return;
+        }
+        const alternate =
+          typeof fallback.current === "string"
+            ? document.querySelector<HTMLElement>(fallback.current)
+            : fallback.current?.current;
+        const target = alternate?.isConnected
+          ? alternate
+          : document.querySelector<HTMLElement>("main");
+        if (target) {
+          if (target.tabIndex < 0 && !target.hasAttribute("tabindex"))
+            target.tabIndex = -1;
+          target.focus();
+        }
       });
     };
   }, []);
@@ -244,8 +339,24 @@ export function Sheet({
   }, []);
   useLayoutEffect(() => {
     const modal = dialog.current;
-    if (desktop || !modal) return;
+    if (desktop) {
+      heading.current?.focus();
+      const escape = (e: globalThis.KeyboardEvent) => {
+        if (
+          e.key === "Escape" &&
+          !e.defaultPrevented &&
+          !document.querySelector("dialog[open]")
+        ) {
+          e.preventDefault();
+          close.current();
+        }
+      };
+      document.addEventListener("keydown", escape);
+      return () => document.removeEventListener("keydown", escape);
+    }
+    if (!modal) return;
     modal.showModal();
+    heading.current?.focus();
     const overflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     return () => {
@@ -257,7 +368,9 @@ export function Sheet({
   const content = (
     <>
       <header className="ln-finish-sheet-head">
-        <h2 id={titleId}>{title}</h2>
+        <h2 ref={heading} id={titleId} tabIndex={-1}>
+          {title}
+        </h2>
         <button
           type="button"
           aria-label="Fechar"
@@ -304,7 +417,11 @@ export function Sheet({
         const first = focusable[0],
           last = focusable.at(-1);
         if (!first || !last) return;
-        if (e.shiftKey && document.activeElement === first) {
+        if (
+          e.shiftKey &&
+          (document.activeElement === first ||
+            document.activeElement === heading.current)
+        ) {
           e.preventDefault();
           last.focus();
         } else if (!e.shiftKey && document.activeElement === last) {

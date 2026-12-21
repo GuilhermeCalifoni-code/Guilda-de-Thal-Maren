@@ -8,7 +8,9 @@ import {
   Sheet,
   SideNav,
   Skeleton,
-  Toast,
+  ToastRegion,
+  useToast,
+  LoadingArea,
   guildEmptyStates,
 } from "../components/ui";
 import { relativeTime } from "../lib/format";
@@ -38,16 +40,30 @@ const emptyExamples = [
 ] as const;
 
 export default function UiShowcase() {
+  return (
+    <ToastRegion>
+      <Showcase />
+    </ToastRegion>
+  );
+}
+function Showcase() {
   const [category, setCategory] = useState("all");
   const [filter, setFilter] = useState("all");
   const [tab, setTab] = useState("record");
   const [sheet, setSheet] = useState(false);
-  const [toast, setToast] = useState<"success" | "error" | null>(null);
-  const [toastId, setToastId] = useState(0);
-  const showToast = (kind: "success" | "error") => {
-    setToast(kind);
-    setToastId((id) => id + 1);
-  };
+  const toast = useToast();
+  const showToast = (kind: "success" | "error") =>
+    toast({
+      kind,
+      message:
+        kind === "success"
+          ? "Escudo foi para a mochila de Lysandra."
+          : "Item indisponível. Atualize o mercado.",
+      action:
+        kind === "success"
+          ? { label: "Ver na mochila", onClick: () => setSheet(true) }
+          : undefined,
+    });
   const selected = categories.find((item) => item.id === category)!;
   return (
     <main className="ln-r2 ln-finish ln-ui-showcase">
@@ -149,37 +165,39 @@ export default function UiShowcase() {
             </div>
           </Card>
         </div>
-        {sheet ? (
-          <Sheet title="Detalhe do item" onClose={() => setSheet(false)}>
-            <p>Escudo de viagem</p>
-            <p>
-              Madeira reforçada com um aro de latão. Proteção para o aventureiro
-              na estrada.
-            </p>
-            <Button
-              variant="primary"
-              onClick={() => {
-                setSheet(false);
-                showToast("success");
-              }}
-            >
-              Confirmar demonstração
-            </Button>
-          </Sheet>
-        ) : (
-          <Card className="ln-showcase-detail">
+        <div className="ln-showcase-detail">
+          <Card>
             <h3>Folha de detalhe</h3>
-            <p>Coluna à direita no desktop; folha inferior no celular.</p>
             <Button onClick={() => setSheet(true)}>Ver escudo</Button>
           </Card>
-        )}
+          {sheet && (
+            <Sheet title="Detalhe do item" onClose={() => setSheet(false)}>
+              <p>Escudo de viagem</p>
+              <p>
+                Madeira reforçada com um aro de latão. Proteção para o
+                aventureiro na estrada.
+              </p>
+              <Button
+                variant="primary"
+                onClick={() => {
+                  setSheet(false);
+                  showToast("success");
+                }}
+              >
+                Confirmar demonstração
+              </Button>
+            </Sheet>
+          )}
+        </div>
       </div>
       <section>
         <h2>Enquanto a consulta carrega</h2>
         <div className="ln-showcase-skeletons">
-          <Skeleton variant="card" />
-          <Skeleton variant="list" />
-          <Skeleton variant="paragraph" />
+          <LoadingArea>
+            <Skeleton variant="card" />
+            <Skeleton variant="list" />
+            <Skeleton variant="paragraph" />
+          </LoadingArea>
         </div>
       </section>
       <section>
@@ -202,23 +220,6 @@ export default function UiShowcase() {
           ))}
         </div>
       </section>
-      {toast && (
-        <Toast
-          key={toastId}
-          kind={toast}
-          message={
-            toast === "success"
-              ? "Escudo foi para a mochila de Lysandra."
-              : "Item indisponível. Atualize o mercado."
-          }
-          action={
-            toast === "success"
-              ? { label: "Ver na mochila", onClick: () => setSheet(true) }
-              : undefined
-          }
-          onDismiss={() => setToast(null)}
-        />
-      )}
     </main>
   );
 }

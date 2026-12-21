@@ -9,6 +9,7 @@ import "../portal.css";
 import "../immersion.css";
 import "../game.css";
 import { paths, screenForPath, FeatureScreen, selectedRouteId } from "./routes";
+import { ToastRegion } from "../components/ui";
 import { Header } from "./shell/Header";
 export function Layout({
   session,
@@ -75,39 +76,43 @@ export function Layout({
       </div>
     );
   return (
-    <div
-      className={"dashboard guild-world game-world ln-shell room-" + current.id}
-    >
-      <Header
-        uid={session.user.id}
-        profile={profile}
-        onLogout={onLogout}
-        logoutBusy={logoutBusy}
-        logoutError={logoutError}
-        onSecurity={onSecurity}
-      />
-      <main className="dashboard-main">
-        <div className="dash-content">
-          <div className="room-stage" key={current.id}>
-            {current.id === "accounts" && profile.role === "super_admin" ? (
-              <Accounts uid={session.user.id} />
-            ) : (
-              <FeatureScreen
-                key={current.id}
-                page={current.id}
-                uid={session.user.id}
-                profile={profile}
-                navigate={navigate}
-              />
+    <ToastRegion>
+      <div
+        className={
+          "dashboard guild-world game-world ln-shell room-" + current.id
+        }
+      >
+        <Header
+          uid={session.user.id}
+          profile={profile}
+          onLogout={onLogout}
+          logoutBusy={logoutBusy}
+          logoutError={logoutError}
+          onSecurity={onSecurity}
+        />
+        <main className="dashboard-main">
+          <div className="dash-content">
+            <div className="room-stage" key={current.id}>
+              {current.id === "accounts" && profile.role === "super_admin" ? (
+                <Accounts uid={session.user.id} />
+              ) : (
+                <FeatureScreen
+                  key={current.id}
+                  page={current.id}
+                  uid={session.user.id}
+                  profile={profile}
+                  navigate={navigate}
+                />
+              )}
+            </div>
+            {current.id !== "home" && (
+              <footer className="dash-footer">
+                THAL’MAREN · D&D 5e — 2014 · V0.11.0
+              </footer>
             )}
           </div>
-          {current.id !== "home" && (
-            <footer className="dash-footer">
-              THAL’MAREN · D&D 5e — 2014 · V0.11.0
-            </footer>
-          )}
-        </div>
-      </main>
-    </div>
+        </main>
+      </div>
+    </ToastRegion>
   );
 }

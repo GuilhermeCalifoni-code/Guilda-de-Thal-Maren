@@ -269,7 +269,9 @@ export {
   FilterChips,
   SideNav,
   Skeleton,
-  Toast,
+  ToastRegion,
+  useToast,
+  LoadingArea,
   Sheet,
   guildEmptyStates,
 } from "./LanternaFinish";
