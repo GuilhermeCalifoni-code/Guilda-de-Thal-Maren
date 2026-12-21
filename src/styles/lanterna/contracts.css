@@ -24,6 +24,7 @@
 }
 .ln-contracts {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 12px;
 }
 .ln-contract-filterbar {
@@ -251,6 +252,28 @@
     .dash-content {
     padding: 20px 16px 80px;
   }
+  .ln-contract-list-region,
+  .ln-contract-layout,
+  .ln-r2-pagehead {
+    min-width: 0;
+    max-width: 100%;
+    width: 100%;
+  }
+  .ln-r2-pagehead .ln-active-character {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .ln-contract-filterbar input {
+    min-width: 0;
+    flex: 1 1 0;
+  }
+  .ln-contract-filterbar > .ln-ui-button-wrap {
+    flex: 0 0 auto;
+  }
+  .ln-contract-list-region .ln-ui-chips {
+    flex-wrap: wrap;
+    overflow: visible;
+  }
   .ln-r2-pagehead {
     align-items: stretch;
     flex-direction: column;
@@ -263,7 +286,7 @@
     display: block;
   }
   .ln-contract-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .ln-contract-detail-region {
     display: none;
@@ -294,7 +317,7 @@
     padding-bottom: 100px;
   }
   .ln-contract-filters {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
