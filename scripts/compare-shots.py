@@ -11,10 +11,16 @@ foreground UI is excluded. Geometry is recorded by scripts/shots.mjs.
 from pathlib import Path
 import json
 import math
+import argparse
 from PIL import Image, ImageChops, ImageDraw
 
 root = Path("shots")
-before, after, diff_dir = (root / name for name in ("a-antes", "a-depois", "a-diff"))
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("--before", default="a-antes")
+parser.add_argument("--after", default="a-depois")
+parser.add_argument("--diff", default="a-diff")
+args = parser.parse_args()
+before, after, diff_dir = (root / name for name in (args.before, args.after, args.diff))
 threshold = 0.05
 paths_before = {p.relative_to(before) for p in before.rglob("*.png")}
 paths_after = {p.relative_to(after) for p in after.rglob("*.png")}

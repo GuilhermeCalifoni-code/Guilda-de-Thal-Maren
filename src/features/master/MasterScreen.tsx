@@ -1,3 +1,4 @@
+import "../../styles/legacy-admin.css";
 import type { Profile } from "../../app/roles";
 import { usePortalFeature } from "../usePortalFeature";
 import {

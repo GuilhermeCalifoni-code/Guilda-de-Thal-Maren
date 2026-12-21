@@ -50,42 +50,6 @@
 .game-world:not(.room-home) .game-menu-shade {
   top: 66px;
 }
-.reader-nav {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  padding: 0 clamp(12px, 2.5vw, 36px);
-  background: #191b1f;
-  overflow-x: auto;
-  border-bottom: 1px solid #383b40;
-  scrollbar-width: thin;
-}
-.reader-nav button {
-  flex: none;
-  display: flex;
-  gap: 7px;
-  align-items: center;
-  padding: 13px 11px;
-  background: transparent;
-  border: 0;
-  border-bottom: 2px solid transparent;
-  color: #b7b5b0;
-  font-size: 12px;
-  white-space: nowrap;
-}
-.reader-nav svg {
-  height: 17px;
-  width: 17px;
-}
-.reader-nav button:hover {
-  color: #fff;
-  background: #ffffff05;
-}
-.reader-nav button[aria-current="page"] {
-  color: #f4dfc2;
-  border-bottom-color: #b95b65;
-  background: #913b491b;
-}
 .game-world:not(.room-home) :is(.portal-banner, .contract-hall-heading) {
   min-height: 0;
   background: transparent;
@@ -95,15 +59,6 @@
   box-shadow: none;
   padding: 0 0 19px;
   margin: 0 0 20px;
-}
-.game-world:not(.room-home) .portal-banner > .portal-art,
-.game-world:not(.room-home) .portal-banner:before,
-.game-world:not(.room-home) .portal-banner:after {
-  display: none;
-}
-.game-world:not(.room-home) .banner-content {
-  padding: 9px 0 0;
-  max-width: 880px;
 }
 .game-world:not(.room-home)
   :is(.banner-content h1, .contract-hall-title h1, .section-heading h2) {
@@ -145,12 +100,6 @@
   box-shadow: none;
   border-image: none;
 }
-.game-world:not(.room-home) :is(.dash-card, .portal-card) :is(h2, h3, h4) {
-  color: var(--ink-text);
-}
-.game-world:not(.room-home) :is(.dash-card, .portal-card) p {
-  color: var(--ink-muted);
-}
 .game-world:not(.room-home)
   :is(.dash-action, .small-action, .portal-tabs button, .contract-clear) {
   font:
@@ -181,11 +130,6 @@
   ) {
   border-color: #d3b284;
 }
-.game-world:not(.room-home) .portal-tabs button.active {
-  background: #562933;
-  color: #f8e5df;
-  border-color: #a64d5b;
-}
 .game-world:not(.room-home) .dash-action:disabled {
   opacity: 0.5;
   cursor: not-allowed;
@@ -213,12 +157,6 @@
   ) {
   color: var(--ink-muted);
 }
-.game-world:not(.room-home) :is(.portal-tag, .portal-tags span) {
-  background: #28292c;
-  border: 1px solid #494542;
-  color: #dbc4a5;
-  border-radius: 3px;
-}
 .game-world:not(.room-home)
   :is(
     .paper-pin,
@@ -229,26 +167,11 @@
   ) {
   display: none;
 }
-.game-world:not(.room-home) .context-guide {
-  border-left: 3px solid #b49268;
-}
-.game-world:not(.room-home)
-  :is(.context-guide strong, .context-guide p, .context-guide .guide-link) {
-  color: var(--ink-text);
-}
 .game-world:not(.room-home) .notice-letter {
   border-left: 3px solid #6f6c65;
 }
 .game-world:not(.room-home) .notice-letter.unread {
   border-left-color: #c1767d;
-}
-.game-world:not(.room-home) .portal-toolbar {
-  padding: 12px;
-  gap: 10px;
-}
-.game-world:not(.room-home) .table-scroll {
-  border: 1px solid #383b40;
-  border-radius: 4px;
 }
 .game-world:not(.room-home) :is(.member-table, .portal-table) th {
   background: #24272c;
@@ -267,347 +190,9 @@
 .game-world.room-missions .dashboard-main {
   background: var(--ink-bg);
 }
-.game-world .contract-hall {
-  background: none;
-  border: 0;
-  box-shadow: none;
-  padding: 0;
-}
-.game-world .contract-hall-heading {
-  gap: 16px;
-}
-.game-world .contract-hall-stats {
-  color: #b7b5b0;
-}
-.game-world .contract-hall-stats strong {
-  color: #e0c297;
-}
-.game-world .contract-hall-tabs button {
-  background: #191c20;
-  border: 1px solid #404246;
-  color: #c9c6be;
-  border-radius: 4px;
-  min-height: 42px;
-}
-.game-world .contract-hall-tabs button.active {
-  background: #562933;
-  border-color: #a64d5b;
-  box-shadow: none;
-  color: #f8e5df;
-}
-.game-world .contract-hall-workspace {
-  grid-template-columns: minmax(160px, 190px) minmax(0, 1.65fr) minmax(
-      300px,
-      1fr
-    );
-  gap: 16px;
-}
-.game-world .contract-filters {
-  background: #1a1d21;
-  border: 1px solid #383b40;
-  border-radius: 6px;
-  padding: 15px;
-  color: #f1ece4;
-}
-.game-world .contract-filters h2 {
-  font:
-    600 17px system-ui,
-    sans-serif;
-}
-.game-world .contract-filters fieldset {
-  border-color: #383b40;
-}
-.game-world .contract-filter-option {
-  color: #dbd8d1;
-  border-radius: 3px;
-}
-.game-world .contract-filter-option.active {
-  border-color: #a34c57;
-  background: #562933;
-  color: #fff;
-}
-.game-world :is(.contract-rules, .contract-hall-tip, .dossier-placeholder) {
-  background: #1a1d21;
-  border: 1px solid #383b40;
-  color: #c8c6c0;
-  border-radius: 4px;
-}
-.game-world .contract-row {
-  display: flex;
-  flex-direction: column;
-  padding: 0 0 14px;
-  border-bottom: 1px solid #383b40;
-  box-shadow: none;
-  gap: 8px;
-}
-.game-world .contract-standard {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  align-self: stretch;
-  min-height: 0;
-  gap: 9px;
-  padding: 5px 0;
-  background: none;
-  clip-path: none;
-  box-shadow: none;
-  text-shadow: none;
-  text-align: left;
-  color: #f1ece4;
-}
-.game-world .contract-standard:before {
-  display: none;
-}
-.game-world .contract-standard strong {
-  font: 600 18px var(--serif);
-  color: #f1ece4;
-}
-.game-world .contract-standard > span:not(.standard-seal),
-.game-world .contract-standard small {
-  color: #b7b5b0;
-  font:
-    12px system-ui,
-    sans-serif;
-}
-.game-world .contract-standard small:last-child {
-  margin-left: auto;
-}
-.game-world .standard-seal {
-  border: 1px solid var(--seal);
-  background: #1d2226;
-  box-shadow: none;
-  width: 33px;
-  height: 33px;
-  color: #e8dcc7;
-}
-.game-world .contract-row-papers {
-  grid-template-columns: 1fr;
-  gap: 8px;
-}
-.game-world .pinned-contract {
-  display: flex;
-  min-height: 0;
-  background: #1a1d21;
-  border: 1px solid #383b40;
-  border-radius: 5px;
-  box-shadow: none;
-  padding: 14px;
-  gap: 12px;
-  color: #f1ece4;
-  animation: none;
-}
-.game-world .pinned-contract > .portal-art {
-  width: 60px;
-  aspect-ratio: 1;
-  border-radius: 3px;
-  border: 1px solid #55514b;
-  filter: saturate(0.55);
-  margin: 0;
-}
-.game-world .pinned-contract:hover,
-.game-world .pinned-contract.active {
-  border-color: #ad6a6e;
-  box-shadow: inset 3px 0 #ad6a6e;
-  translate: none;
-  background: #252328;
-}
-.game-world .pinned-copy {
-  flex: 1;
-  gap: 7px;
-}
-.game-world .pinned-copy > strong {
-  font: 600 18px/1.25 var(--serif);
-  color: #f1ece4;
-}
-.game-world :is(.pinned-description, .pinned-copy > small, .pinned-meta) {
-  color: #b7b5b0;
-  font:
-    12px/1.45 system-ui,
-    sans-serif;
-}
-.game-world .pinned-status {
-  font-size: 11px;
-  color: #e5ded5;
-  background: #35363a;
-  border-color: #505155;
-}
-.game-world .pinned-status.available {
-  background: #234435;
-  border-color: #427260;
-  color: #d2efdf;
-}
-.game-world .pinned-status.full {
-  background: #4c4027;
-  border-color: #8c7141;
-}
-.game-world .contract-empty-row {
-  min-height: 46px;
-  border: 1px dashed #383b40;
-  color: #a7a7a4;
-  font:
-    12px system-ui,
-    sans-serif;
-}
-.game-world .contract-empty-row > span {
-  display: none;
-}
-.game-world .dossier-paper {
-  background: #ece6d9;
-  color: #302724;
-  border: 1px solid #c0b19b;
-  border-radius: 5px;
-  box-shadow: none;
-  padding: 22px;
-  min-height: 0;
-  animation: none;
-}
-.game-world .dossier-title > .portal-art {
-  display: none;
-}
-.game-world .dossier-title h2 {
-  color: #2d2524;
-}
-.game-world .dossier-title p,
-.game-world .dossier-summary,
-.game-world .dossier-facts small,
-.game-world .dossier-paper section > small {
-  color: #65544c;
-}
-.game-world .dossier-paper section {
-  border-color: #c8bbae;
-}
-.game-world .dossier-paper h3 {
-  color: #723643;
-}
-.game-world .dossier-description {
-  color: #342d2a;
-  font:
-    15px/1.65 system-ui,
-    sans-serif;
-}
-.game-world .dossier-facts strong {
-  color: #2d2926;
-}
-.game-world .dossier-actions .portal-tag {
-  background: #dbd4c8;
-  color: #3e372e;
-  border-color: #bfb3a4;
-}
-.game-world .dossier-cancel {
-  background: #e0d7ca;
-  color: #594a43;
-  border-color: #c3b4a4;
-}
-.game-world .dossier-paper .muted-note {
-  color: #7a382c;
-}
-.game-world .dossier-number {
-  color: #795b53;
-}
-.game-world .dossier-actions .dash-action {
-  font:
-    600 13px system-ui,
-    sans-serif;
-  background: #843542;
-  color: white;
-  border: 1px solid #a34c57;
-}
-.game-world .dossier-actions .vtt-enter {
-  background: #28493c;
-  border-color: #446f5b;
-}
-.game-world .dossier-actions .dash-action:disabled {
-  background: #77706b;
-  border-color: #77706b;
-  color: white;
-}
-.game-world .dossier-actions .small-action {
-  background: #e5ded0;
-  color: #49352c;
-  border-color: #b6a590;
-}
 /* Character record, library and shop use typography and conventional reading order. */
-.game-world .adventurer-desk {
-  background: none;
-  border: 0;
-  box-shadow: none;
-  padding: 0;
-  gap: 16px;
-}
-.game-world .game-character .adventurer-record {
-  background: #1a1d21 !important;
-  border: 1px solid #383b40;
-  border-radius: 6px;
-  box-shadow: none;
-}
-.game-world .character-insignia {
-  width: 62px;
-  height: 62px;
-  background: #562933;
-  border: 1px solid #a64d5b;
-  border-radius: 5px;
-  clip-path: none;
-  box-shadow: none;
-}
-.game-world .character-insignia svg {
-  width: 31px;
-  height: 31px;
-}
-.game-world .adventurer-record .ability-grid > div {
-  background: #24272c;
-  border: 1px solid #44464a;
-  border-radius: 4px;
-  box-shadow: none;
-}
-.game-world .record-heading {
-  border-color: #383b40;
-}
-.game-world .adventurer-record .sheet-field {
-  background: #141619;
-  border: 1px solid #383b40;
-  color: #f1ece4;
-}
-.game-world
-  .game-character
-  :is(.character-row, .bag-slot, .level-path > div span) {
-  background: #24272c;
-  border: 1px solid #44464a;
-  color: #f1ece4;
-  box-shadow: none;
-  border-radius: 4px;
-}
-.game-world .game-character .character-row.chosen {
-  background: #562933;
-  border-color: #a64d5b;
-}
-.game-world .game-character .bag-grid {
-  gap: 8px;
-}
-.game-world .game-character .bag-slot .item-glyph {
-  max-height: 40px;
-}
-.game-world .game-character .sheet-register {
-  border-color: #383b40;
-}
-.game-world .game-character .sheet-register-head {
-  gap: 10px;
-}
 .game-world .game-character :is(.sheet-field span, .record-heading, .peg-line) {
   color: #d3b284;
-}
-.game-world .library-book {
-  background: none;
-  border: 0;
-  box-shadow: none;
-  padding: 0;
-  gap: 15px;
-}
-.game-world .library-book .library-index {
-  background: #1a1d21;
-  border: 1px solid #383b40;
-  border-radius: 6px;
-  box-shadow: none;
-  padding: 17px;
 }
 .game-world .library-book .lore-row {
   border: 1px solid #383b40;
@@ -624,139 +209,6 @@
   aspect-ratio: 1;
   filter: saturate(0.6);
 }
-.game-world .library-book .book-page {
-  background: #ece6d9;
-  color: #302724;
-  border: 1px solid #c0b19b;
-  border-radius: 5px;
-  box-shadow: none;
-  padding: clamp(22px, 3vw, 42px);
-}
-.game-world .library-book .book-page:before,
-.game-world .library-book .book-page:after {
-  display: none;
-}
-.game-world .library-book .book-page > .portal-art {
-  max-height: 200px;
-  aspect-ratio: 4/1;
-  border: 0;
-  border-radius: 3px;
-  filter: saturate(0.65);
-  margin: 12px 0 20px;
-}
-.game-world .library-book .book-page :is(h2, h3) {
-  color: #3c292c;
-}
-.game-world .library-book .book-page > p {
-  color: #342d2a;
-  font:
-    16px/1.75 system-ui,
-    sans-serif;
-}
-.game-world .library-book .book-page > .portal-tag {
-  background: #dbd4c8;
-  color: #4d3733;
-  border-color: #bfb3a4;
-}
-.game-world .library-book .book-page .paper-kicker {
-  color: #74594c;
-}
-.game-world .shop-scene {
-  gap: 16px;
-  background: none;
-  border: 0;
-  box-shadow: none;
-}
-.game-world .shop-room {
-  background: #1a1d21;
-  border: 1px solid #383b40;
-  border-radius: 6px;
-  box-shadow: none;
-  min-height: 0;
-  padding: 18px;
-  gap: 16px;
-}
-.game-world .shop-room:before {
-  display: none;
-}
-.game-world .shop-room-sign {
-  background: none;
-  border: 0;
-  box-shadow: none;
-  text-shadow: none;
-  padding: 0;
-  color: #f1ece4;
-}
-.game-world .shop-shelf {
-  background: none;
-  border: 0;
-  padding: 0;
-  box-shadow: none;
-}
-.game-world .shop-shelf-title {
-  border-color: #383b40;
-  color: #f1ece4;
-}
-.game-world .shop-item {
-  background: #24272c;
-  border: 1px solid #44464a;
-  border-radius: 4px;
-  color: #f1ece4;
-  box-shadow: none;
-  min-height: 115px;
-}
-.game-world .shop-item.chosen {
-  background: #562933;
-  border-color: #a64d5b;
-  box-shadow: none;
-}
-.game-world .shop-item .item-glyph {
-  height: 36px;
-  width: 36px;
-  color: #e0bf92;
-}
-.game-world .shop-dossier {
-  background: #1a1d21;
-  color: #f1ece4;
-  border: 1px solid #383b40;
-  border-radius: 6px;
-  box-shadow: none;
-  padding: 22px;
-}
-.game-world .shop-dossier :is(h2, p, .shop-hint, .shop-item-meta) {
-  color: #dedad1;
-}
-.game-world .shop-dossier .shop-price strong {
-  color: #e0bf92;
-}
-.game-world .shop-inspect-art {
-  background: #24272c;
-  border: 1px solid #383b40;
-  border-radius: 4px;
-  min-height: 115px;
-}
-.game-world .shop-inspect-art .item-glyph {
-  color: #d3b284;
-  height: 86px;
-}
-.game-world .shop-dossier .shop-price {
-  border-color: #383b40;
-}
-.game-world .shop-item-meta > span {
-  background: #24272c;
-  border: 1px solid #44464a;
-  color: #e0d0bd;
-}
-.game-world .physical-board.branch-board,
-.game-world .chronicle-shelf {
-  background: #1a1d21;
-  border: 1px solid #383b40;
-  border-radius: 6px;
-  box-shadow: none;
-  padding: 18px;
-}
-.game-world .physical-board:before,
-.game-world .physical-board:after,
 .game-world .wood-inscription > span {
   display: none;
 }
@@ -769,18 +221,6 @@
 }
 .game-world .wood-inscription small {
   color: #b7b5b0;
-}
-.game-world .chronicle-grid .chronicle-volume {
-  background: #24272c;
-  border: 1px solid #383b40;
-  border-radius: 4px;
-  box-shadow: none;
-}
-.game-world .chronicle-volume > .portal-art {
-  aspect-ratio: 4/1;
-  max-height: 96px;
-  border: 0;
-  filter: saturate(0.55);
 }
 .game-world .tree-root,
 .game-world .tree-branch-button,
@@ -800,7 +240,6 @@
 }
 .game-world .tree-node small,
 .game-world .tree-branch-button small,
-.game-world .tree-node-meta,
 .game-world .physical-board .rumor-scroll p {
   color: #c8c5bd;
 }
@@ -822,39 +261,12 @@
   background: #343033;
   color: #d3b284;
 }
-.game-world .tree-empty {
-  color: #b7b5b0;
-}
-@media (max-width: 1100px) {
-  .game-world .contract-hall-workspace {
-    grid-template-columns: 175px minmax(0, 1fr);
-  }
-  .game-world .contract-dossier {
-    grid-column: 2;
-  }
-  .game-world .contract-row-papers {
-    grid-template-columns: 1fr;
-  }
-}
 @media (max-width: 740px) {
-  .game-world .contract-hall-workspace {
-    grid-template-columns: 1fr;
-  }
-  .game-world .contract-dossier {
-    grid-column: 1;
-  }
-  .game-world .contract-standard small:not(:last-child) {
-    display: none;
-  }
-  .game-world .contract-hall-stats {
-    justify-content: flex-start;
-  }
   .game-world:not(.room-home) .dash-content {
     padding: 14px;
   }
 }
 /* The tabletop is a focused workspace, not a decorated portal page. */
-.game-world:has(.guild-vtt) .reader-nav,
 .game-world:has(.guild-vtt) .dash-footer {
   display: none;
 }
@@ -1295,57 +707,6 @@
   cursor: not-allowed;
 }
 /* Align titles and keep operational lists compact instead of filling a decorative scene. */
-.game-world .contract-hall-title,
-.game-world .contract-hall-title h1,
-.game-world .contract-hall-title p,
-.game-world .contract-hall-title .kicker {
-  text-align: left;
-}
-.game-world .contract-hall-title .kicker {
-  display: block;
-}
-.game-world .shop-scene {
-  min-height: 0;
-  align-items: start;
-}
-.game-world .shop-room {
-  justify-content: flex-start;
-  min-height: 0;
-}
-.game-world .shop-dossier {
-  min-height: 0;
-}
-.game-world .shop-toolbar {
-  padding: 12px;
-}
-.game-world .shop-inspect-art {
-  min-height: 100px;
-}
-.game-world .shop-item {
-  justify-content: center;
-  gap: 8px;
-}
-.game-world .shop-dossier .shop-price {
-  margin-top: 10px;
-}
-.game-world .shop-room-sign p {
-  color: #b7b5b0;
-}
-.game-world .library-book {
-  align-items: start;
-  overflow: visible;
-}
-.game-world .library-book .book-page > .portal-art {
-  display: none;
-}
-.game-world .library-book .book-page > p {
-  margin-top: 16px;
-}
-.game-world .library-book .book-page .small-action {
-  background: #e5ded0;
-  color: #49352c;
-  border-color: #b6a590;
-}
 .guild-vtt .vtt-heading > div:nth-child(2) {
   text-align: left;
 }
@@ -1382,35 +743,6 @@
 }
 .guild-vtt .vtt-mobile-tabs {
   display: none;
-}
-.game-world .shop-shelf {
-  margin: 0;
-  min-height: 0;
-}
-.game-world .shop-room-sign {
-  margin: 0;
-}
-@media (max-width: 740px) {
-  .game-world .contract-hall-heading {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 10px;
-  }
-  .game-world .contract-hall-title {
-    width: 100%;
-  }
-  .game-world .contract-filters {
-    display: flex;
-    flex-direction: column;
-    align-items: stretch;
-  }
-  .game-world .contract-filters fieldset {
-    display: flex;
-    flex-wrap: wrap;
-  }
-  .game-world .contract-filters label {
-    width: 100%;
-  }
 }
 @media (max-width: 680px) {
   .guild-vtt .vtt-mobile-tabs {
