@@ -83,6 +83,7 @@ function SubscriptionCard({
       </Notice>
     );
   const status = subscription?.status ?? null;
+  const blocked = !staff && (status === "past_due" || status === "canceled");
   const plan = staff
     ? PLANS.lendario
     : subscription?.plan
@@ -128,29 +129,42 @@ function SubscriptionCard({
             {price(plan.price)} por mês
           </p>
         )}
-        {unlimited ? (
+        {unlimited && !blocked ? (
           <p className="ln-plan-credits">
             <strong>Créditos ilimitados</strong>
           </p>
         ) : (
           <>
             <p className="ln-plan-credits">
-              Créditos deste ciclo:{" "}
-              <strong>
-                {total
-                  ? available + " de " + total + " disponíveis"
-                  : available +
-                    " " +
-                    plural(available, "disponível", "disponíveis")}
-              </strong>
+              {blocked ? (
+                <strong>Créditos bloqueados até regularizar a assinatura</strong>
+              ) : (
+                <>
+                  Créditos deste ciclo:{" "}
+                  <strong>
+                    {total
+                      ? available + " de " + total + " disponíveis"
+                      : available +
+                        " " +
+                        plural(available, "disponível", "disponíveis")}
+                  </strong>
+                </>
+              )}
             </p>
             {total > 0 && (
-              <div className="ln-credit-diamonds" aria-hidden="true">
+              <div
+                className={
+                  "ln-credit-diamonds" + (blocked ? " ln-credit-blocked" : "")
+                }
+                aria-hidden="true"
+              >
                 {Array.from({ length: total }, (_, i) => (
                   <span
                     key={i}
                     className={
-                      i < Math.min(available, total) ? "ln-credit-filled" : ""
+                      !blocked && i < Math.min(available, total)
+                        ? "ln-credit-filled"
+                        : ""
                     }
                   />
                 ))}

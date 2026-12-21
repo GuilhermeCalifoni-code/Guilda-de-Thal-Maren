@@ -81,6 +81,7 @@ try {
       "Desligada",
     );
     await expect(page.locator(".ln-subscription-card")).toBeVisible();
+    await expect(page.locator("footer")).toContainText("V0.13.0");
   };
   const page = await make();
   await profile(page, "r4_gm");
@@ -168,6 +169,10 @@ try {
     );
     await expect(page.locator(".ln-subscription-card")).toContainText(
       "Créditos ilimitados",
+    );
+    await expect(page.locator(".ln-credit-diamonds")).toHaveCount(0);
+    await expect(page.locator(".ln-plan-credits")).not.toContainText(
+      "Créditos bloqueados",
     );
     await expect(page.locator(".ln-subscription-card")).not.toContainText(
       /R\$|Pagamento em atraso|Ativa|Cancelada/,
@@ -292,9 +297,45 @@ try {
       "r4_player",
       "r4_gm",
       "r4_past_due",
+      "r4_canceled",
       "r4_gm_past_due",
     ]) {
       await profile(p, scenario);
+      const creditText = p.locator(".ln-plan-credits");
+      const diamonds = p.locator(".ln-credit-diamonds span");
+      if (scenario === "r4_past_due" || scenario === "r4_canceled") {
+        await expect(creditText).toHaveText(
+          "Créditos bloqueados até regularizar a assinatura",
+        );
+        await expect(diamonds).toHaveCount(4);
+        await expect(p.locator(".ln-credit-filled")).toHaveCount(0);
+        const colors = await diamonds.evaluateAll((elements) => {
+          const probe = document.createElement("span");
+          probe.style.color = "var(--ln-line-strong)";
+          document.body.append(probe);
+          const expected = getComputedStyle(probe).color;
+          probe.remove();
+          return elements.map((element) => {
+            const style = getComputedStyle(element);
+            return {
+              border: style.borderTopColor,
+              expected,
+              background: style.backgroundColor,
+            };
+          });
+        });
+        for (const color of colors) {
+          expect(color.border).toBe(color.expected);
+          expect(color.background).toBe("rgba(0, 0, 0, 0)");
+        }
+      } else if (scenario === "r4_player") {
+        await expect(creditText).toContainText("3 de 4 disponíveis");
+        await expect(diamonds).toHaveCount(4);
+        await expect(p.locator(".ln-credit-filled")).toHaveCount(3);
+      } else {
+        await expect(creditText).toHaveText("Créditos ilimitados");
+        await expect(diamonds).toHaveCount(0);
+      }
       await assertViewport(p, width + " perfil " + scenario);
       if (width !== 360)
         await shot(p, "perfil-" + scenario + "-" + width, true);
@@ -343,7 +384,7 @@ try {
     await expect(messages.locator(".ln-r3-message")).toHaveCount(8);
     await assertViewport(messages, width + " mensagens");
     if (width !== 360) await shot(messages, "mensagens-" + width, true);
-    console.log("Largura", width, "10 estados OK");
+    console.log("Largura", width, "11 estados OK; créditos ativos, bloqueados e cortesia OK; V0.13.0");
     await messages.close();
   }
   if (errors.length) throw Error(errors.join("\n"));

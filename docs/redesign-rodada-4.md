@@ -141,3 +141,10 @@ O ZIP de evidências acompanha a entrega, com capturas e logs de verificação. 
 - Sem dependências, infraestrutura, serviço, RPC ou mudança adicional de banco. O VTT e o rodapé V0.12.0 permanecem intactos. O build conserva os avisos existentes de tamanho de chunk e diretivas React Query. Não foi feito merge nem deploy de produção.
 
 **Pausa obrigatória:** fim da Etapa B, aguardando revisão. PR #3 em rascunho.
+
+### Fechamento após aprovação da Etapa B
+
+- Jogador com assinatura `past_due` ou `canceled`: "Créditos bloqueados até regularizar a assinatura". Os losangos têm contorno `--ln-line-strong` e nenhum preenchimento. A cortesia de staff continua com créditos ilimitados.
+- Rodapé atualizado para V0.13.0; a asserção histórica da Rodada 3 foi atualizada para a nova versão.
+- Verificação: build 99/99, check da Rodada 4 B (11 estados em cada uma das larguras 360, 390 e 1440 px, incluindo contorno/preenchimento dos losangos, créditos ativos e cortesia), Rodada 3 D, Etapa A e Rodada 2 (18/18 em cada largura 360, 390 e 430 px, 11/11 itens VTT no conjunto dos checks) aprovados.
+- O PR está autorizado a sair de rascunho, sem merge. Nenhuma alteração de banco, dependência ou VTT.
