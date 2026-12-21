@@ -5,8 +5,8 @@ import {
   useState,
   type FormEvent,
 } from "react";
-import { supabase } from "./supabase";
-import "./vtt.css";
+import { supabase } from "../../lib/supabase";
+import "../../vtt.css";
 import {
   QuickSheet,
   SheetDialog,
@@ -21,7 +21,7 @@ import {
   validDiceConfig,
   type Point,
   type Roll,
-} from "./vtt-utils.mjs";
+} from "../../vtt-utils.mjs";
 type Token = {
   id: string;
   name: string;

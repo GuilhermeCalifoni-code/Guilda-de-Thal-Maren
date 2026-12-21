@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, type FormEvent } from "react";
-import { supabase } from "./supabase";
-import { passwordProblem } from "./auth-utils.mjs";
+import { supabase } from "../../lib/supabase";
+import { passwordProblem } from "../../auth-utils.mjs";
 export function AccountSecurity({ close }: { close: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
   const [busy, setBusy] = useState(false),

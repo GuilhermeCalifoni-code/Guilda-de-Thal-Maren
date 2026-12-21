@@ -1,6 +1,6 @@
-import { createMockSupabase } from "./dev/mockSupabase";
+import { createMockSupabase } from "../dev/mockSupabase";
 import { createClient } from "@supabase/supabase-js";
-import { createSessionStorage } from "./auth-utils.mjs";
+import { createSessionStorage } from "../auth-utils.mjs";
 const url = import.meta.env.VITE_SUPABASE_URL;
 const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
 function browserStore(name: "localStorage" | "sessionStorage") {

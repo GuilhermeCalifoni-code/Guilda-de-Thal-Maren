@@ -1,0 +1,130 @@
+export type Char = {
+  id: string;
+  owner_id: string;
+  name: string;
+  ancestry: string;
+  class_name: string;
+  bio: string;
+  abilities: number[];
+  level: number;
+  peg: number;
+  gold_cp: number;
+  background: string;
+  subclass: string;
+  sheet_notes: string;
+  sheet_details: Record<string, string>;
+  sheet_review: "pending" | "approved" | "changes_requested";
+};
+export type Mission = {
+  id: string;
+  gm_id: string;
+  title: string;
+  description: string;
+  starts_at: string;
+  duration_minutes: number;
+  capacity: number;
+  booked: number;
+  band: number;
+  difficulty: number;
+  theme: string;
+  hotmart_url: string | null;
+  art: number;
+  status: string;
+  cancel_reason: string | null;
+};
+export type Reservation = {
+  id: string;
+  mission_id: string;
+  owner_id: string;
+  character_id: string;
+  status: string;
+  peg_awarded: number;
+  gold_awarded_cp: number;
+};
+export type Item = {
+  id: string;
+  name: string;
+  description: string;
+  category: string;
+  price_cp: number;
+  stock: number;
+  discount: number;
+  art: number;
+};
+export type Lore = {
+  id: string;
+  title: string;
+  category: string;
+  body: string;
+  art: number;
+};
+export type Rumor = {
+  id: string;
+  author_id: string;
+  title: string;
+  body: string;
+  status: string;
+  created_at: string;
+};
+export type Report = {
+  mission_id: string;
+  result: string;
+  narrative: string;
+  created_at: string;
+};
+export type Credit = {
+  owner_id: string;
+  cycle: string;
+  balance: number;
+  unlimited: boolean;
+};
+export type Inventory = {
+  character_id: string;
+  item_id: string;
+  quantity: number;
+};
+export type Member = { id: string; display_name: string; role: string };
+export type Wait = {
+  id: string;
+  owner_id: string;
+  mission_id: string;
+  character_id: string;
+  status: string;
+};
+export type Notice = {
+  id: string;
+  kind: string;
+  message: string;
+  target_id: string | null;
+  read_at: string | null;
+  created_at: string;
+};
+export type Purchase = {
+  id: string;
+  character_id: string;
+  item_id: string;
+  price_cp: number;
+  created_at: string;
+};
+export type Event = {
+  id: number;
+  action: string;
+  created_at: string;
+  actor_id: string;
+};
+export type Data = {
+  characters: Char[];
+  missions: Mission[];
+  reservations: Reservation[];
+  items: Item[];
+  lore: Lore[];
+  rumors: Rumor[];
+  reports: Report[];
+  credits: Credit[];
+  inventory: Inventory[];
+  members: Member[];
+  events: Event[];
+  purchases: Purchase[];
+  waitlist: Wait[];
+  notifications: Notice[];
+};

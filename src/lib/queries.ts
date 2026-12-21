@@ -1,0 +1,160 @@
+import { useQuery, type QueryClient } from "@tanstack/react-query";
+import { supabase } from "./supabase";
+import { cycle } from "./rules";
+import type { Data } from "./types";
+type Resource = keyof Data;
+type Scope = { uid: string; role: string };
+export const resourceKey = (scope: Scope, key: Resource) =>
+  ["guild", scope.uid, scope.role, key] as const;
+const query = (key: Resource, scope: Scope, enabled: boolean) =>
+  useQuery({
+    queryKey: resourceKey(scope, key),
+    enabled: enabled && !!supabase,
+    queryFn: async () => {
+      if (!supabase) throw new Error("Banco indisponível.");
+      const db = supabase;
+      const requests = {
+        characters: () =>
+          db.from("guild_characters").select("*").order("created_at"),
+        missions: () =>
+          db.from("guild_missions").select("*").order("starts_at"),
+        reservations: () => db.from("guild_reservations").select("*"),
+        items: () => db.from("guild_items").select("*").order("name"),
+        lore: () =>
+          db
+            .from("guild_lore")
+            .select("*")
+            .order("created_at", { ascending: false }),
+        rumors: () =>
+          db
+            .from("guild_rumors")
+            .select("*")
+            .order("created_at", { ascending: false }),
+        reports: () =>
+          db
+            .from("guild_reports")
+            .select("*")
+            .order("created_at", { ascending: false }),
+        credits: () => db.from("guild_credits").select("*").eq("cycle", cycle),
+        inventory: () => db.from("guild_inventory").select("*"),
+        members: () => db.rpc("guild_member_list"),
+        events: () =>
+          db
+            .from("guild_events")
+            .select("*")
+            .order("created_at", { ascending: false })
+            .limit(30),
+        purchases: () =>
+          db
+            .from("guild_purchases")
+            .select("id,character_id,item_id,price_cp,created_at")
+            .order("created_at", { ascending: false })
+            .limit(100),
+        waitlist: () => db.from("guild_waitlist").select("*"),
+        notifications: () =>
+          db
+            .from("guild_notifications")
+            .select("*")
+            .order("created_at", { ascending: false })
+            .limit(100),
+      };
+      const result = await requests[key]();
+      if (result.error) throw new Error(result.error.message);
+      return result.data || [];
+    },
+  });
+export const useCharacters = (scope: Scope, enabled = true) =>
+  query("characters", scope, enabled);
+export const useMissions = (scope: Scope, enabled = true) =>
+  query("missions", scope, enabled);
+export const useReservations = (scope: Scope, enabled = true) =>
+  query("reservations", scope, enabled);
+export const useItems = (scope: Scope, enabled = true) =>
+  query("items", scope, enabled);
+export const useLore = (scope: Scope, enabled = true) =>
+  query("lore", scope, enabled);
+export const useRumors = (scope: Scope, enabled = true) =>
+  query("rumors", scope, enabled);
+export const useReports = (scope: Scope, enabled = true) =>
+  query("reports", scope, enabled);
+export const useCredits = (scope: Scope, enabled = true) =>
+  query("credits", scope, enabled);
+export const useInventory = (scope: Scope, enabled = true) =>
+  query("inventory", scope, enabled);
+export const useWaitlist = (scope: Scope, enabled = true) =>
+  query("waitlist", scope, enabled);
+export const useNotifications = (scope: Scope, enabled = true) =>
+  query("notifications", scope, enabled);
+export const useMembers = (scope: Scope, enabled = true) =>
+  query("members", scope, enabled);
+export const useEvents = (scope: Scope, enabled = true) =>
+  query("events", scope, enabled);
+export const usePurchases = (scope: Scope, enabled = true) =>
+  query("purchases", scope, enabled);
+const needs: Record<string, Resource[]> = {
+  notifications: ["notifications"],
+  home: [
+    "reservations",
+    "characters",
+    "rumors",
+    "notifications",
+    "credits",
+    "missions",
+  ],
+  characters: ["reservations", "inventory", "characters", "items", "missions"],
+  missions: [
+    "members",
+    "reservations",
+    "waitlist",
+    "characters",
+    "credits",
+    "missions",
+  ],
+  market: ["items", "credits", "characters", "purchases"],
+  library: ["lore"],
+  rumors: ["missions", "rumors"],
+  archive: ["reports", "missions"],
+  master: ["waitlist", "reservations", "characters", "missions"],
+  admin: ["members", "events", "reservations", "items", "credits", "missions"],
+};
+export function usePortalData(page: string, uid: string, role: string) {
+  const scope = { uid, role },
+    admin = role === "admin" || role === "super_admin";
+  const enabled = (key: Resource) =>
+    (needs[page] || []).includes(key) &&
+    (!["members", "events"].includes(key) || admin);
+  const queries = {
+    characters: useCharacters(scope, enabled("characters")),
+    missions: useMissions(scope, enabled("missions")),
+    reservations: useReservations(scope, enabled("reservations")),
+    items: useItems(scope, enabled("items")),
+    lore: useLore(scope, enabled("lore")),
+    rumors: useRumors(scope, enabled("rumors")),
+    reports: useReports(scope, enabled("reports")),
+    credits: useCredits(scope, enabled("credits")),
+    inventory: useInventory(scope, enabled("inventory")),
+    waitlist: useWaitlist(scope, enabled("waitlist")),
+    notifications: useNotifications(scope, enabled("notifications")),
+    members: useMembers(scope, enabled("members")),
+    events: useEvents(scope, enabled("events")),
+    purchases: usePurchases(scope, enabled("purchases")),
+  };
+  const entries = Object.entries(queries) as [
+    Resource,
+    (typeof queries)[Resource],
+  ][];
+  const active = entries.filter(([key]) => enabled(key)).map(([, q]) => q);
+  const data = Object.fromEntries(
+    entries.map(([key, q]) => [key, enabled(key) ? q.data || [] : []]),
+  ) as Data;
+  return {
+    data,
+    loading: active.some((q) => q.isFetching),
+    error: !supabase
+      ? "Banco indisponível."
+      : active.find((q) => q.error)?.error?.message || "",
+    refresh: async () => {
+      await Promise.all(active.map((q) => q.refetch()));
+    },
+  };
+}
