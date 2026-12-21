@@ -14,6 +14,16 @@ export function createMockSupabase() {
           ? "super_admin"
           : "player";
   let logged = scenario !== "login";
+  let enrolled = scenario === "mfa",
+    verified = false,
+    enrolling = false;
+  const mockFactor = {
+    id: "mock-factor",
+    friendly_name: "Autenticador de teste",
+    factor_type: "totp",
+    status: "verified",
+  };
+  const pause = () => new Promise<void>((resolve) => setTimeout(resolve, 350));
   sessionStorage.setItem(marker, scenario);
   const uid = "mock-player",
     gm = "mock-gm";
@@ -131,7 +141,14 @@ export function createMockSupabase() {
     { id: gm, display_name: "Mestre Eridan", role: "gm" },
   ];
   const rows: Record<string, Row[]> = {
-    profiles: [{ id: uid, display_name: "Guilherme", role }],
+    profiles: [
+      {
+        id: uid,
+        display_name: "Guilherme",
+        role: scenario === "invalid_profile" ? "invalid" : role,
+      },
+      members[1],
+    ],
     guild_characters: characters,
     guild_missions: missions,
     guild_reservations: [
@@ -223,8 +240,12 @@ export function createMockSupabase() {
     ],
     account_admin_audit: [],
   };
+  if (scenario === "empty") {
+    rows.guild_characters = [];
+    rows.guild_reservations = [];
+  }
   const room = {
-    open: true,
+    open: scenario !== "closed",
     title: missions[0].title,
     tokens: [
       {
@@ -297,11 +318,66 @@ export function createMockSupabase() {
       getUser: async () => ok({ user: session()?.user ?? null }),
       mfa: {
         getAuthenticatorAssuranceLevel: async () =>
-          ok({ currentLevel: "aal1", nextLevel: "aal1" }),
-        listFactors: async () => ok({ all: [], totp: [], phone: [] }),
-        challengeAndVerify: async () => ok(),
+          ok({
+            currentLevel: verified ? "aal2" : "aal1",
+            nextLevel: enrolled ? "aal2" : "aal1",
+          }),
+        listFactors: async () =>
+          ok({
+            all: enrolled ? [mockFactor] : [],
+            totp: enrolled ? [mockFactor] : [],
+            phone: [],
+          }),
+        enroll: async () => {
+          enrolling = true;
+          return ok({
+            id: mockFactor.id,
+            totp: { qr_code: "", secret: "TESTE-SEM-AUTENTICADOR-REAL" },
+          });
+        },
+        unenroll: async () => {
+          enrolling = false;
+          return ok();
+        },
+        challengeAndVerify: async ({
+          factorId,
+          code,
+        }: {
+          factorId: string;
+          code: string;
+        }) => {
+          await pause();
+          if (
+            factorId !== mockFactor.id ||
+            code !== "123456" ||
+            (!enrolled && !enrolling)
+          )
+            return {
+              data: null,
+              error: {
+                code: "invalid_credentials",
+                message: "Código inválido (mock)",
+              },
+            };
+          enrolled = true;
+          verified = true;
+          enrolling = false;
+          return ok();
+        },
       },
+      updateUser: async () => ok({ user: session()?.user }),
       async signInWithPassword(input: { email: string; password: string }) {
+        await pause();
+        if (input.email.startsWith("invalid") || input.password === "invalid")
+          return {
+            data: null,
+            error: {
+              code: "invalid_credentials",
+              message: "Credenciais inválidas (mock)",
+            },
+          };
+        enrolled = enrolled || input.email.startsWith("mfa");
+        verified = false;
         role = input.email.startsWith("gm") ? "gm" : "player";
         rows.profiles[0].role = role;
         logged = true;
@@ -309,8 +385,10 @@ export function createMockSupabase() {
         emit("SIGNED_IN");
         return ok({ session: session() });
       },
-      async signOut() {
+      async signOut(options?: { scope?: string }) {
+        if (options?.scope === "others") return ok();
         logged = false;
+        verified = false;
         sessionStorage.setItem(marker, "login");
         emit("SIGNED_OUT");
         return ok();

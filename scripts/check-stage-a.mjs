@@ -8,9 +8,9 @@ try {
  browser=await chromium.launch({args:['--no-sandbox']});
  const page=await browser.newPage({viewport:{width:1440,height:900},reducedMotion:'reduce'});
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
- const ready=async()=>{await page.locator('.game-hud').waitFor();await page.locator('.portal-loading').waitFor({state:'hidden'});};
+ const ready=async()=>{await page.locator('.ln-header,.vtt-grid').first().waitFor();await page.locator('.portal-loading').waitFor({state:'hidden'});};
  for(const [url,scenario,selector] of [
- ['/', 'player','.hall-scene'],['/mensagens','player','.notice-letter'],['/contratos','player','.contract-hall'],['/contratos/mock-mission-2','player','.dossier-paper'],['/personagens','player','.character-layout'],['/personagens/mock-char-2','player','.character-layout'],['/mercado','player','.shop-scene'],['/biblioteca','player','.library-book'],['/biblioteca/mock-lore-1','player','.lore-entry'],['/boatos','player','.branch-tree'],['/cronicas','player','.portal-banner'],['/mestres','gm','.portal-banner'],['/admin','admin','.portal-banner'],['/acessos','super_admin','.account-page'],['/mesa/mock-mission-1','player','.vtt-grid']]){
+ ['/', 'player','.ln-hall'],['/mensagens','player','.notice-letter'],['/contratos','player','.contract-hall'],['/contratos/mock-mission-2','player','.dossier-paper'],['/personagens','player','.character-layout'],['/personagens/mock-char-2','player','.character-layout'],['/mercado','player','.shop-scene'],['/biblioteca','player','.library-book'],['/biblioteca/mock-lore-1','player','.lore-entry'],['/boatos','player','.branch-tree'],['/cronicas','player','.portal-banner'],['/mestres','gm','.portal-banner'],['/admin','admin','.portal-banner'],['/acessos','super_admin','.account-page'],['/mesa/mock-mission-1','player','.vtt-grid']]){
   await page.goto(base+url+'?mock='+scenario);await ready();await expect(page.locator(selector).first()).toBeVisible();
   await page.reload();await ready();await expect(page.locator(selector).first()).toBeVisible();
   if(url.includes('mock-mission-2'))await expect(page.locator('.dossier-paper')).toContainText('Ecos da Floresta');
@@ -18,11 +18,11 @@ try {
   if(url.includes('mock-lore-1'))await expect(page.locator('.lore-entry')).toContainText('Eridan, o Vigia');
   console.log('URL e F5:',url);
  }
- for(const path of ['/mestres','/admin','/acessos']){await page.goto(base+path+'?mock=player');await expect(page).toHaveURL(base+'/');await expect(page.locator('.hall-scene')).toBeVisible();}
+ for(const path of ['/mestres','/admin','/acessos']){await page.goto(base+path+'?mock=player');await expect(page).toHaveURL(base+'/');await expect(page.locator('.ln-hall')).toBeVisible();}
  console.log('guarda de cargos: OK');
  await page.goto(base+'/contratos?mock=player');await ready();
  await expect(page.locator('.pinned-contract').first()).toBeVisible();
- await page.locator('.reader-nav').getByRole('button',{name:'Meus personagens'}).click();await ready();
+ await page.locator('.ln-nav').getByRole('link',{name:'Personagens'}).click();await ready();
  const count=async()=>page.evaluate(()=>window.__guildMockRequests.filter(n=>n.startsWith('guild_')).length);
  const before=await count();
  await page.goBack();await ready();await expect(page).toHaveURL(base+'/contratos?mock=player');
@@ -62,6 +62,10 @@ try {
  console.log('VTT: ficha completa OK');
  await page.getByRole('button',{name:'Gerenciar condições'}).click();await page.getByRole('button',{name:'Caído',exact:true}).click();
  await expect(page.getByRole('button',{name:'Caído',exact:true})).toHaveAttribute('aria-pressed','true');console.log('VTT: condições OK');
+ await expect(page.locator('.ln-header,.game-hud,.reader-nav')).toHaveCount(0);
+ await page.getByRole('button',{name:/Sair da mesa/}).click();
+ await expect(page).toHaveURL(base+'/contratos/mock-mission-1');
+ await expect(page.locator('.ln-header')).toBeVisible();console.log('VTT: foco sem cabeçalho e saída para o contrato OK');
  if(errors.length)throw Error(errors.join('\n'));
  console.log('Etapa A: verificações funcionais concluídas.');
 } finally{await browser?.close();server.kill();}
