@@ -52,13 +52,13 @@ try {
   await p.keyboard.press('Escape');await expect(p.locator('.ln-avatar-menu')).toHaveCount(0);
  }
  console.log('Cabeçalho: sete lugares e menu por cargo OK');
- await p.goto(base+'/?mock=player');await expect(p.locator('.ln-unread')).toHaveText('2');
+ await p.goto(base+'/?mock=player');await expect(p.locator('.ln-unread')).toHaveText('2');await expect(p.locator('.ln-message')).toHaveAttribute('aria-label','Mensagens, 2 não lidas');
  for(const [cls,route] of [['characters','/personagens'],['missions','/contratos'],['archive','/cronicas'],['market','/mercado'],['rumors','/boatos'],['library','/biblioteca']])await expect(p.locator('.ln-place-'+cls)).toHaveAttribute('href',route);
  await expect(p.locator('.ln-place-characters')).toContainText('Aldric Vale · Nível 2');
- await expect(p.locator('.ln-place-missions')).toContainText('2 abertos para você');
- await expect(p.locator('.ln-place-archive')).toContainText('1 aventuras registradas');
+ await expect(p.locator('.ln-place-missions')).toContainText('2 contratos abertos para você');
+ await expect(p.locator('.ln-place-archive')).toContainText('1 aventura registrada');
  await expect(p.locator('.ln-place-market')).toContainText('125 PO');
- await expect(p.locator('.ln-place-rumors')).toContainText('1 novos');
+ await expect(p.locator('.ln-place-rumors')).toContainText('1 boato novo');
  await expect(p.locator('.ln-character-pill')).toContainText('8/14 PEG · 125 PO · 20 créditos');
  await expect(p.locator('.ln-next-table')).toContainText('Mestre Eridan');
  await expect(p.locator('.ln-next-table a')).toHaveAttribute('href','/mesa/mock-mission-1');
@@ -66,6 +66,9 @@ try {
  await p.getByRole('button',{name:/Sair da mesa/}).click();await expect(p).toHaveURL(base+'/contratos/mock-mission-1');
  await p.goto(base+'/?mock=closed');await expect(p.locator('.ln-next-table a')).toHaveText('Ver contrato');await expect(p.locator('.ln-next-table a')).toHaveAttribute('href','/contratos/mock-mission-1');
  await p.goto(base+'/?mock=empty');await expect(p.locator('.ln-next-table h2')).toHaveText('Nenhuma mesa marcada');await expect(p.locator('.ln-next-table a')).toHaveAttribute('href','/contratos');await expect(p.locator('.ln-character-pill')).toContainText('Crie seu primeiro personagem');await expect(p.locator('.ln-character-pill')).toHaveAttribute('href','/personagens');
+ await expect(p.locator('.ln-place-missions small')).toHaveText('Nenhum contrato aberto');
+ await expect(p.locator('.ln-place-archive small')).toHaveText('Nenhuma aventura registrada');
+ await expect(p.locator('.ln-place-rumors small')).toHaveText('Nenhum boato novo');
  console.log('Salão: links, seis dados vivos, personagem, mesa aberta/fechada/ausente e estado vazio OK');
  const mobile=await newPage({width:390,height:844});await mobile.goto(base+'/?mock=login');await expect(mobile.locator('.ln-login-painting')).not.toBeVisible();await expect(mobile.locator('#guild-email')).toBeVisible();
  await mobile.goto(base+'/?mock=player');await expect(mobile.locator('.ln-hall-scene')).toHaveCSS('height','220px');await expect(mobile.locator('.ln-nav')).not.toBeVisible();

@@ -8,6 +8,9 @@ export const money = (cp: number) =>
   new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 2 }).format(
     cp / 100,
   ) + " PO";
+export function plural(n: number, singular: string, plural: string): string {
+  return n === 1 ? singular : plural;
+}
 export const field = (d: FormData, k: string) => String(d.get(k) || "").trim();
 export const n = (d: FormData, k: string) => Number(d.get(k));
 export const localDate = (s: string) => {

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, useLocation } from "react-router";
+import { plural } from "../../lib/format";
 import { useNotifications } from "../../lib/queries";
 import type { Notice } from "../../lib/types";
 import { paths } from "../routes";
@@ -115,7 +116,10 @@ export function Header({
           className="ln-round ln-message"
           to="/mensagens"
           aria-label={
-            "Mensagens" + (unread ? ", " + unread + " não lidas" : "")
+            "Mensagens" +
+            (unread
+              ? `, ${unread} ${plural(unread, "não lida", "não lidas")}`
+              : "")
           }
           title="Mensagens"
         >

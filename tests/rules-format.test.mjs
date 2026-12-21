@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {peg,difficulty,bands,bandNames,cycle,price} from '../src/lib/rules.ts';
-import {fmt,money,field,n,localDate} from '../src/lib/format.ts';
+import {fmt,money,field,n,localDate,plural} from '../src/lib/format.ts';
 test('progression thresholds and mission bands preserve original rules',()=>{
  assert.equal(peg.length,20);assert.equal(peg[1],6);assert.equal(peg[19],456);
  assert.ok(peg.every((v,i)=>i===0||v>peg[i-1]));
@@ -22,4 +22,18 @@ test('formats copper in PO and dates in São Paulo',()=>{
 test('form parsing retains trim and numeric conversion',()=>{
  const data=new FormData();data.set('name','  Aldric  ');data.set('amount','12');
  assert.equal(field(data,'name'),'Aldric');assert.equal(n(data,'amount'),12);assert.equal(field(data,'missing'),'');
+});
+
+test('plural chooses singular only for exactly one',()=>{
+ assert.equal(plural(1,'contrato aberto','contratos abertos'),'contrato aberto');
+ assert.equal(plural(0,'contrato aberto','contratos abertos'),'contratos abertos');
+ assert.equal(plural(2,'contrato aberto','contratos abertos'),'contratos abertos');
+ assert.equal(plural(10,'aventura registrada','aventuras registradas'),'aventuras registradas');
+ assert.equal(plural(1,'aventura registrada','aventuras registradas'),'aventura registrada');
+ assert.equal(plural(1,'boato novo','boatos novos'),'boato novo');
+ assert.equal(plural(3,'boato novo','boatos novos'),'boatos novos');
+ assert.equal(plural(1,'não lida','não lidas'),'não lida');
+ assert.equal(plural(2,'não lida','não lidas'),'não lidas');
+ assert.equal(plural(1,'crédito','créditos'),'crédito');
+ assert.equal(plural(0,'crédito','créditos'),'créditos');
 });

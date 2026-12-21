@@ -243,6 +243,8 @@ export function createMockSupabase() {
   if (scenario === "empty") {
     rows.guild_characters = [];
     rows.guild_reservations = [];
+    rows.guild_reports = [];
+    rows.guild_rumors = [];
   }
   const room = {
     open: scenario !== "closed",

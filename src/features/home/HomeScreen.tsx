@@ -10,7 +10,7 @@ import {
   useRumors,
   useCredits,
 } from "../../lib/queries";
-import { fmt, money } from "../../lib/format";
+import { fmt, money, plural } from "../../lib/format";
 import { peg } from "../../lib/rules";
 import { supabase } from "../../lib/supabase";
 import type {
@@ -99,7 +99,11 @@ export function HomeScreen({
   const wallet = ((credits.data || []) as Credit[]).find(
     (c) => c.owner_id === uid,
   );
-  const balance = wallet?.unlimited ? "Ilimitados" : (wallet?.balance ?? 0);
+  const balance = wallet?.balance ?? 0;
+  const reportCount = ((reports.data || []) as Report[]).length;
+  const rumorCount = ((rumors.data || []) as Rumor[]).filter(
+    (r) => r.status === "Rumor",
+  ).length;
   const nextPeg = char ? (peg[char.level] ?? peg.at(-1) ?? 0) : 0;
   const priorPeg = char ? (peg[Math.max(0, char.level - 1)] ?? 0) : 0;
   const progress = char
@@ -129,14 +133,20 @@ export function HomeScreen({
       id: "missions",
       name: "Contratos",
       url: "/contratos",
-      live: loading ? "Consultando…" : openCount + " abertos para você",
+      live: loading
+        ? "Consultando…"
+        : openCount === 0
+          ? "Nenhum contrato aberto"
+          : `${openCount} ${plural(openCount, "contrato aberto", "contratos abertos")} para você`,
     },
     {
       id: "archive",
       name: "Crônicas",
       url: "/cronicas",
       live:
-        ((reports.data || []) as Report[]).length + " aventuras registradas",
+        reportCount === 0
+          ? "Nenhuma aventura registrada"
+          : `${reportCount} ${plural(reportCount, "aventura registrada", "aventuras registradas")}`,
     },
     {
       id: "market",
@@ -149,8 +159,9 @@ export function HomeScreen({
       name: "Boatos",
       url: "/boatos",
       live:
-        ((rumors.data || []) as Rumor[]).filter((r) => r.status === "Rumor")
-          .length + " novos",
+        rumorCount === 0
+          ? "Nenhum boato novo"
+          : `${rumorCount} ${plural(rumorCount, "boato novo", "boatos novos")}`,
     },
     {
       id: "library",
@@ -265,8 +276,10 @@ export function HomeScreen({
           <strong>{char ? char.name : "Crie seu primeiro personagem"}</strong>
           {char && (
             <small>
-              {char.peg}/{nextPeg} PEG · {money(char.gold_cp)} · {balance}{" "}
-              créditos
+              {char.peg}/{nextPeg} PEG · {money(char.gold_cp)} ·{" "}
+              {wallet?.unlimited
+                ? "Créditos ilimitados"
+                : `${balance} ${plural(balance, "crédito", "créditos")}`}
             </small>
           )}
         </span>
