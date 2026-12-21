@@ -29,6 +29,7 @@ const routeDefinitions = [
   { id: "characters", path: "/personagens/:id" },
   { id: "characters", path: "/personagens/:id/editar" },
   { id: "library", path: "/biblioteca/:id" },
+  { id: "archive", path: "/cronicas/:missionId" },
   { id: "missions", path: "/mesa/:missionId" },
 ];
 export function screenForPath(path: string) {

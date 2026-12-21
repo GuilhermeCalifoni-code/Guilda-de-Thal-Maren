@@ -1,132 +1,128 @@
+import { Link } from "react-router";
 import type { Profile } from "../../app/roles";
-import { usePortalFeature } from "../usePortalFeature";
+import { Button, PageHeader, guildEmptyStates } from "../../components/ui";
 import {
-  Art,
-  Banner,
-  Empty,
-  Select,
-  FormBox,
-  Stats,
-  Dialog,
-  Inscription,
-  ItemGlyph,
-  BoardSymbol,
-  BoardTree,
-  BoardNode,
-  MissionCard,
-  type BoardBranch,
-} from "../../components/portal";
-import {
-  peg,
-  difficulty,
-  bands,
-  bandNames,
-  categories,
-  loreCats,
-  sheetFields,
-  sheetSections,
-  reviewLabel,
-  price,
-  cycle,
-} from "../../lib/rules";
-import { fmt, money, field, n, localDate } from "../../lib/format";
-import type {
-  Char,
-  Mission,
-  Reservation,
-  Item,
-  Lore,
-  Rumor,
-  Report,
-  Credit,
-  Inventory,
-  Member,
-  Wait,
-  Notice,
-  Purchase,
-  Event,
-  Data,
-} from "../../lib/types";
+  RecordLoading,
+  RecordError,
+  RecordEmpty,
+} from "../../components/ui/LanternaRecords";
+import { useNotifications } from "../../lib/queries";
+import { useLanternaAction } from "../../lib/lanternaActions";
+import { relativeTime, plural } from "../../lib/format";
+import { groupNotices, noticeKind } from "../../lib/lanternaRecords";
+import type { Notice } from "../../lib/types";
 export function NotificationsScreen({
   uid,
   profile,
-  navigate,
 }: {
   uid: string;
   profile: Profile;
-  navigate: (id: string) => void;
 }) {
-  const page: string = "notifications";
-  const { data, loading, busy, notice, filter, refresh, act, feedback } =
-    usePortalFeature({ page, uid, profile, navigate });
-  if (page === "notifications")
-    return (
-      <>
-        <Banner
-          title="Mensagens"
-          sub="Contratos, recompensas, vagas abertas e evolução do seu aventureiro."
-          art={7}
-        />
-        {feedback}
-        <div className="portal-toolbar">
-          <span className="kicker">
-            {data.notifications.filter((n) => !n.read_at).length} NÃO LIDAS
-          </span>
-          <button
-            className="small-action"
-            disabled={busy || !data.notifications.some((n) => !n.read_at)}
+  const query = useNotifications({ uid, role: profile.role }),
+    all = (query.data || []) as Notice[];
+  const { busy, run } = useLanternaAction(uid, profile.role),
+    unread = all.filter((x) => !x.read_at).length;
+  return (
+    <section className="ln-r2 ln-finish ln-r3 ln-messages">
+      <PageHeader
+        title="Mensagens"
+        description={
+          unread
+            ? unread +
+              " " +
+              plural(unread, "mensagem não lida", "mensagens não lidas")
+            : "Nenhuma mensagem não lida"
+        }
+        action={
+          <Button
+            disabled={busy || !unread}
+            reason={busy ? "Registrando a leitura…" : "Nenhuma mensagem nova."}
             onClick={() =>
-              void act(
+              void run(
                 "notifications_read",
                 {},
-                "Mensagens registradas como lidas.",
+                { message: "Mensagens registradas como lidas." },
               )
             }
           >
             Marcar todas como lidas
-          </button>
-          <button
-            className="small-action"
-            onClick={() => void refresh()}
-            disabled={loading}
-          >
-            Atualizar
-          </button>
-        </div>
-        <section className="dash-card">
-          {data.notifications.map((n) => (
-            <div
-              className={"notice-letter " + (!n.read_at ? "unread" : "")}
-              key={n.id}
-            >
-              <span className="letter-seal" aria-hidden="true">
-                ◇
-              </span>
-              <div>
-                <strong>{n.message}</strong>
-                <small>
-                  {fmt(n.created_at)} · {n.read_at ? "Lida" : "Nova mensagem"}
-                </small>
-              </div>
-              <button
-                className="small-action"
-                onClick={() =>
-                  navigate(
-                    ["reservation", "cancellation", "vacancy"].includes(n.kind)
-                      ? "missions"
-                      : "characters",
-                  )
-                }
-              >
-                Consultar →
-              </button>
-            </div>
+          </Button>
+        }
+      />
+      {query.error ? (
+        <RecordError
+          error={query.error.message}
+          retry={() => void query.refetch()}
+        />
+      ) : query.isPending ? (
+        <RecordLoading variant="list" />
+      ) : !all.length ? (
+        <RecordEmpty
+          {...guildEmptyStates.messages}
+          action={
+            <Link className="ln-r3-link" to="/contratos">
+              Ver contratos →
+            </Link>
+          }
+        />
+      ) : (
+        <div className="ln-r3-message-list">
+          {groupNotices(all).map(([group, notes]) => (
+            <section key={group}>
+              <h2>{group}</h2>
+              {notes.map((note) => {
+                const kind = noticeKind(note.kind);
+                return (
+                  <article
+                    key={note.id}
+                    className={
+                      "ln-r3-message" + (!note.read_at ? " ln-r3-unread" : "")
+                    }
+                  >
+                    <span className="ln-r3-message-icon" aria-hidden="true">
+                      {note.kind === "vacancy" ? (
+                        <svg
+                          width="24"
+                          height="24"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="1.6"
+                          strokeLinecap="round"
+                        >
+                          <path d="M5 17h14l-2-3v-4a5 5 0 0 0-10 0v4zM10 20h4M12 3v2" />
+                        </svg>
+                      ) : (
+                        kind.icon
+                      )}
+                    </span>
+                    <div>
+                      <div className="ln-r3-message-title">
+                        <strong>{kind.title}</strong>
+                        <small>{relativeTime(note.created_at)}</small>
+                      </div>
+                      {!note.read_at && (
+                        <span className="ln-sr-only">Não lida</span>
+                      )}
+                      <p>{note.message}</p>
+                      {kind.contract && note.target_id && (
+                        <Link
+                          className="ln-r3-link"
+                          to={
+                            "/contratos/" + encodeURIComponent(note.target_id)
+                          }
+                        >
+                          Abrir o contrato →
+                        </Link>
+                      )}
+                    </div>
+                  </article>
+                );
+              })}
+            </section>
           ))}
-          {!data.notifications.length && !loading && (
-            <Empty>Nenhuma mensagem recebida ainda.</Empty>
-          )}
-        </section>
-      </>
-    );
-  return <Empty>Área restrita ou indisponível.</Empty>;
+        </div>
+      )}
+    </section>
+  );
 }

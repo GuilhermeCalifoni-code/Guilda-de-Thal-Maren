@@ -1,259 +1,344 @@
-import { Link } from "react-router";
-import { useActiveCharacter } from "../../lib/activeCharacter";
+import { useState } from "react";
+import { useNavigate, Link } from "react-router";
 import type { Profile } from "../../app/roles";
-import { usePortalFeature } from "../usePortalFeature";
+import { useActiveCharacter } from "../../lib/activeCharacter";
+import { ActiveCharacter } from "../../components/ui/ActiveCharacter";
 import {
-  Art,
-  Banner,
-  Empty,
-  Select,
-  FormBox,
-  Stats,
-  Dialog,
-  Inscription,
-  ItemGlyph,
-  BoardSymbol,
-  BoardTree,
-  BoardNode,
-  MissionCard,
-  type BoardBranch,
-} from "../../components/portal";
+  Button,
+  ConfirmDialog,
+  PageHeader,
+  FilterChips,
+  SideNav,
+  Sheet,
+  guildEmptyStates,
+} from "../../components/ui";
 import {
-  peg,
-  difficulty,
-  bands,
-  bandNames,
-  categories,
-  loreCats,
-  sheetFields,
-  sheetSections,
-  reviewLabel,
-  price,
-  cycle,
-} from "../../lib/rules";
-import { fmt, money, field, n, localDate } from "../../lib/format";
-import type {
-  Char,
-  Mission,
-  Reservation,
-  Item,
-  Lore,
-  Rumor,
-  Report,
-  Credit,
-  Inventory,
-  Member,
-  Wait,
-  Notice,
-  Purchase,
-  Event,
-  Data,
-} from "../../lib/types";
+  RecordLoading,
+  RecordError,
+  RecordEmpty,
+  useDesktop,
+} from "../../components/ui/LanternaRecords";
+import { useCharacters, useItems, useInventory } from "../../lib/queries";
+import { useLanternaAction } from "../../lib/lanternaActions";
+import { categories, price } from "../../lib/rules";
+import { money } from "../../lib/format";
+import {
+  marketState,
+  matchesText,
+  shortDescription,
+} from "../../lib/lanternaRecords";
+import type { Item, Char, Inventory } from "../../lib/types";
+
+const glyphs: Record<string, string> = {
+  Armas: "M7 25L25 7M20 7h5v5M6 19l9 9M5 28l4-4",
+  Armaduras: "M16 4l12 5v8c0 7-5 11-12 15C9 28 4 24 4 17V9Z M16 9v14M10 15h12",
+  Consumíveis:
+    "M12 4h8v5h-8zM13 9v5l-6 8a6 6 0 0 0 5 8h8a6 6 0 0 0 5-8l-6-8V9M8 23h16",
+  Equipamentos: "M6 12h20v17H6zM11 12V8a5 5 0 0 1 10 0v4M6 18h20M13 18v5h6v-5",
+  "Itens mágicos": "M16 3l3 10 10 3-10 3-3 10-3-10-10-3 10-3z",
+  Materiais: "M16 3l12 9-5 16H9L4 12zM4 12h24M9 28l7-16 7 16M16 3v9",
+};
+const tones: Record<string, string> = {
+  Armas: "weapons",
+  Armaduras: "armor",
+  Consumíveis: "consumables",
+  Equipamentos: "gear",
+  "Itens mágicos": "magic",
+  Materiais: "materials",
+};
+function ItemMark({ item }: { item: Item }) {
+  return (
+    <div
+      className={
+        "ln-r3-item-mark ln-r3-tone-" + (tones[item.category] || "gear")
+      }
+      aria-hidden="true"
+    >
+      <svg
+        viewBox="0 0 32 32"
+        width="42"
+        height="42"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        <path d={glyphs[item.category] || glyphs.Materiais} />
+      </svg>
+    </div>
+  );
+}
 export function MarketScreen({
   uid,
   profile,
-  navigate,
 }: {
   uid: string;
   profile: Profile;
-  navigate: (id: string) => void;
 }) {
-  const page: string = "market";
-  const {
-    data,
-    loading,
-    busy,
-    error,
-    filter,
-    selected,
-    setSelected,
-    ask,
-    act,
-    wallet,
-    match,
-    feedback,
-    guide,
-    searchbox,
-  } = usePortalFeature({ page, uid, profile, navigate });
-  const { char } = useActiveCharacter(
-    uid,
-    data.characters.filter((c) => c.owner_id === uid),
+  const scope = { uid, role: profile.role },
+    navigate = useNavigate(),
+    desktop = useDesktop();
+  const cq = useCharacters(scope),
+    iq = useItems(scope),
+    vq = useInventory(scope);
+  const chars = ((cq.data || []) as Char[]).filter((c) => c.owner_id === uid);
+  const { char, select } = useActiveCharacter(uid, chars);
+  const [category, setCategory] = useState("Todos"),
+    [search, setSearch] = useState(""),
+    [affordable, setAffordable] = useState(false),
+    [selected, setSelected] = useState(""),
+    [confirm, setConfirm] = useState(false);
+  const { busy, run } = useLanternaAction(uid, profile.role);
+  const all = (iq.data || []) as Item[];
+  const matching = all.filter(
+    (i) =>
+      matchesText(i.name + " " + i.description, search) &&
+      (!affordable || !char || price(i) <= char.gold_cp),
   );
-  if (page === "market") {
-    const items = data.items.filter(
-      (i) =>
-        (filter === "Todos" || i.category === filter) &&
-        match(i.name + " " + i.description),
-    );
-    const item = items.find((i) => i.id === selected) || items[0];
-    return (
-      <>
-        <Banner
-          title="Mercado de Thal’Maren"
-          sub="Escolha um personagem e uma mercadoria. As compras usam o ouro do aventureiro e chegam à sua mochila."
-          art={4}
-        />
-        {feedback}
-        {!loading &&
-          !error &&
-          !char &&
-          guide(
-            "Sua mochila começa aqui",
-            "Crie um personagem para receber ouro das aventuras e adquirir equipamentos.",
-            { label: "Criar personagem", page: "characters" },
+  const options = ["Todos", ...categories].map((id) => ({
+    id,
+    label: id,
+    count: matching.filter((i) => id === "Todos" || i.category === id).length,
+  }));
+  const list = matching.filter(
+    (i) => category === "Todos" || i.category === category,
+  );
+  const item = all.find((i) => i.id === selected);
+  const quantity = (i: Item) =>
+    ((vq.data || []) as Inventory[])
+      .filter((x) => x.character_id === char?.id && x.item_id === i.id)
+      .reduce((sum, x) => sum + x.quantity, 0);
+  const error = [cq, iq, vq].find((q) => q.error)?.error?.message;
+  const loading = [cq, iq, vq].some((q) => q.isPending);
+  const reason = item
+    ? !char
+      ? "Crie um personagem para comprar"
+      : item.stock < 1
+        ? "Mercadoria esgotada."
+        : char.gold_cp < price(item)
+          ? "Faltam " + money(price(item) - char.gold_cp) + "."
+          : busy
+            ? "Aguarde a confirmação da compra."
+            : undefined
+    : undefined;
+  return (
+    <section className="ln-r2 ln-finish ln-r3 ln-market">
+      <PageHeader
+        title="Mercado"
+        description="Equipamentos e mercadorias para a próxima expedição."
+        action={
+          <ActiveCharacter
+            mode="gold"
+            char={char}
+            chars={chars}
+            select={select}
+          />
+        }
+      />
+      <div className="ln-r3-market-grid">
+        <aside className="ln-r3-market-nav">
+          <input
+            aria-label="Buscar equipamento"
+            placeholder="Buscar equipamento…"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
+          {desktop ? (
+            <SideNav
+              items={options}
+              label="Categorias do mercado"
+              value={category}
+              onChange={setCategory}
+            />
+          ) : (
+            <FilterChips
+              items={options}
+              label="Categorias do mercado"
+              value={category}
+              onChange={setCategory}
+            />
           )}
-        <div className="shop-toolbar">
-          <div>
-            <strong>{char?.name || "Nenhum personagem ativo"}</strong>
-            <br />
-            <Link to="/contratos">Alterar personagem ativo em Contratos</Link>
+          <label className="ln-r3-check">
+            <input
+              type="checkbox"
+              checked={affordable}
+              onChange={(e) => setAffordable(e.target.checked)}
+              disabled={!char}
+            />
+            Só o que cabe na bolsa
+          </label>
+        </aside>
+        <div className="ln-r3-market-main">
+          <div className="ln-r3-section-label">
+            <h2>{category === "Todos" ? "Mercadorias" : category}</h2>
+            <small>
+              {list.length} {list.length === 1 ? "item" : "itens"}
+            </small>
           </div>
-          <div className="wallet">
-            <span className="kicker">SUA BOLSA</span>
-            <strong>{money(char?.gold_cp || 0)}</strong>
-          </div>
-        </div>
-        {searchbox("Buscar equipamento…", categories)}
-        <section className="shop-scene" aria-label="Balcão do mercado">
-          <div className="shop-room">
-            <div className="shop-room-sign">
-              <span className="kicker">RUA DOS MERCADORES</span>
-              <h2>{filter === "Todos" ? "Bazar da Guilda" : filter}</h2>
-              <p>Selecione um equipamento para consultar preço e estoque.</p>
-            </div>
-            <div className="shop-shelf">
-              <div className="shop-shelf-title">
-                Mercadorias <small>{items.length} registros</small>
-              </div>
-              {items.length ? (
-                <div className="shop-items">
-                  {items.map((i) => (
-                    <button
-                      className={
-                        "shop-item " + (item?.id === i.id ? "chosen" : "")
-                      }
-                      aria-pressed={item?.id === i.id}
-                      key={i.id}
-                      onClick={() => setSelected(i.id)}
-                    >
-                      <ItemGlyph item={i} />
-                      <span>{i.name}</span>
-                      <small>{money(price(i))}</small>
-                      {i.discount > 0 && <em>−{i.discount}%</em>}
-                    </button>
-                  ))}
-                </div>
-              ) : (
-                <Empty>
-                  {loading
-                    ? "Consultando mercadorias…"
-                    : "Nenhuma mercadoria nesta seleção."}
-                </Empty>
-              )}
-            </div>
-          </div>
-          {item ? (
-            <article className="shop-dossier">
-              <span className="paper-kicker">REGISTRO DE MERCADORIA</span>
-              <div className="shop-inspect-art">
-                <ItemGlyph item={item} />
-              </div>
-              <h2>{item.name}</h2>
-              <div className="shop-item-meta">
-                <span>{item.category}</span>
-                <span>{item.stock} em estoque</span>
-              </div>
-              <p className="preserve">
-                {item.description || "Sem descrição registrada."}
-              </p>
-              <div className="shop-price">
-                {item.discount > 0 && <del>{money(item.price_cp)}</del>}
-                <strong>{money(price(item))}</strong>
-              </div>
-              <button
-                className="dash-action"
-                disabled={
-                  busy || !char || item.stock < 1 || char.gold_cp < price(item)
-                }
-                onClick={() => {
-                  if (char)
-                    ask(
-                      "Confirmar aquisição",
-                      <p>
-                        Adquirir {item.name} para {char.name} por{" "}
-                        {money(price(item))}? O ouro será descontado e o item
-                        entregue ao inventário.
-                      </p>,
-                      () =>
-                        void act(
-                          "buy",
-                          {
-                            item_id: item.id,
-                            character_id: char.id,
-                            expected_price_cp: price(item),
-                          },
-                          "O comerciante entregou seu equipamento.",
-                        ),
-                    );
-                }}
-              >
-                Comprar equipamento
-              </button>
-              {!char ? (
-                <p className="shop-hint">
-                  Registre um aventureiro para comprar.
-                </p>
-              ) : item.stock < 1 ? (
-                <p className="shop-hint">Mercadoria esgotada.</p>
-              ) : char.gold_cp < price(item) ? (
-                <p className="shop-hint">
-                  Faltam {money(price(item) - char.gold_cp)}. Participe de
-                  missões para conquistar ouro.{" "}
+          {error ? (
+            <RecordError
+              error={error}
+              retry={() => {
+                void cq.refetch();
+                void iq.refetch();
+                void vq.refetch();
+              }}
+            />
+          ) : loading ? (
+            <RecordLoading />
+          ) : !list.length ? (
+            <RecordEmpty {...guildEmptyStates.market} />
+          ) : (
+            <div className="ln-r3-item-grid">
+              {list.map((i) => {
+                const state = marketState(i, char?.gold_cp);
+                return (
                   <button
                     type="button"
-                    className="guide-link"
-                    onClick={() => navigate("missions")}
+                    key={i.id}
+                    className={"ln-r3-item ln-r3-item-" + state.kind}
+                    aria-pressed={selected === i.id}
+                    onClick={() => setSelected(i.id)}
                   >
-                    Ver missões →
+                    <ItemMark item={i} />
+                    <div className="ln-r3-item-content">
+                      <h3>{i.name}</h3>
+                      <p>
+                        {i.category}
+                        {i.description
+                          ? " · " + shortDescription(i.description)
+                          : ""}
+                      </p>
+                      <div className="ln-r3-item-price">
+                        {i.discount > 0 && (
+                          <>
+                            <del>{money(i.price_cp)}</del>
+                            <span className="ln-r3-discount">
+                              −{i.discount}%
+                            </span>
+                          </>
+                        )}
+                        <strong>{money(price(i))}</strong>
+                      </div>
+                      <div
+                        className={"ln-r3-item-state ln-r3-state-" + state.kind}
+                      >
+                        {state.label}
+                      </div>
+                      {quantity(i) > 0 && (
+                        <span className="ln-r3-owned">
+                          Você tem {quantity(i)}
+                        </span>
+                      )}
+                    </div>
                   </button>
-                </p>
-              ) : null}
-            </article>
-          ) : (
-            <div className="shop-dossier">
-              <span className="paper-kicker">MERCADO</span>
-              <h2>O balcão está vazio</h2>
-              <p>Escolha outra categoria ou altere a busca.</p>
+                );
+              })}
             </div>
           )}
-        </section>
-        <details className="game-disclosure">
-          <summary>Histórico de aquisições</summary>
-          <section className="dash-card">
-            <h3>Minhas aquisições</h3>
-            {data.purchases
-              .filter((p) => !char || p.character_id === char.id)
-              .map((p) => (
-                <div key={p.id} className="portal-news">
-                  <strong>
-                    {data.items.find((i) => i.id === p.item_id)?.name ||
-                      "Equipamento"}{" "}
-                    · {money(p.price_cp)}
-                  </strong>
-                  <small>{fmt(p.created_at)}</small>
+        </div>
+        {item ? (
+          <Sheet
+            title={item.name}
+            onClose={() => setSelected("")}
+            returnFocusTo=".ln-market input"
+          >
+            <ItemMark item={item} />
+            <p>
+              {item.category} ·{" "}
+              {item.stock < 1 ? "Esgotado" : item.stock + " em estoque"}
+            </p>
+            <p className="ln-r3-preserve">
+              {item.description || "Sem descrição registrada."}
+            </p>
+            <dl className="ln-r3-detail-lines">
+              <div>
+                <dt>Preço</dt>
+                <dd>
+                  {item.discount > 0 && <del>{money(item.price_cp)} </del>}
+                  <strong>{money(price(item))}</strong>
+                </dd>
+              </div>
+              {char && (
+                <div>
+                  <dt>Bolsa de {char.name}</dt>
+                  <dd>
+                    {money(char.gold_cp)} →{" "}
+                    <strong>
+                      {char.gold_cp >= price(item)
+                        ? money(char.gold_cp - price(item))
+                        : "—"}
+                    </strong>
+                  </dd>
                 </div>
-              ))}
-            {!data.purchases.some(
-              (p) => !char || p.character_id === char.id,
-            ) && <Empty>Nenhuma aquisição registrada.</Empty>}
-          </section>
-        </details>
-        <p className="game-footnote">
-          Barganha com comerciantes ainda não disponível. Os preços e estoques
-          são validados pela Guilda.
-        </p>
-      </>
-    );
-  }
-  return <Empty>Área restrita ou indisponível.</Empty>;
+              )}
+              <div>
+                <dt>Na mochila</dt>
+                <dd>{quantity(item) || "Nenhum"}</dd>
+              </div>
+            </dl>
+            <Button
+              variant="primary"
+              disabled={!!reason}
+              reason={reason}
+              onClick={() => setConfirm(true)}
+            >
+              {busy
+                ? "Comprando…"
+                : !char
+                  ? "Crie um personagem para comprar"
+                  : "Comprar por " + money(price(item))}
+            </Button>
+            {!char && (
+              <Link className="ln-r3-link" to="/personagens">
+                Criar personagem
+              </Link>
+            )}
+          </Sheet>
+        ) : (
+          desktop && (
+            <div className="ln-r3-detail-placeholder">
+              <h3>Detalhes da mercadoria</h3>
+              <p>
+                Selecione uma mercadoria para consultar preço, estoque e sua
+                bolsa.
+              </p>
+            </div>
+          )
+        )}
+      </div>
+      {confirm && item && char && (
+        <ConfirmDialog
+          title="Confirmar aquisição"
+          confirm="Comprar"
+          onClose={() => setConfirm(false)}
+          onConfirm={() => {
+            setConfirm(false);
+            if (reason) return;
+            void run(
+              "buy",
+              {
+                item_id: item.id,
+                character_id: char.id,
+                expected_price_cp: price(item),
+              },
+              {
+                message: item.name + " foi para a mochila de " + char.name,
+                action: {
+                  label: "Ver ficha",
+                  onClick: () =>
+                    navigate("/personagens/" + encodeURIComponent(char.id)),
+                },
+              },
+              true,
+            );
+          }}
+        >
+          Adquirir {item.name} para {char.name} por {money(price(item))}? O ouro
+          será descontado e o item entregue ao inventário.
+        </ConfirmDialog>
+      )}
+    </section>
+  );
 }

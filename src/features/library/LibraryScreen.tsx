@@ -1,226 +1,302 @@
+import { useState, type FormEvent } from "react";
+import { Link, useLocation, useNavigate } from "react-router";
 import type { Profile } from "../../app/roles";
-import { usePortalFeature } from "../usePortalFeature";
+import { selectedRouteId } from "../../app/routes";
 import {
-  Art,
-  Banner,
-  Empty,
-  Select,
-  FormBox,
-  Stats,
-  Dialog,
-  Inscription,
-  ItemGlyph,
-  BoardSymbol,
-  BoardTree,
-  BoardNode,
-  MissionCard,
-  type BoardBranch,
-} from "../../components/portal";
+  Button,
+  PageHeader,
+  FilterChips,
+  SideNav,
+  Sheet,
+  guildEmptyStates,
+} from "../../components/ui";
 import {
-  peg,
-  difficulty,
-  bands,
-  bandNames,
-  categories,
-  loreCats,
-  sheetFields,
-  sheetSections,
-  reviewLabel,
-  price,
-  cycle,
-} from "../../lib/rules";
-import { fmt, money, field, n, localDate } from "../../lib/format";
-import type {
-  Char,
-  Mission,
-  Reservation,
-  Item,
-  Lore,
-  Rumor,
-  Report,
-  Credit,
-  Inventory,
-  Member,
-  Wait,
-  Notice,
-  Purchase,
-  Event,
-  Data,
-} from "../../lib/types";
+  ReadingRecord,
+  RecordLoading,
+  RecordError,
+  RecordEmpty,
+  useDesktop,
+} from "../../components/ui/LanternaRecords";
+import { useLore } from "../../lib/queries";
+import { loreCats } from "../../lib/rules";
+import { field, n } from "../../lib/format";
+import { matchesText, loreLinks } from "../../lib/lanternaRecords";
+import { useLanternaAction } from "../../lib/lanternaActions";
+import type { Lore } from "../../lib/types";
+const arts = [
+  "Cidade",
+  "Fortaleza",
+  "Floresta",
+  "Biblioteca",
+  "Mercado",
+  "Aventureiro",
+  "Equipamento",
+  "Crônicas",
+];
 export function LibraryScreen({
   uid,
   profile,
-  navigate,
 }: {
   uid: string;
   profile: Profile;
-  navigate: (id: string) => void;
 }) {
-  const page: string = "library";
-  const {
-    data,
-    loading,
-    busy,
-    filter,
-    selected,
-    setSelected,
-    editing,
-    setEditing,
-    admin,
-    submit,
-    match,
-    feedback,
-    searchbox,
-  } = usePortalFeature({ page, uid, profile, navigate });
-  if (page === "library") {
-    const entries = data.lore.filter(
-      (x) =>
-        (filter === "Todos" || x.category === filter) &&
-        match(x.title + " " + x.body),
-    );
-    const entry = entries.find((x) => x.id === selected) || entries[0];
-    return (
-      <>
-        <Banner
+  const query = useLore({ uid, role: profile.role }),
+    all = (query.data || []) as Lore[];
+  const desktop = useDesktop(),
+    loc = useLocation(),
+    router = useNavigate(),
+    id = selectedRouteId(loc.pathname);
+  const deep = all.find((x) => x.id === id);
+  const [category, setCategory] = useState("Todos"),
+    [search, setSearch] = useState(""),
+    [editor, setEditor] = useState<"new" | Lore | null>(null);
+  const admin = profile.role === "admin" || profile.role === "super_admin";
+  const { busy, run } = useLanternaAction(uid, profile.role);
+  const matching = all.filter((x) =>
+    matchesText(x.title + " " + x.body, search),
+  );
+  const currentCategory = deep?.category ?? category;
+  const entries = matching.filter(
+    (x) => currentCategory === "Todos" || x.category === currentCategory,
+  );
+  const entry = deep ?? (!id && desktop ? entries[0] : undefined);
+  const links = entry ? loreLinks(entry, all) : [];
+  const siblings = entry
+    ? all.filter((x) => x.category === entry.category)
+    : [];
+  const index = siblings.findIndex((x) => x.id === entry?.id);
+  const options = ["Todos", ...loreCats].map((x) => ({
+    id: x,
+    label: x,
+    count: matching.filter((e) => x === "Todos" || e.category === x).length,
+  }));
+  const to = (x: Lore) => "/biblioteca/" + encodeURIComponent(x.id);
+  function chooseCategory(value: string) {
+    setCategory(value);
+    if (id) router("/biblioteca");
+  }
+  async function save(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const d = new FormData(e.currentTarget),
+      edit = editor && editor !== "new" ? editor : null;
+    if (
+      await run(
+        edit ? "lore_edit" : "lore_create",
+        {
+          ...(edit ? { id: edit.id } : {}),
+          title: field(d, "title"),
+          category: field(d, "category"),
+          body: field(d, "body"),
+          art: edit ? edit.art : n(d, "art"),
+        },
+        {
+          message: edit
+            ? "Verbete atualizado."
+            : "Verbete publicado na Biblioteca.",
+        },
+      )
+    )
+      setEditor(null);
+  }
+  return (
+    <section className="ln-r2 ln-finish ln-r3 ln-library">
+      {(!id || desktop) && (
+        <PageHeader
           title="Biblioteca"
-          sub="Escolha uma categoria e um registro no índice para conhecer locais, NPCs, facções, criaturas e a história do mundo."
-          art={3}
+          description="O acervo de locais, personagens, facções, criaturas e história da Guilda."
         />
-        {feedback}
-        {searchbox("Pesquisar na biblioteca…", loreCats)}
-        <div className="portal-split library-book">
-          <section className="dash-card library-index">
-            <h3>Índice do acervo ({entries.length})</h3>
-            {entries.map((x) => (
-              <button
-                className={"lore-row " + (entry?.id === x.id ? "chosen" : "")}
-                onClick={() => setSelected(x.id)}
-                key={x.id}
-              >
-                <Art index={x.art} />
-                <div>
-                  <span className="portal-tag">{x.category}</span>
-                  <strong>{x.title}</strong>
-                </div>
-              </button>
-            ))}
-            {!entries.length && !loading && (
-              <Empty>Nenhum registro nesta categoria.</Empty>
+      )}
+      {!desktop && id && (
+        <Link
+          className="ln-r3-link"
+          to="/biblioteca"
+          onClick={() => setCategory(deep?.category ?? "Todos")}
+        >
+          ← Biblioteca
+        </Link>
+      )}
+      <div
+        className={
+          "ln-r3-library-grid" +
+          (links.length || editor ? " ln-r3-library-three" : "")
+        }
+      >
+        {(desktop || !id) && (
+          <aside className="ln-r3-library-nav">
+            <input
+              aria-label="Pesquisar na biblioteca"
+              placeholder="Pesquisar na biblioteca…"
+              value={search}
+              onChange={(e) => {
+                setSearch(e.target.value);
+                if (id) router("/biblioteca");
+              }}
+            />
+            {desktop ? (
+              <SideNav
+                items={options}
+                label="Seções da biblioteca"
+                value={currentCategory}
+                onChange={chooseCategory}
+              />
+            ) : (
+              <FilterChips
+                items={options}
+                label="Seções da biblioteca"
+                value={currentCategory}
+                onChange={chooseCategory}
+              />
             )}
-          </section>
-          {entry && (
-            <article className="dash-card lore-entry book-page">
-              <span className="paper-kicker">ACERVO DE THAL’MAREN</span>
-              <Art index={entry.art} />
-              <span className="portal-tag">{entry.category}</span>
-              <h2>{entry.title}</h2>
-              <p className="preserve">{entry.body}</p>
+            <div className="ln-r3-lore-list">
+              {entries.map((x) => (
+                <Link
+                  key={x.id}
+                  to={to(x)}
+                  aria-current={entry?.id === x.id ? "page" : undefined}
+                >
+                  <span>{x.title}</span>
+                  <small>{x.category}</small>
+                </Link>
+              ))}
+            </div>
+            {!query.isPending &&
+              !query.error &&
+              !entries.length &&
+              !desktop && <RecordEmpty {...guildEmptyStates.library} />}
+            {admin && (
+              <Button variant="primary" onClick={() => setEditor("new")}>
+                Novo verbete
+              </Button>
+            )}
+          </aside>
+        )}
+        <div className="ln-r3-library-main">
+          {query.error ? (
+            <RecordError
+              error={query.error.message}
+              retry={() => void query.refetch()}
+            />
+          ) : query.isPending ? (
+            <RecordLoading variant="paragraph" />
+          ) : entry ? (
+            <ReadingRecord
+              title={entry.title}
+              meta={entry.category + " · Registro " + (all.indexOf(entry) + 1)}
+              art={entry.art}
+              body={entry.body}
+            >
+              <div className="ln-r3-reading-nav">
+                {index > 0 && (
+                  <Link className="ln-r3-link" to={to(siblings[index - 1])}>
+                    ← anterior
+                  </Link>
+                )}
+                {index < siblings.length - 1 && (
+                  <Link className="ln-r3-link" to={to(siblings[index + 1])}>
+                    próximo →
+                  </Link>
+                )}
+              </div>
               {admin && (
-                <button
-                  className="small-action"
-                  onClick={() =>
-                    setEditing(editing === entry.id ? "" : entry.id)
-                  }
-                >
-                  Editar verbete
-                </button>
+                <Button onClick={() => setEditor(entry)}>Editar verbete</Button>
               )}
-              {admin && editing === entry.id && (
-                <FormBox
-                  title="Revisar registro"
-                  submit="Salvar verbete"
-                  busy={busy}
-                  onSubmit={(e) =>
-                    submit(e, "lore_edit", (d) => ({
-                      id: entry.id,
-                      title: field(d, "title"),
-                      category: field(d, "category"),
-                      body: field(d, "body"),
-                      art: entry.art,
-                    }))
-                  }
-                >
-                  <label>
-                    Título
-                    <input
-                      name="title"
-                      required
-                      defaultValue={entry.title}
-                      maxLength={120}
-                    />
-                  </label>
-                  <label>
-                    Categoria
-                    <Select
-                      name="category"
-                      options={loreCats.map((x) => [x, x])}
-                      defaultValue={entry.category}
-                    />
-                  </label>
-                  <label>
-                    Conteúdo
-                    <textarea
-                      name="body"
-                      required
-                      rows={6}
-                      maxLength={12000}
-                      defaultValue={entry.body}
-                    />
-                  </label>
-                </FormBox>
-              )}
-            </article>
-          )}
+            </ReadingRecord>
+          ) : id ? (
+            <RecordEmpty
+              title="Verbete não encontrado."
+              action={
+                <Link className="ln-r3-link" to="/biblioteca">
+                  ← Biblioteca
+                </Link>
+              }
+            />
+          ) : desktop ? (
+            <RecordEmpty {...guildEmptyStates.library} />
+          ) : null}
         </div>
-        {admin && (
-          <FormBox
-            title="Publicar verbete"
-            busy={busy}
-            submit="Publicar na biblioteca"
-            onSubmit={(e) =>
-              submit(e, "lore_create", (d) => ({
-                title: field(d, "title"),
-                category: field(d, "category"),
-                body: field(d, "body"),
-                art: n(d, "art"),
-              }))
-            }
+        {editor ? (
+          <Sheet
+            title={editor === "new" ? "Novo verbete" : "Editar verbete"}
+            onClose={() => setEditor(null)}
+            returnFocusTo=".ln-library input"
           >
-            <div className="portal-form-grid">
+            <form className="ln-r3-form" onSubmit={save}>
               <label>
                 Título
-                <input required name="title" maxLength={120} />
-              </label>
-              <label>
-                Categoria
-                <Select name="category" options={loreCats.map((x) => [x, x])} />
-              </label>
-              <label>
-                Imagem temática
-                <Select
-                  name="art"
-                  options={[
-                    "Cidade",
-                    "Fortaleza",
-                    "Floresta",
-                    "Biblioteca",
-                    "Mercado",
-                    "Aventureiro",
-                    "Equipamento",
-                    "Crônicas",
-                  ].map((x, i) => [String(i), x])}
-                  defaultValue="3"
+                <input
+                  name="title"
+                  required
+                  maxLength={120}
+                  defaultValue={editor === "new" ? "" : editor.title}
                 />
               </label>
-            </div>
-            <label>
-              Conteúdo
-              <textarea required name="body" rows={6} maxLength={12000} />
-            </label>
-          </FormBox>
+              <label>
+                Seção
+                <select
+                  name="category"
+                  defaultValue={
+                    editor === "new"
+                      ? loreCats.includes(currentCategory)
+                        ? currentCategory
+                        : loreCats[0]
+                      : editor.category
+                  }
+                >
+                  {loreCats.map((x) => (
+                    <option key={x}>{x}</option>
+                  ))}
+                </select>
+              </label>
+              {editor === "new" && (
+                <label>
+                  Imagem temática
+                  <select name="art" defaultValue="3">
+                    {arts.map((x, i) => (
+                      <option key={i} value={i}>
+                        {x}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
+              <label>
+                Conteúdo
+                <textarea
+                  name="body"
+                  rows={12}
+                  required
+                  maxLength={12000}
+                  defaultValue={editor === "new" ? "" : editor.body}
+                />
+              </label>
+              <small>
+                Separe parágrafos por uma linha em branco. Comece uma linha com
+                &gt; para criar uma citação.
+              </small>
+              <Button
+                type="submit"
+                variant="primary"
+                disabled={busy}
+                reason="Salvando o verbete…"
+              >
+                {busy ? "Salvando…" : "Salvar verbete"}
+              </Button>
+            </form>
+          </Sheet>
+        ) : (
+          links.length > 0 && (
+            <aside className="ln-r3-links">
+              <h3>Ligações</h3>
+              {links.map((x) => (
+                <Link key={x.id} to={to(x)}>
+                  <strong>{x.title}</strong>
+                  <small>{x.category}</small>
+                </Link>
+              ))}
+            </aside>
+          )
         )}
-      </>
-    );
-  }
-  return <Empty>Área restrita ou indisponível.</Empty>;
+      </div>
+    </section>
+  );
 }
