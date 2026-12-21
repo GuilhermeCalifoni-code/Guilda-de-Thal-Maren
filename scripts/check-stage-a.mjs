@@ -22,7 +22,11 @@ try {
  console.log('guarda de cargos: OK');
  await page.goto(base+'/contratos?mock=player');await ready();
  await expect(page.locator('.pinned-contract').first()).toBeVisible();
- await page.locator('.ln-nav').getByRole('link',{name:'Personagens'}).click();await ready();
+ await page.locator('.ln-nav').getByRole('link',{name:'Personagens'}).click();
+ await expect(page).toHaveURL(base+'/personagens');
+ await expect(page.locator('.character-layout')).toBeVisible();await ready();
+ // Observe the destination's settled fixture requests, not the previous screen's header.
+ await expect.poll(()=>page.evaluate(()=>window.__guildMockRequests.includes('guild_inventory')&&window.__guildMockRequests.includes('guild_items'))).toBe(true);
  const count=async()=>page.evaluate(()=>window.__guildMockRequests.filter(n=>n.startsWith('guild_')).length);
  const before=await count();
  await page.goBack();await ready();await expect(page).toHaveURL(base+'/contratos?mock=player');

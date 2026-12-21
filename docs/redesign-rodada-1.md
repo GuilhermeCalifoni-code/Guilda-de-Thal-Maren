@@ -70,6 +70,7 @@ A correção do Router reduz 1,30 kB JS / 0,50 kB gzip: alias para a entrada ESM
 - B: login segue fluxo existente; o link de contato abre a orientação de recuperação existente, não inventa e-mail ou automatização.
 - B: telas internas mantêm conteúdo, componentes e tema editorial do miolo. Só os títulos, fundo, contraste, fonte e microtextos necessários foram ajustados; VTT preserva inclusive tipografia antiga. No mobile, lista do salão naturalmente continua abaixo da dobra, rolável.
 - B: navegação contextual (ficha/contrato, filtros, abas de conteúdo) permanece por ser funcional; nenhum menu global legado visível. Botão de saída do VTT leva ao contrato também em modo mestre, conforme B7.
+- Na repetição paralela, o teste de cache leu o contador antes de Personagens completar as requisições; a espera passou a confirmar a URL, a tela e as duas consultas de destino antes da contagem. Reexecução isolada passou. Nenhuma mudança no cache do app.
 - Fonte e cores prescritas utilizadas: contraste calculado sobre #140F0B: texto 15,40:1, texto secundário 11,71:1, muted 8,21:1, latão-hi 10,76:1; badge 5,13:1 e texto sobre latão 7,69:1. Inspeção automatizada local de texto com fundo sólido novo nas dez telas internas não encontrou contraste <4,5:1; auditoria de textos visíveis no desktop não encontrou fonte <13 px. Não se trata de auditoria WCAG integral dos componentes antigos.
 
 ## 5. Testes, mock e pendências
