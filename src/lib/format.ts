@@ -54,7 +54,10 @@ export function formatContractDate(value: string): string {
 /** Elapsed time in whole units. Future timestamps (clock skew) are "agora". */
 export function relativeTime(value: string, now: Date = new Date()): string {
   const date = new Date(value);
-  const minutes = Math.max(0, Math.floor((now.getTime() - date.getTime()) / 60_000));
+  const minutes = Math.max(
+    0,
+    Math.floor((now.getTime() - date.getTime()) / 60_000),
+  );
   if (!Number.isFinite(minutes)) return "Data indisponível";
   if (minutes < 1) return "agora";
   if (minutes < 60) return `há ${minutes} min`;
