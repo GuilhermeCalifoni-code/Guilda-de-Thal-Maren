@@ -137,7 +137,15 @@ try {
     page.getByRole("button", { name: "Comprar por 5 PO" }),
   ).toBeEnabled();
   await shot("compra-disponivel-1440x900", false);
-  await page.getByRole("button", { name: "Comprar por 5 PO" }).click();
+  const purchaseButton = page.getByRole("button", { name: "Comprar por 5 PO" });
+  await purchaseButton.focus();
+  await page.keyboard.press("Enter");
+  await page.getByRole("button", { name: "Voltar", exact: true }).click();
+  await expect(purchaseButton).toBeFocused();
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("Escape");
+  await expect(purchaseButton).toBeFocused();
+  await page.keyboard.press("Enter");
   await page.getByRole("button", { name: "Comprar", exact: true }).click();
   await expect(page.getByRole("button", { name: "Comprando…" })).toBeDisabled();
   await shot("compra-ocupado-1440x900", false);
@@ -145,6 +153,7 @@ try {
     "Espada longa foi para a mochila",
     { timeout: 10000 },
   );
+  await expect(purchaseButton).toBeFocused();
   await expect(item("Espada longa")).toContainText("Você tem 2");
   await expect(page.locator(".ln-active-trigger")).toContainText("120 PO");
   const calls = await page.evaluate(() =>
@@ -175,6 +184,9 @@ try {
   await expect(
     page.getByRole("button", { name: "Comprar por 6 PO" }),
   ).toBeEnabled();
+  await expect(
+    page.getByRole("button", { name: "Comprar por 6 PO" }),
+  ).toBeFocused();
   await shot("compra-erro-1440x900", false);
   await go("/mercado", "r3_no_character");
   await item("Espada longa").click();
@@ -189,17 +201,47 @@ try {
   await item("Espada longa").click();
   await expect(page.locator("dialog.ln-finish-sheet")).toBeVisible();
   await shot("compra-disponivel-390x844", false);
-  await page.getByRole("button", { name: "Comprar por 5 PO" }).click();
+  await purchaseButton.focus();
+  await page.keyboard.press("Enter");
+  await page.getByRole("button", { name: "Voltar", exact: true }).click();
+  await expect(purchaseButton).toBeFocused();
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("Escape");
+  await expect(purchaseButton).toBeFocused();
+  await page.keyboard.press("Enter");
   await page.getByRole("button", { name: "Comprar", exact: true }).click();
   await expect(page.locator(".ln-toast-live[role=status]")).toContainText(
     "Espada longa foi para a mochila",
     { timeout: 10000 },
   );
   await expect(page.locator("dialog .ln-finish-toast")).toBeVisible();
+  await expect(purchaseButton).toBeFocused();
   await shot("compra-sucesso-390x844", false);
   await page.getByRole("button", { name: "Ver ficha", exact: true }).click();
   await expect(page).toHaveURL(/\/personagens\/mock-char-1$/);
   console.log("Mercado celular: aviso acionável dentro da folha modal OK");
+  for (const width of [390, 1440]) {
+    await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
+    await go("/mercado", "r3_last_stock");
+    await item("Espada longa").click();
+    await purchaseButton.focus();
+    await page.keyboard.press("Enter");
+    await page.getByRole("button", { name: "Comprar", exact: true }).click();
+    await expect(page.locator(".ln-toast-live[role=status]")).toContainText(
+      "Espada longa foi para a mochila",
+      { timeout: 10000 },
+    );
+    await expect(purchaseButton).toBeDisabled();
+    await expect(page.locator(".ln-finish-sheet h2")).toBeFocused();
+    await expect(item("Espada longa")).toContainText("Esgotado");
+    await shot(
+      "compra-foco-esgotado-" + width + "x" + (width === 390 ? 844 : 900),
+      false,
+    );
+  }
+  console.log(
+    "Foco compra: Voltar, Esc, sucesso, erro e última unidade (desktop/celular) OK",
+  );
   await page.setViewportSize({ width: 1440, height: 900 });
   await go("/biblioteca", "r3_super_admin");
   await page.getByRole("button", { name: "Novo verbete" }).click();
@@ -251,6 +293,38 @@ try {
   );
   await go("/cronicas");
   await expect(page.locator(".ln-r3-archive-stats")).toContainText("4");
+  const arts = await page.locator(".ln-r3-chronicle-art").evaluateAll((nodes) =>
+    nodes.map((el) => {
+      const r = el.getBoundingClientRect(),
+        img = el.querySelector("img");
+      return {
+        width: r.width,
+        height: r.height,
+        topAligned:
+          Math.abs(r.top - el.parentElement.getBoundingClientRect().top - 1) <
+          1.1,
+        noUpscale:
+          img.width <= img.naturalWidth && img.height <= img.naturalHeight,
+      };
+    }),
+  );
+  expect(
+    arts.every(
+      (a) => a.width === 180 && a.height === 120 && a.topAligned && a.noUpscale,
+    ),
+  ).toBe(true);
+  const stats = await page
+    .locator(".ln-r3-archive-stats > div > div")
+    .evaluateAll((nodes) =>
+      nodes.map((el) => {
+        const label = el.querySelector("small").getBoundingClientRect(),
+          value = el.querySelector("strong").getBoundingClientRect();
+        return (
+          label.left < value.left && Math.abs(label.bottom - value.bottom) < 12
+        );
+      }),
+    );
+  expect(stats.every(Boolean)).toBe(true);
   await page
     .getByRole("textbox", { name: "Pesquisar registros" })
     .fill("travessia");

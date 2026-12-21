@@ -329,6 +329,7 @@ export function createMockSupabase() {
     items[2].description =
       "Frasco de poção revitalizante. Ideal para longas expedições.";
     items[3].stock = 0;
+    if (scenario === "r3_last_stock") items[0].stock = 1;
     items[4].price_cp = 25000;
     items[5].description = "Fragmento de minério para artesãos e ferreiros.";
     rows.guild_lore[0].body =

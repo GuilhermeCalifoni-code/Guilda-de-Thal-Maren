@@ -544,13 +544,26 @@
   border-radius: var(--ln-panel-radius);
   overflow: hidden;
 }
-.ln-r3-chronicle-card .portal-art {
-  height: 100%;
+.ln-r3-chronicle-art {
+  height: 120px;
   width: 180px;
-  aspect-ratio: auto;
+  align-self: start;
+  display: grid;
+  place-items: center;
   background-color: var(--ln-surface-2);
 }
-.ln-r3-chronicle-card > div:not(.portal-art) {
+.ln-r3-chronicle-art-frame {
+  position: relative;
+  overflow: hidden;
+}
+.ln-r3-chronicle-art-frame img {
+  position: absolute;
+  max-width: none;
+  max-height: none;
+  object-fit: cover;
+  display: block;
+}
+.ln-r3-chronicle-card > div:not(.ln-r3-chronicle-art) {
   display: grid;
   gap: 10px;
   align-content: start;
@@ -597,6 +610,14 @@
   align-items: baseline;
   justify-content: space-between;
   gap: 8px;
+}
+.ln-r3-archive-total {
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--ln-line);
+}
+.ln-r3-archive-stats .ln-r3-archive-total strong {
+  color: var(--ln-brass-hi);
+  font-size: 30px;
 }
 .ln-r3-archive-stats strong {
   font: 600 24px/1.2 var(--ln-display);
@@ -697,7 +718,7 @@
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
   .ln-r3-archive-stats > div > div {
-    flex-direction: column;
+    flex-direction: column-reverse;
     gap: 4px;
   }
   .ln-shell.game-world .dash-content .ln-r3 .ln-r3-reading :is(p, blockquote) {
@@ -754,7 +775,7 @@
   .ln-r3-chronicle-card {
     grid-template-columns: minmax(0, 1fr);
   }
-  .ln-r3-chronicle-card .portal-art {
+  .ln-r3-chronicle-card .ln-r3-chronicle-art {
     display: none;
   }
   .ln-r3-reading {

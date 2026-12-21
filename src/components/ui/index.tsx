@@ -4,6 +4,7 @@ import {
   useRef,
   type ButtonHTMLAttributes,
   type ReactNode,
+  type Ref,
 } from "react";
 export type ButtonVariant = "primary" | "secondary" | "ghost";
 export function Button({
@@ -16,6 +17,7 @@ export function Button({
 }: ButtonHTMLAttributes<HTMLButtonElement> & {
   variant?: ButtonVariant;
   reason?: string;
+  ref?: Ref<HTMLButtonElement>;
 }) {
   const id = useId();
   return (

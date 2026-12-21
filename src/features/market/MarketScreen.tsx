@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate, Link } from "react-router";
 import type { Profile } from "../../app/roles";
 import { useActiveCharacter } from "../../lib/activeCharacter";
@@ -90,6 +90,8 @@ export function MarketScreen({
     [selected, setSelected] = useState(""),
     [confirm, setConfirm] = useState(false);
   const { busy, run } = useLanternaAction(uid, profile.role);
+  const buyButton = useRef<HTMLButtonElement>(null);
+  const returnPurchaseFocus = useRef<string | null>(null);
   const all = (iq.data || []) as Item[];
   const matching = all.filter(
     (i) =>
@@ -122,6 +124,31 @@ export function MarketScreen({
             ? "Aguarde a confirmação da compra."
             : undefined
     : undefined;
+  // Wait for the confirmation dialog to close and for the purchase/refetch
+  // to finish, so the final button state (including stock) determines focus.
+  useEffect(() => {
+    if (confirm || !returnPurchaseFocus.current) return;
+    if (returnPurchaseFocus.current !== selected) {
+      returnPurchaseFocus.current = null;
+      return;
+    }
+    const button = buyButton.current;
+    if (!button) return;
+    const title = button
+      .closest(".ln-finish-sheet")
+      ?.querySelector<HTMLElement>("h2");
+    if (busy) {
+      title?.focus();
+      return;
+    }
+    returnPurchaseFocus.current = null;
+    if (button.disabled) title?.focus();
+    else button.focus();
+  }, [confirm, busy, selected]);
+  const closePurchase = () => {
+    returnPurchaseFocus.current = selected;
+    setConfirm(false);
+  };
   return (
     <section className="ln-r2 ln-finish ln-r3 ln-market">
       <PageHeader
@@ -279,6 +306,7 @@ export function MarketScreen({
               </div>
             </dl>
             <Button
+              ref={buyButton}
               variant="primary"
               disabled={!!reason}
               reason={reason}
@@ -312,9 +340,9 @@ export function MarketScreen({
         <ConfirmDialog
           title="Confirmar aquisição"
           confirm="Comprar"
-          onClose={() => setConfirm(false)}
+          onClose={closePurchase}
           onConfirm={() => {
-            setConfirm(false);
+            closePurchase();
             if (reason) return;
             void run(
               "buy",

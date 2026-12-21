@@ -100,19 +100,26 @@ const zoneDate = new Intl.DateTimeFormat("en-CA", {
 export function groupNotices(notices: Notice[], now = new Date()) {
   const groups: Record<string, Notice[]> = {
     Hoje: [],
-    "Esta semana": [],
+    Ontem: [],
+    "Últimos 7 dias": [],
     Antes: [],
   };
   const serial = (date: Date) =>
     Date.parse(zoneDate.format(date) + "T00:00:00Z") / 86400000;
+  const today = serial(now);
   for (const note of [...notices].sort(
     (a, b) => Date.parse(b.created_at) - Date.parse(a.created_at),
   )) {
-    const days = serial(now) - serial(new Date(note.created_at));
-    const weekday = (new Date(serial(now) * 86400000).getUTCDay() + 6) % 7;
-    groups[days <= 0 ? "Hoje" : days <= weekday ? "Esta semana" : "Antes"].push(
-      note,
-    );
+    const days = today - serial(new Date(note.created_at));
+    groups[
+      days <= 0
+        ? "Hoje"
+        : days === 1
+          ? "Ontem"
+          : days <= 7
+            ? "Últimos 7 dias"
+            : "Antes"
+    ].push(note);
   }
   return Object.entries(groups).filter(([, rows]) => rows.length);
 }
