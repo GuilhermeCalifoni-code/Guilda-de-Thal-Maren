@@ -1,0 +1,67 @@
+import { chromium, expect } from '@playwright/test';
+import { spawn } from 'node:child_process';
+const base='http://127.0.0.1:4175';
+const server=spawn(process.execPath,['node_modules/vite/bin/vite.js','--host','127.0.0.1','--port','4175','--strictPort'],{env:{...process.env,VITE_MOCK:'1'},stdio:'ignore'});
+let browser;
+try {
+ for(let i=0;i<100;i++){try{if((await fetch(base)).ok)break;}catch{}await new Promise(r=>setTimeout(r,100));}
+ browser=await chromium.launch({args:['--no-sandbox']});
+ const page=await browser.newPage({viewport:{width:1440,height:900},reducedMotion:'reduce'});
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ const ready=async()=>{await page.locator('.game-hud').waitFor();await page.locator('.portal-loading').waitFor({state:'hidden'});};
+ for(const [url,scenario,selector] of [
+ ['/', 'player','.hall-scene'],['/mensagens','player','.notice-letter'],['/contratos','player','.contract-hall'],['/contratos/mock-mission-2','player','.dossier-paper'],['/personagens','player','.character-layout'],['/personagens/mock-char-2','player','.character-layout'],['/mercado','player','.shop-scene'],['/biblioteca','player','.library-book'],['/biblioteca/mock-lore-1','player','.lore-entry'],['/boatos','player','.branch-tree'],['/cronicas','player','.portal-banner'],['/mestres','gm','.portal-banner'],['/admin','admin','.portal-banner'],['/acessos','super_admin','.account-page'],['/mesa/mock-mission-1','player','.vtt-grid']]){
+  await page.goto(base+url+'?mock='+scenario);await ready();await expect(page.locator(selector).first()).toBeVisible();
+  await page.reload();await ready();await expect(page.locator(selector).first()).toBeVisible();
+  if(url.includes('mock-mission-2'))await expect(page.locator('.dossier-paper')).toContainText('Ecos da Floresta');
+  if(url.includes('mock-char-2'))await expect(page.locator('.sheet-heading h2')).toHaveText('Lyra Brumavento');
+  if(url.includes('mock-lore-1'))await expect(page.locator('.lore-entry')).toContainText('Eridan, o Vigia');
+  console.log('URL e F5:',url);
+ }
+ for(const path of ['/mestres','/admin','/acessos']){await page.goto(base+path+'?mock=player');await expect(page).toHaveURL(base+'/');await expect(page.locator('.hall-scene')).toBeVisible();}
+ console.log('guarda de cargos: OK');
+ await page.goto(base+'/contratos?mock=player');await ready();
+ await expect(page.locator('.pinned-contract').first()).toBeVisible();
+ await page.locator('.reader-nav').getByRole('button',{name:'Meus personagens'}).click();await ready();
+ const count=async()=>page.evaluate(()=>window.__guildMockRequests.filter(n=>n.startsWith('guild_')).length);
+ const before=await count();
+ await page.goBack();await ready();await expect(page).toHaveURL(base+'/contratos?mock=player');
+ await expect(page.locator('.contract-hall')).toBeVisible();await page.waitForTimeout(200);
+ if(await count()!==before)throw Error('Cache refetched: '+before+' -> '+await count());
+ console.log('Voltar e cache sem novas consultas: OK');
+ await page.locator('.pinned-contract').filter({hasText:'Ecos da Floresta'}).click();
+ await expect(page).toHaveURL(base+'/contratos/mock-mission-2');
+ await page.goBack();await expect(page).toHaveURL(base+'/contratos?mock=player');
+ await page.getByRole('button',{name:/Reservadas/}).click();
+ await page.getByRole('button',{name:/Entrar na mesa/}).click();
+ await expect(page).toHaveURL(base+'/mesa/mock-mission-1');
+ await expect(page.locator('.vtt-grid')).toBeVisible();console.log('VTT: reserva confirmada OK');
+ await page.getByRole('button',{name:'Casa 5, 5',exact:true}).click();
+ await expect(page.getByRole('button',{name:'Casa 5, 5 · Aldric Vale',exact:true})).toBeVisible();console.log('VTT: movimento do token OK');
+ await page.getByRole('button',{name:'Régua',exact:true}).click();
+ await page.getByRole('button',{name:'Casa 1, 1',exact:true}).click();await page.getByRole('button',{name:'Casa 4, 4',exact:true}).click();
+ await expect(page.locator('.vtt-measure-readout')).toContainText('4,5 m');console.log('VTT: régua OK');
+ await page.getByRole('button',{name:'Aumentar zoom',exact:true}).click();
+ await expect(page.getByLabel('Redefinir zoom')).toHaveText('125%');console.log('VTT: zoom OK');
+ await page.getByLabel('Modificador').fill('3');
+ await page.getByRole('button',{name:'d20',exact:true}).click();
+ await expect(page.locator('.vtt-rolls')).toContainText('1d20 + 3');
+ await page.locator('.vtt-roll-mode select').selectOption('advantage');await page.getByRole('button',{name:'d20',exact:true}).click();
+ await expect(page.locator('.vtt-rolls')).toContainText('vantagem');
+ await page.locator('.vtt-roll-mode select').selectOption('disadvantage');await page.getByRole('button',{name:'d20',exact:true}).click();
+ await expect(page.locator('.vtt-rolls')).toContainText('desvantagem');console.log('VTT: modificador, vantagem e desvantagem OK');
+ await page.getByRole('button',{name:'Chat',exact:true}).click();await page.getByLabel('Mensagem',{exact:true}).fill('Vamos explorar a ponte.');
+ await page.getByRole('button',{name:'Enviar',exact:true}).click();
+ await expect(page.locator('.vtt-chat-messages')).toContainText('Vamos explorar a ponte.');console.log('VTT: chat OK');
+ const hp=page.getByRole('progressbar',{name:'Pontos de vida'});
+ await expect(hp).toHaveAttribute('aria-valuenow','18');await page.getByLabel('Quantidade de dano ou cura').fill('3');
+ await page.getByRole('button',{name:'Dano',exact:true}).click();await expect(hp).toHaveAttribute('aria-valuenow','15');
+ await page.getByRole('button',{name:'Curar',exact:true}).click();await expect(hp).toHaveAttribute('aria-valuenow','18');console.log('VTT: dano e cura OK');
+ await page.getByRole('button',{name:/Consultar ficha completa/}).click();
+ await expect(page.getByRole('dialog')).toBeVisible();await expect(page.getByRole('dialog')).toContainText('Aldric Vale');await page.getByRole('button',{name:'Fechar ficha'}).click();
+ console.log('VTT: ficha completa OK');
+ await page.getByRole('button',{name:'Gerenciar condições'}).click();await page.getByRole('button',{name:'Caído',exact:true}).click();
+ await expect(page.getByRole('button',{name:'Caído',exact:true})).toHaveAttribute('aria-pressed','true');console.log('VTT: condições OK');
+ if(errors.length)throw Error(errors.join('\n'));
+ console.log('Etapa A: verificações funcionais concluídas.');
+} finally{await browser?.close();server.kill();}

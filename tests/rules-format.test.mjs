@@ -1,0 +1,25 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {peg,difficulty,bands,bandNames,cycle,price} from '../src/lib/rules.ts';
+import {fmt,money,field,n,localDate} from '../src/lib/format.ts';
+test('progression thresholds and mission bands preserve original rules',()=>{
+ assert.equal(peg.length,20);assert.equal(peg[1],6);assert.equal(peg[19],456);
+ assert.ok(peg.every((v,i)=>i===0||v>peg[i-1]));
+ assert.deepEqual(bands,[1,5,9,13,17]);assert.equal(bandNames.length,5);
+ assert.deepEqual(difficulty,['','Fácil','Média','Difícil','Mortal']);
+});
+test('discount rounds up in copper and cycle starts at day one',()=>{
+ assert.equal(price({price_cp:101,discount:10}),91);
+ assert.equal(price({price_cp:500,discount:0}),500);
+ assert.match(cycle,/^\d{4}-\d{2}-01$/);
+});
+test('formats copper in PO and dates in São Paulo',()=>{
+ assert.equal(money(12550),'125,5 PO');
+ assert.equal(money(0),'0 PO');
+ assert.match(fmt('2026-12-20T21:00:00Z'),/18:00/);
+ assert.match(localDate('2026-12-20T21:00:00Z'),/^2026-12-20T\d\d:\d\d$/);
+});
+test('form parsing retains trim and numeric conversion',()=>{
+ const data=new FormData();data.set('name','  Aldric  ');data.set('amount','12');
+ assert.equal(field(data,'name'),'Aldric');assert.equal(n(data,'amount'),12);assert.equal(field(data,'missing'),'');
+});

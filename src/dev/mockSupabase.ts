@@ -17,8 +17,21 @@ export function createMockSupabase() {
   sessionStorage.setItem(marker, scenario);
   const uid = "mock-player",
     gm = "mock-gm";
+  const today = new Date();
   const date = (days: number) =>
-    new Date(Date.UTC(2026, 11, 20 + days, 21)).toISOString();
+    new Date(
+      Date.UTC(
+        today.getUTCFullYear(),
+        today.getUTCMonth(),
+        today.getUTCDate() + days,
+        21,
+      ),
+    ).toISOString();
+  const mockRequests: string[] = [];
+  Object.defineProperty(window, "__guildMockRequests", {
+    value: mockRequests,
+    configurable: true,
+  });
   const details = {
     hp_current: "18",
     hp_max: "22",
@@ -304,6 +317,7 @@ export function createMockSupabase() {
       },
     },
     from(table: string) {
+      mockRequests.push(table);
       let result = clone(rows[table] || []) as Row[];
       let single = false;
       const q = {
@@ -336,6 +350,7 @@ export function createMockSupabase() {
       return q;
     },
     async rpc(name: string, args?: { a: string; b: Row }) {
+      mockRequests.push(name);
       if (name === "guild_member_list") return ok(clone(members));
       const a = args?.a,
         b = args?.b || {};
@@ -407,7 +422,7 @@ export function createMockSupabase() {
               results: dice,
               rolls: dice,
               dice,
-              total:
+              result:
                 (b.roll_mode === "normal"
                   ? dice.reduce((x, y) => x + y, 0)
                   : dice[0]) + b.modifier,
