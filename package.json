@@ -13,6 +13,7 @@
     "check:stage-b": "node scripts/check-stage-b.mjs"
   },
   "dependencies": {
+    "@fontsource/alegreya": "5.3.1",
     "@fontsource/alegreya-sans": "5.3.1",
     "@fontsource/cinzel": "5.3.1",
     "@supabase/supabase-js": "2.78.0",

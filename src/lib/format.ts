@@ -50,3 +50,22 @@ export function formatContractDate(value: string): string {
     time
   );
 }
+
+/** Elapsed time in whole units. Future timestamps (clock skew) are "agora". */
+export function relativeTime(value: string, now: Date = new Date()): string {
+  const date = new Date(value);
+  const minutes = Math.max(0, Math.floor((now.getTime() - date.getTime()) / 60_000));
+  if (!Number.isFinite(minutes)) return "Data indisponível";
+  if (minutes < 1) return "agora";
+  if (minutes < 60) return `há ${minutes} min`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `há ${hours} ${plural(hours, "hora", "horas")}`;
+  const days = Math.floor(hours / 24);
+  if (days === 1) return "ontem";
+  if (days < 7) return `há ${days} ${plural(days, "dia", "dias")}`;
+  if (days < 30) {
+    const weeks = Math.floor(days / 7);
+    return `há ${weeks} ${plural(weeks, "semana", "semanas")}`;
+  }
+  return formatContractDate(value);
+}

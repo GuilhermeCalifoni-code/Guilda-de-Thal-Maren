@@ -8,6 +8,8 @@ import "@fontsource/cinzel/latin-600.css";
 import "@fontsource/alegreya-sans/latin-400.css";
 import "@fontsource/alegreya-sans/latin-500.css";
 import "@fontsource/alegreya-sans/latin-700.css";
+import "@fontsource/alegreya/latin-400.css";
+import "@fontsource/alegreya/latin-400-italic.css";
 import "../styles/lanterna/tokens.css";
 import "../styles/lanterna/shell.css";
 import "../styles/lanterna/login.css";
