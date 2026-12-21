@@ -1,3 +1,5 @@
+import { Link } from "react-router";
+import { useActiveCharacter } from "../../lib/activeCharacter";
 import type { Profile } from "../../app/roles";
 import { usePortalFeature } from "../usePortalFeature";
 import {
@@ -67,14 +69,16 @@ export function MarketScreen({
     setSelected,
     ask,
     act,
-    char,
     wallet,
     match,
     feedback,
-    picker,
     guide,
     searchbox,
   } = usePortalFeature({ page, uid, profile, navigate });
+  const { char } = useActiveCharacter(
+    uid,
+    data.characters.filter((c) => c.owner_id === uid),
+  );
   if (page === "market") {
     const items = data.items.filter(
       (i) =>
@@ -99,7 +103,11 @@ export function MarketScreen({
             { label: "Criar personagem", page: "characters" },
           )}
         <div className="shop-toolbar">
-          {picker}
+          <div>
+            <strong>{char?.name || "Nenhum personagem ativo"}</strong>
+            <br />
+            <Link to="/contratos">Alterar personagem ativo em Contratos</Link>
+          </div>
           <div className="wallet">
             <span className="kicker">SUA BOLSA</span>
             <strong>{money(char?.gold_cp || 0)}</strong>

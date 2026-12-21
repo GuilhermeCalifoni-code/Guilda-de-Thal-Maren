@@ -1,52 +1,55 @@
+import { useState, useEffect } from "react";
+import { Link, useLocation, useNavigate } from "react-router";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { Profile } from "../../app/roles";
-import { usePortalFeature } from "../usePortalFeature";
+import { selectedRouteId } from "../../app/routes";
+import { usePortalData, useReports } from "../../lib/queries";
+import { guildRpc, invalidateAction } from "../../lib/rpc";
+import { supabase } from "../../lib/supabase";
+import { useActiveCharacter } from "../../lib/activeCharacter";
 import {
-  Art,
-  Banner,
-  Empty,
-  Select,
-  FormBox,
-  Stats,
-  Dialog,
-  Inscription,
-  ItemGlyph,
-  BoardSymbol,
-  BoardTree,
-  BoardNode,
-  MissionCard,
-  type BoardBranch,
-} from "../../components/portal";
+  getContractAction,
+  contractStatus,
+  compatible,
+  type ContractAction,
+} from "../../lib/contractAction";
+import { fmt, money, plural } from "../../lib/format";
+import { difficulty, bands, bandNames } from "../../lib/rules";
+import type { Mission, Reservation, Report, Wait } from "../../lib/types";
+import { ShellIcon } from "../../app/shell/Icon";
+import { BoardSymbol } from "../../components/portal";
 import {
-  peg,
-  difficulty,
-  bands,
-  bandNames,
-  categories,
-  loreCats,
-  sheetFields,
-  sheetSections,
-  reviewLabel,
-  price,
-  cycle,
-} from "../../lib/rules";
-import { fmt, money, field, n, localDate } from "../../lib/format";
-import type {
-  Char,
-  Mission,
-  Reservation,
-  Item,
-  Lore,
-  Rumor,
-  Report,
-  Credit,
-  Inventory,
-  Member,
-  Wait,
+  Button,
+  Card,
+  Chips,
+  ConfirmDialog,
+  EmptyState,
   Notice,
-  Purchase,
-  Event,
-  Data,
-} from "../../lib/types";
+  StatusBadge,
+  StickyActionBar,
+  Monogram,
+} from "../../components/ui";
+import { ActiveCharacter } from "../../components/ui/ActiveCharacter";
+const filters = ["Para mim", "Minhas reservas", "Todos", "Encerrados"] as const;
+function Cover({ m, large = false }: { m: Mission; large?: boolean }) {
+  return (
+    <div
+      className={
+        "ln-contract-cover" + (large ? " ln-contract-cover-large" : "")
+      }
+    >
+      <span className={"ln-cover-glyph ln-difficulty-" + m.difficulty}>
+        <BoardSymbol
+          name={
+            ["compass", "shield", "swords", "skull"][m.difficulty - 1] ||
+            "scroll"
+          }
+        />
+      </span>
+      <span>{m.theme || "Expedição"}</span>
+    </div>
+  );
+}
 export function MissionsScreen({
   uid,
   profile,
@@ -56,687 +59,532 @@ export function MissionsScreen({
   profile: Profile;
   navigate: (id: string) => void;
 }) {
-  const page: string = "missions";
+  const scope = { uid, role: profile.role },
+    client = useQueryClient(),
+    location = useLocation(),
+    router = useNavigate();
   const {
     data,
     loading,
-    busy,
-    error,
-    search,
-    setSearch,
-    filter,
-    setFilter,
-    selected,
-    setSelected,
-    difficultyFilter,
-    setDifficultyFilter,
-    bandFilter,
-    setBandFilter,
-    ask,
-    admin,
-    staff,
-    act,
-    char,
-    open,
-    wallet,
-    balance,
-    myMissions,
-    match,
-    feedback,
-    picker,
-    guide,
-    setVtt,
-  } = usePortalFeature({ page, uid, profile, navigate });
-  if (page === "missions") {
-    const waitingMine = data.waitlist.filter(
-      (w) => w.owner_id === uid && w.status === "waiting",
+    error: queryError,
+  } = usePortalData("missions", uid, profile.role);
+  const reports = useReports(scope);
+  const chars = data.characters.filter((c) => c.owner_id === uid);
+  const { char, select } = useActiveCharacter(uid, chars);
+  const wallet = data.credits.find((c) => c.owner_id === uid);
+  const [filter, setFilter] = useState<string>("Para mim"),
+    [search, setSearch] = useState(""),
+    [filtersOpen, setFiltersOpen] = useState(false),
+    [diff, setDiff] = useState(""),
+    [band, setBand] = useState("");
+  const [busy, setBusy] = useState(false),
+    [error, setError] = useState(""),
+    [notice, setNotice] = useState(""),
+    [confirm, setConfirm] = useState<{
+      title: string;
+      content: string;
+      run: () => void;
+    } | null>(null);
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 30000);
+    return () => clearInterval(timer);
+  }, []);
+  const reservations = data.reservations.filter((r) => r.owner_id === uid);
+  const waitlist = data.waitlist.filter(
+    (w) => w.owner_id === uid && w.status === "waiting",
+  );
+  const resFor = (id: string) =>
+    reservations.find((r) => r.mission_id === id && r.status === "reserved") ||
+    reservations.find(
+      (r) => r.mission_id === id && ["attended", "absent"].includes(r.status),
     );
-    const collections = [
-      { label: "Todos", rows: open, symbol: "compass" },
-      {
-        label: "Reservadas",
-        rows: data.missions.filter((m) =>
-          myMissions.some((r) => r.mission_id === m.id),
-        ),
-        symbol: "shield",
-      },
-      {
-        label: "Lista de espera",
-        rows: data.missions.filter((m) =>
-          waitingMine.some((w) => w.mission_id === m.id),
-        ),
-        symbol: "compass",
-      },
-      {
-        label: "Concluídas",
-        rows: data.missions.filter((m) => m.status === "closed"),
-        symbol: "book",
-      },
-      {
-        label: "Canceladas",
-        rows: data.missions.filter((m) => m.status === "canceled"),
-        symbol: "skull",
-      },
-    ];
-    const source = collections.find((c) => c.label === filter)?.rows || open;
-    const matching = source.filter(
-      (m) =>
-        match(m.title + " " + m.description + " " + m.theme) &&
-        (!bandFilter || m.band === Number(bandFilter)),
-    );
-    const visible = matching.filter(
-      (m) => !difficultyFilter || m.difficulty === Number(difficultyFilter),
-    );
-    const groups: BoardBranch[] = difficulty.slice(1).map((label, k) => ({
-      id: String(k + 1),
-      label,
-      caption: [
-        "Expedições iniciais",
-        "Desafios moderados",
-        "Desafios severos",
-        "Risco extremo",
-      ][k],
-      count: matching.filter((m) => m.difficulty === k + 1).length,
-      tone: ["easy", "medium", "hard", "deadly"][k],
-      symbol: ["compass", "shield", "swords", "skull"][k],
-    }));
-    const current =
-      selected === "none"
-        ? undefined
-        : data.missions.find((m) => m.id === selected) ||
-          (!selected ? visible[0] : undefined);
-    const pickDifficulty = (id: string) => {
-      setDifficultyFilter(id);
-      setSelected("");
-    };
-    const reset = () => {
-      setSearch("");
-      setBandFilter("");
-      setDifficultyFilter("");
-      setFilter("Todos");
-      setSelected("");
-    };
-    const stateLabel = (m: Mission) =>
-      m.status === "closed"
-        ? "Concluída"
-        : m.status === "canceled"
-          ? "Cancelada"
-          : myMissions.some((r) => r.mission_id === m.id)
-            ? "Reservada"
-            : waitingMine.some((w) => w.mission_id === m.id)
-              ? "Na espera"
-              : m.booked >= m.capacity
-                ? "Mesa cheia"
-                : "Disponível";
-    const tone = (m: Mission) =>
-      m.status === "open" && m.booked < m.capacity
-        ? "available"
-        : m.status === "open"
-          ? "full"
-          : "archived";
+  const waitFor = (id: string) => waitlist.find((w) => w.mission_id === id);
+  const current = data.missions.find(
+    (m) => m.id === selectedRouteId(location.pathname),
+  );
+  useEffect(() => {
+    if (window.matchMedia("(max-width: 959px)").matches)
+      window.scrollTo({ top: 0, behavior: "instant" });
+  }, [location.pathname]);
+  const reservation = current ? resFor(current.id) : undefined,
+    waiting = current ? waitFor(current.id) : undefined;
+  const room = useQuery({
+    queryKey: ["guild-room-state", uid, current?.id],
+    enabled:
+      !!supabase &&
+      !!current &&
+      current.status === "open" &&
+      reservation?.status === "reserved",
+    queryFn: async () => {
+      if (!supabase || !current) return null;
+      const result = await supabase.rpc("guild_vtt", {
+        a: "state",
+        b: { mission_id: current.id, mode: "player" },
+      });
+      if (result.error) throw new Error(result.error.message);
+      return result.data as { open: boolean };
+    },
+    staleTime: 30000,
+    refetchInterval: 30000,
+    retry: false,
+  });
+  const master = useQuery({
+    queryKey: ["guild-master-name", uid, current?.gm_id],
+    enabled: !!supabase && !!current && current.gm_id !== uid,
+    queryFn: async () => {
+      if (!supabase || !current) return null;
+      const res = await supabase
+        .from("profiles")
+        .select("display_name")
+        .eq("id", current.gm_id)
+        .single();
+      return res.error ? null : (res.data?.display_name as string | undefined);
+    },
+    staleTime: 30000,
+    retry: false,
+  });
+  const visible = data.missions.filter((m) => {
+    const future = m.status === "open" && Date.parse(m.starts_at) > now,
+      r = resFor(m.id),
+      w = waitFor(m.id);
+    if (
+      filter === "Para mim" &&
+      !(future && compatible(m, char) && r?.status !== "reserved")
+    )
+      return false;
+    if (
+      filter === "Minhas reservas" &&
+      !(m.status === "open" && (r?.status === "reserved" || !!w))
+    )
+      return false;
+    if (filter === "Todos" && !future) return false;
+    if (filter === "Encerrados" && !["closed", "canceled"].includes(m.status))
+      return false;
     return (
-      <>
-        {feedback}
-        <section className="contract-hall" aria-label="Contratos">
-          <header className="contract-hall-heading">
-            <div className="contract-banner-mark" aria-hidden="true">
-              <img src="/assets/guild-mark.webp" alt="" />
-            </div>
-            <div className="contract-hall-title">
-              <span className="kicker">GUILDA DE THAL’MAREN</span>
-              <h1>Contratos</h1>
-              <p>Encontre missões, gerencie reservas e entre na sua mesa.</p>
-            </div>
-            <div className="contract-hall-stats">
-              <span>{open.length} em aberto</span>
-              <span>{myMissions.length} reservas</span>
-              <strong>
-                {balance} {wallet?.unlimited ? "" : "créditos"}
-              </strong>
-              {staff && (
-                <button
-                  type="button"
-                  className="dash-action"
-                  onClick={() => navigate("master")}
-                >
-                  + Afixar contrato
-                </button>
-              )}
-            </div>
-          </header>
-          <div className="contract-hall-top">
-            <nav
-              className="contract-hall-tabs"
-              aria-label="Situação dos contratos"
-            >
-              {collections.map((c) => (
-                <button
-                  type="button"
-                  key={c.label}
-                  aria-pressed={filter === c.label}
-                  className={filter === c.label ? "active" : ""}
-                  onClick={() => {
-                    setFilter(c.label);
-                    setSelected("");
-                  }}
-                >
-                  <BoardSymbol name={c.symbol} />
-                  <span>{c.label}</span>
-                  <small>{c.rows.length}</small>
-                </button>
-              ))}
-            </nav>
-            {picker}
+      (!diff || String(m.difficulty) === diff) &&
+      (!band || String(m.band) === band) &&
+      (m.title + " " + m.description + " " + m.theme)
+        .toLocaleLowerCase("pt-BR")
+        .includes(search.toLocaleLowerCase("pt-BR"))
+    );
+  });
+  async function act(
+    action: string,
+    body: Record<string, unknown>,
+    message: string,
+  ) {
+    if (busy) return;
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      await guildRpc(action, body);
+      await invalidateAction(client, uid, profile.role, action);
+      setNotice(message);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Não foi possível concluir.");
+    } finally {
+      setBusy(false);
+    }
+  }
+  const action = current
+    ? getContractAction({
+        mission: current,
+        character: char,
+        wallet,
+        reservation,
+        wait: waiting,
+        roomOpen: room.data?.open,
+        now,
+      })
+    : null;
+  function perform(a: ContractAction, m: Mission, r?: Reservation, w?: Wait) {
+    if (a.kind === "reserve" && char) {
+      setConfirm({
+        title: "Aceitar contrato",
+        content:
+          char.name +
+          " será inscrito em " +
+          m.title +
+          ". " +
+          (wallet?.unlimited
+            ? "Seu plano é ilimitado."
+            : "Será consumido um crédito do ciclo atual."),
+        run: () =>
+          void act(
+            "reserve",
+            { mission_id: m.id, character_id: char.id },
+            "Seu nome foi inscrito no contrato.",
+          ),
+      });
+    } else if (a.kind === "cancel" && r) {
+      setConfirm({
+        title: "Cancelar reserva",
+        content:
+          "Seu nome será retirado do contrato. O crédito gasto será restituído se pertencer ao ciclo atual. O cancelamento é permitido até 48 horas antes.",
+        run: () =>
+          void act(
+            "cancel",
+            { reservation_id: r.id },
+            "Reserva cancelada. Crédito devolvido se pertencente ao ciclo atual.",
+          ),
+      });
+    } else if (a.kind === "wait_join" && char)
+      void act(
+        "wait_join",
+        { mission_id: m.id, character_id: char.id },
+        "Nome inscrito na lista de espera. Nenhum crédito foi consumido.",
+      );
+    else if (a.kind === "wait_leave" && w)
+      void act(
+        "wait_leave",
+        { id: w.id },
+        "Seu nome foi retirado da lista de espera.",
+      );
+  }
+  const masterName =
+    current?.gm_id === uid
+      ? profile.display_name
+      : master.data ||
+        data.members.find((m) => m.id === current?.gm_id)?.display_name ||
+        "Mestre da Guilda";
+  const report = (reports.data || ([] as Report[])).find(
+    (r: Report) => r.mission_id === current?.id,
+  ) as Report | undefined;
+  const slotText = (m: Mission) => {
+    const n = Math.max(0, m.capacity - m.booked);
+    return n === 0 ? "Nenhuma vaga" : n + " " + plural(n, "vaga", "vagas");
+  };
+  const actionView = (a: ContractAction, m: Mission) => (
+    <div className="ln-contract-action">
+      {a.kind === "link" && a.to ? (
+        <Link
+          className={"ln-ui-button ln-ui-" + (a.variant || "primary")}
+          to={a.to}
+        >
+          {a.label}
+        </Link>
+      ) : (
+        a.kind !== "none" && (
+          <Button
+            variant={a.variant || "primary"}
+            disabled={busy || a.kind === "disabled"}
+            reason={busy ? "Aguarde a conclusão da operação." : a.legend}
+            onClick={() => perform(a, m, reservation, waiting)}
+          >
+            {a.label}
+          </Button>
+        )
+      )}
+      {a.legend && a.kind !== "disabled" && !busy && <small>{a.legend}</small>}
+    </div>
+  );
+  return (
+    <section
+      className={
+        "ln-r2 ln-contracts" +
+        (selectedRouteId(location.pathname) ? " ln-contract-has-detail" : "")
+      }
+      aria-label="Contratos"
+    >
+      <div className="ln-contract-list-region">
+        <header className="ln-r2-pagehead">
+          <div>
+            <h1>Contratos</h1>
+            <p>Encontre sua próxima aventura.</p>
           </div>
-          {!loading && !error && !char && (
-            <div className="contract-hall-tip">
-              <span>
-                Para reservar uma missão, você precisa de um personagem.
-              </span>
-              <button type="button" onClick={() => navigate("characters")}>
-                Criar personagem →
-              </button>
-            </div>
-          )}
-          {!loading &&
-            !error &&
-            char &&
-            !wallet?.unlimited &&
-            Number(balance) === 0 && (
-              <div className="contract-hall-tip">
-                <span>
-                  Sem créditos disponíveis. Solicite a liberação à
-                  administração. Ouro é usado no mercado.
-                </span>
-                {admin && (
-                  <button type="button" onClick={() => navigate("admin")}>
-                    Gerenciar créditos →
-                  </button>
-                )}
-              </div>
-            )}
-          <div className="contract-hall-workspace">
-            <aside className="contract-filters" aria-label="Filtrar contratos">
-              <h2>Filtrar contratos</h2>
-              <label className="contract-search-label">
-                Buscar
-                <input
-                  type="search"
-                  placeholder="Nome ou tema…"
-                  value={search}
-                  onChange={(e) => {
-                    setSearch(e.target.value);
-                    setSelected("");
-                  }}
-                />
-              </label>
-              <fieldset>
-                <legend>Dificuldade</legend>
-                <button
-                  type="button"
-                  className={
-                    "contract-filter-option " +
-                    (!difficultyFilter ? "active" : "")
-                  }
-                  aria-pressed={!difficultyFilter}
-                  onClick={() => pickDifficulty("")}
-                >
-                  <span className="contract-filter-dot" />
-                  Todas <small>{matching.length}</small>
-                </button>
-                {groups.map((group) => (
-                  <button
-                    type="button"
-                    key={group.id}
-                    className={
-                      "contract-filter-option tone-" +
-                      group.tone +
-                      (difficultyFilter === group.id ? " active" : "")
-                    }
-                    aria-pressed={difficultyFilter === group.id}
-                    onClick={() => pickDifficulty(group.id)}
-                  >
-                    <span className="contract-filter-dot" />
-                    {group.label}
-                    <small>{group.count}</small>
-                  </button>
-                ))}
-              </fieldset>
+          <ActiveCharacter
+            char={char}
+            chars={chars}
+            select={select}
+            wallet={wallet}
+          />
+        </header>
+        {profile.role !== "player" && (
+          <Button variant="ghost" onClick={() => navigate("master")}>
+            + Afixar contrato
+          </Button>
+        )}
+      </div>
+      {(error || queryError) && <Notice alert>{error || queryError}</Notice>}
+      {notice && <Notice>{notice}</Notice>}
+      {loading && (
+        <p className="portal-loading" role="status">
+          Consultando registros da Guilda…
+        </p>
+      )}
+      <div className="ln-contract-layout">
+        <div className="ln-contract-list-region">
+          <div className="ln-contract-filterbar">
+            <input
+              type="search"
+              aria-label="Buscar contratos"
+              placeholder="Buscar contratos…"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+            <Button
+              onClick={() => setFiltersOpen(!filtersOpen)}
+              aria-expanded={filtersOpen}
+            >
+              Filtros{diff || band ? " •" : ""}
+            </Button>
+          </div>
+          {filtersOpen && (
+            <Card className="ln-contract-filters">
               <label>
-                Faixa de nível
-                <select
-                  value={bandFilter}
-                  onChange={(e) => {
-                    setBandFilter(e.target.value);
-                    setSelected("");
-                  }}
-                >
-                  <option value="">Todas as faixas</option>
-                  {bands.map((b) => (
-                    <option key={b} value={b}>
-                      {b}–{b + 3}
+                Dificuldade
+                <select value={diff} onChange={(e) => setDiff(e.target.value)}>
+                  <option value="">Todas</option>
+                  {difficulty.slice(1).map((d, i) => (
+                    <option value={i + 1} key={d}>
+                      {d}
                     </option>
                   ))}
                 </select>
               </label>
-              <button type="button" className="contract-clear" onClick={reset}>
+              <label>
+                Faixa de nível
+                <select value={band} onChange={(e) => setBand(e.target.value)}>
+                  <option value="">Todas</option>
+                  {bands.map((b, i) => (
+                    <option key={b} value={b}>
+                      {b}–{b + 3} · {bandNames[i]}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <Button
+                variant="ghost"
+                onClick={() => {
+                  setDiff("");
+                  setBand("");
+                }}
+              >
                 Limpar filtros
-              </button>
-              <div className="contract-rules">
-                <BoardSymbol name="compass" />
-                <strong>Cancelamento até 48h</strong>
-                <p>
-                  Você pode cancelar sua reserva até 48 horas antes do início. O
-                  crédito é devolvido se pertencer ao ciclo atual.
-                </p>
-              </div>
-              <details className="inline-guide">
-                <summary>Como participar?</summary>
-                <p>
-                  Escolha seu personagem, confira a faixa de nível e reserve com
-                  um crédito. Mesas cheias permitem lista de espera sem gastar
-                  crédito. PEG acumulados permitem evoluir.
-                </p>
-              </details>
-            </aside>
-            <div
-              className="contract-noticeboard"
-              aria-label="Contratos afixados"
-            >
-              {groups
-                .filter(
-                  (group) => !difficultyFilter || group.id === difficultyFilter,
-                )
-                .map((group) => {
-                  const contracts = visible.filter(
-                    (m) => String(m.difficulty) === group.id,
-                  );
-                  return (
-                    <section
-                      className={"contract-row tone-" + group.tone}
-                      key={group.id}
-                    >
-                      <button
-                        className="contract-standard"
-                        type="button"
-                        onClick={() =>
-                          pickDifficulty(
-                            difficultyFilter === group.id ? "" : group.id,
-                          )
-                        }
-                        aria-pressed={difficultyFilter === group.id}
-                      >
-                        <span className="standard-seal">
-                          <BoardSymbol name={group.symbol} />
-                        </span>
-                        <strong>{group.label}</strong>
-                        <span>{group.id} PEG</span>
-                        <small>{group.caption}</small>
-                        <small>{contracts.length} contrato(s)</small>
-                      </button>
-                      <div className="contract-row-papers">
-                        {contracts.map((m) => (
-                          <button
-                            type="button"
-                            key={m.id}
-                            className={
-                              "pinned-contract " +
-                              (current?.id === m.id ? "active" : "")
-                            }
-                            aria-pressed={current?.id === m.id}
-                            aria-controls="opened-contract"
-                            onClick={() => setSelected(m.id)}
-                          >
-                            <span
-                              className="paper-pin pin-left"
-                              aria-hidden="true"
-                            />
-                            <span
-                              className="paper-pin pin-right"
-                              aria-hidden="true"
-                            />
-                            <Art index={m.art} />
-                            <div className="pinned-copy">
-                              <strong>{m.title}</strong>
-                              <span className="pinned-description">
-                                {m.description}
-                              </span>
-                              <small>{fmt(m.starts_at)}</small>
-                              <div className="pinned-meta">
-                                <span>{m.difficulty} PEG</span>
-                                <span>
-                                  Nv. {m.band}–{m.band + 3}
-                                </span>
-                                <span>
-                                  {m.booked}/{m.capacity} vagas
-                                </span>
-                              </div>
-                              <span className={"pinned-status " + tone(m)}>
-                                {stateLabel(m)}
-                              </span>
-                            </div>
-                            <span className="wax-mark" aria-hidden="true">
-                              ◆
-                            </span>
-                          </button>
-                        ))}
-                        {!loading && !contracts.length && (
-                          <div className="contract-empty-row">
-                            <span aria-hidden="true">◇</span>
-                            <p>Nenhum contrato nesta seleção.</p>
-                          </div>
-                        )}
-                        {loading && !contracts.length && (
-                          <p className="contract-empty-row">
-                            Consultando registros…
-                          </p>
-                        )}
-                      </div>
-                    </section>
-                  );
-                })}
-            </div>
-            <aside
-              className="contract-dossier"
-              id="opened-contract"
-              aria-label="Contrato selecionado"
-            >
-              {current ? (
-                (() => {
-                  const m = current;
-                  const r = myMissions.find((x) => x.mission_id === m.id);
-                  const waiting = data.waitlist.find(
-                    (w) =>
-                      w.owner_id === uid &&
-                      w.mission_id === m.id &&
-                      w.status === "waiting",
-                  );
-                  const can =
-                    !!char &&
-                    char.level >= m.band &&
-                    char.level <= m.band + 3 &&
-                    m.booked < m.capacity &&
-                    m.status === "open" &&
-                    (wallet?.unlimited || Number(balance) > 0);
-                  const gm =
-                    m.gm_id === uid
-                      ? profile.display_name
-                      : data.members.find((member) => member.id === m.gm_id)
-                          ?.display_name;
-                  return (
-                    <article className="dossier-paper" key={m.id}>
-                      <span className="paper-pin pin-left" aria-hidden="true" />
-                      <span
-                        className="paper-pin pin-right"
-                        aria-hidden="true"
-                      />
-                      <header className="dossier-head">
-                        <span className="dossier-number">
-                          CONTRATO Nº {m.id.slice(0, 8).toUpperCase()}
-                        </span>
-                        <button
-                          type="button"
-                          className="dossier-close"
-                          aria-label="Fechar contrato"
-                          onClick={() => setSelected("none")}
-                        >
-                          ×
-                        </button>
-                      </header>
-                      <div className="dossier-title">
-                        <Art index={m.art} />
-                        <div>
-                          <h2>{m.title}</h2>
-                          <p>
-                            {m.theme} · {difficulty[m.difficulty]}
-                          </p>
-                        </div>
-                      </div>
-                      <div className="dossier-summary">
-                        <span>{m.difficulty} PEG</span>
-                        <span>
-                          Níveis {m.band}–{m.band + 3}
-                        </span>
-                        <span>
-                          {m.booked}/{m.capacity} vagas
-                        </span>
-                      </div>
-                      <section>
-                        <h3>Sinopse</h3>
-                        <p className="dossier-description">{m.description}</p>
-                        {m.status === "canceled" && (
-                          <p className="dossier-warning">
-                            Cancelada:{" "}
-                            {m.cancel_reason || "Sem motivo informado."}
-                          </p>
-                        )}
-                      </section>
-                      <section className="dossier-facts">
-                        <div>
-                          <small>Data e horário (Brasília)</small>
-                          <strong>{fmt(m.starts_at)}</strong>
-                          <small>{m.duration_minutes} minutos</small>
-                        </div>
-                        <div>
-                          <small>Mestre</small>
-                          <strong>{gm || "Mestre da Guilda"}</strong>
-                          <small>{stateLabel(m)}</small>
-                        </div>
-                      </section>
-                      <section>
-                        <h3>
-                          Participantes ({m.booked}/{m.capacity})
-                        </h3>
-                        <div
-                          className="dossier-seats"
-                          aria-label={
-                            m.booked +
-                            " de " +
-                            m.capacity +
-                            " vagas preenchidas"
-                          }
-                        >
-                          {Array.from({ length: m.capacity }, (_, n) => (
-                            <span
-                              key={n}
-                              className={n < m.booked ? "occupied" : ""}
-                              aria-hidden="true"
-                            >
-                              {n < m.booked ? (
-                                <BoardSymbol name="shield" />
-                              ) : (
-                                "+"
-                              )}
-                            </span>
-                          ))}
-                        </div>
-                        <small>
-                          {m.capacity - m.booked} vaga(s) disponível(is)
-                        </small>
-                      </section>
-                      <div className="dossier-actions">
-                        {r ? (
-                          <>
-                            <span className="portal-tag">
-                              Reserva confirmada
-                            </span>
-                            <button
-                              type="button"
-                              className="dash-action vtt-enter"
-                              onClick={() =>
-                                setVtt({ id: m.id, mode: "player" })
-                              }
-                            >
-                              Entrar na mesa virtual →
-                            </button>
-                            <button
-                              className="small-action"
-                              disabled={
-                                busy ||
-                                new Date(m.starts_at).getTime() - Date.now() <
-                                  48 * 3600000
-                              }
-                              onClick={() =>
-                                ask(
-                                  "Cancelar reserva",
-                                  <p>
-                                    Seu nome será retirado do contrato. O
-                                    crédito gasto será restituído se pertencer
-                                    ao ciclo atual. O cancelamento é permitido
-                                    até 48 horas antes.
-                                  </p>,
-                                  () =>
-                                    void act(
-                                      "cancel",
-                                      { reservation_id: r.id },
-                                      "Reserva cancelada. Crédito devolvido se pertencente ao ciclo atual.",
-                                    ),
-                                )
-                              }
-                            >
-                              Cancelar reserva
-                            </button>
-                          </>
-                        ) : (
-                          <button
-                            className="dash-action"
-                            disabled={
-                              busy ||
-                              !can ||
-                              new Date(m.starts_at).getTime() <= Date.now()
-                            }
-                            onClick={() => {
-                              if (char)
-                                ask(
-                                  "Aceitar contrato",
-                                  <p>
-                                    {char.name} será inscrito em {m.title}.{" "}
-                                    {wallet?.unlimited
-                                      ? "Seu plano é ilimitado."
-                                      : "Será consumido um crédito do ciclo atual."}
-                                  </p>,
-                                  () =>
-                                    void act(
-                                      "reserve",
-                                      {
-                                        mission_id: m.id,
-                                        character_id: char.id,
-                                      },
-                                      "Seu nome foi inscrito no contrato.",
-                                    ),
-                                );
-                            }}
-                          >
-                            {m.status === "closed"
-                              ? "Encerrada"
-                              : m.status === "canceled"
-                                ? "Cancelada"
-                                : m.booked >= m.capacity
-                                  ? "Mesa cheia"
-                                  : "Reservar vaga"}
-                          </button>
-                        )}
-                        {waiting ? (
-                          <>
-                            <span className="portal-tag">
-                              Na lista de espera
-                            </span>
-                            <button
-                              className="small-action"
-                              disabled={busy}
-                              onClick={() =>
-                                void act(
-                                  "wait_leave",
-                                  { id: waiting.id },
-                                  "Seu nome foi retirado da lista de espera.",
-                                )
-                              }
-                            >
-                              Sair da lista
-                            </button>
-                          </>
-                        ) : (
-                          !r &&
-                          m.status === "open" &&
-                          m.booked >= m.capacity &&
-                          char &&
-                          char.level >= m.band &&
-                          char.level <= m.band + 3 && (
-                            <button
-                              className="small-action"
-                              disabled={busy}
-                              onClick={() =>
-                                void act(
-                                  "wait_join",
-                                  { mission_id: m.id, character_id: char.id },
-                                  "Nome inscrito na lista de espera. Nenhum crédito foi consumido.",
-                                )
-                              }
-                            >
-                              Entrar na lista de espera
-                            </button>
-                          )
-                        )}
-                        {!r && m.status === "open" && !can && (
-                          <small className="muted-note">
-                            {!char
-                              ? "Registre um personagem primeiro."
-                              : char.level < m.band || char.level > m.band + 3
-                                ? "Nível incompatível com o contrato."
-                                : m.booked >= m.capacity
-                                  ? "Todas as vagas foram preenchidas."
-                                  : "Créditos insuficientes no ciclo atual."}
-                          </small>
-                        )}
-                        {m.hotmart_url && (
-                          <a
-                            className="portal-external"
-                            href={m.hotmart_url}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                          >
-                            Ver na Hotmart ↗
-                          </a>
-                        )}
-                      </div>
-                      <div className="dossier-cancel">
-                        <strong>Custo: 1 crédito ou plano ilimitado</strong>
-                        <p>
-                          Cancelamento permitido até 48h antes da sessão, com
-                          restituição do crédito do ciclo vigente.
-                        </p>
-                      </div>
-                      <span className="dossier-wax" aria-hidden="true">
-                        <BoardSymbol name="shield" />
-                      </span>
-                    </article>
-                  );
-                })()
-              ) : (
-                <div className="dossier-placeholder">
-                  <span aria-hidden="true">◇</span>
-                  <h2>Leia um contrato</h2>
-                  <p>
-                    {visible.length
-                      ? "Selecione um contrato para consultar os detalhes."
-                      : "Nenhuma missão corresponde aos filtros atuais."}
-                  </p>
-                  {!visible.length && (
-                    <button
-                      type="button"
-                      className="contract-clear"
-                      onClick={reset}
-                    >
-                      Mostrar todos os contratos
-                    </button>
-                  )}
-                </div>
-              )}
-            </aside>
+              </Button>
+            </Card>
+          )}
+          <Chips
+            items={filters}
+            value={filter}
+            onChange={setFilter}
+            label="Situação dos contratos"
+          />
+          <p className="ln-result-count">
+            {visible.length
+              ? visible.length +
+                " " +
+                plural(visible.length, "contrato", "contratos")
+              : "Nenhum contrato"}
+          </p>
+          <div className="ln-contract-grid">
+            {visible.map((m) => {
+              const state = contractStatus(m, resFor(m.id), waitFor(m.id), now);
+              return (
+                <Link
+                  key={m.id}
+                  to={"/contratos/" + encodeURIComponent(m.id)}
+                  className={
+                    "ln-contract-card" +
+                    (current?.id === m.id ? " ln-contract-selected" : "")
+                  }
+                  aria-current={current?.id === m.id ? "page" : undefined}
+                >
+                  <div className="ln-contract-cover-wrap">
+                    <Cover m={m} />
+                    <div className="ln-contract-card-badge">
+                      <StatusBadge state={state} />
+                    </div>
+                  </div>
+                  <div className="ln-contract-card-body">
+                    <h3>{m.title}</h3>
+                    <small>
+                      {fmt(m.starts_at)} · {difficulty[m.difficulty]} ·{" "}
+                      {slotText(m)}
+                    </small>
+                    <span>
+                      Níveis {m.band}–{m.band + 3} · {m.difficulty} PEG
+                    </span>
+                  </div>
+                </Link>
+              );
+            })}
           </div>
-        </section>
-      </>
-    );
-  }
-  return <Empty>Área restrita ou indisponível.</Empty>;
+          {!visible.length && !loading && (
+            <EmptyState title="Nenhum contrato nesta seleção">
+              <p>
+                {!char && filter === "Para mim"
+                  ? "Escolha ou crie um personagem para encontrar contratos compatíveis."
+                  : "Experimente outra busca ou filtro."}
+              </p>
+              <Button
+                onClick={() => {
+                  setFilter("Todos");
+                  setSearch("");
+                  setDiff("");
+                  setBand("");
+                }}
+              >
+                Ver todos os contratos
+              </Button>
+            </EmptyState>
+          )}
+        </div>
+        <aside
+          className="ln-contract-detail-region"
+          aria-label="Detalhe do contrato"
+        >
+          {current && action ? (
+            <article className="ln-contract-detail">
+              <Link className="ln-detail-back" to="/contratos">
+                ← Contratos
+              </Link>
+              <Cover m={current} large />
+              <div className="ln-contract-detail-body">
+                <StatusBadge state={action.status} />
+                <p className="ln-detail-meta">
+                  {current.theme} · {difficulty[current.difficulty]} ·{" "}
+                  {current.difficulty} PEG
+                </p>
+                <h2>{current.title}</h2>
+                <section>
+                  <h3>Sinopse</h3>
+                  <p className="ln-preserve">
+                    {current.description || "Sem sinopse registrada."}
+                  </p>
+                </section>
+                <dl className="ln-contract-facts">
+                  {[
+                    ["Quando", fmt(current.starts_at)],
+                    [
+                      "Duração",
+                      current.duration_minutes +
+                        " " +
+                        plural(current.duration_minutes, "minuto", "minutos"),
+                    ],
+                    ["Mestre", masterName],
+                    ["Níveis", current.band + "–" + (current.band + 3)],
+                    ["Recompensa", current.difficulty + " PEG"],
+                  ].map(([label, value]) => (
+                    <div key={label}>
+                      <dt>{label}</dt>
+                      <dd>{value}</dd>
+                    </div>
+                  ))}
+                </dl>
+                <section>
+                  <h3>Participantes</h3>
+                  <div
+                    className="ln-contract-seats"
+                    aria-label={
+                      current.booked +
+                      " de " +
+                      current.capacity +
+                      " vagas preenchidas"
+                    }
+                  >
+                    {Array.from({ length: current.capacity }, (_, i) => (
+                      <span
+                        key={i}
+                        className={
+                          "ln-seat" +
+                          (i < current.booked ? " ln-seat-filled" : "")
+                        }
+                        title={
+                          i < current.booked ? "Vaga ocupada" : "Vaga livre"
+                        }
+                      >
+                        {i < current.booked ? (
+                          <ShellIcon name="characters" size={23} />
+                        ) : (
+                          <span>+</span>
+                        )}
+                      </span>
+                    ))}
+                  </div>
+                  <small>
+                    {slotText(current)} · {current.booked}/{current.capacity}{" "}
+                    preenchidas
+                  </small>
+                </section>
+                {action.status === "closed" && (
+                  <section className="ln-contract-result">
+                    <h3>Resultado</h3>
+                    <p>{report?.result || "Relatório ainda não disponível."}</p>
+                    {report?.narrative && (
+                      <p className="ln-preserve">{report.narrative}</p>
+                    )}
+                    {reservation && (
+                      <p>
+                        Recompensas recebidas: {reservation.peg_awarded} PEG ·{" "}
+                        {money(reservation.gold_awarded_cp)}
+                      </p>
+                    )}
+                  </section>
+                )}
+                {action.status === "canceled" && (
+                  <Notice alert>
+                    {current.cancel_reason || "Sem motivo informado."}
+                  </Notice>
+                )}
+                {action.status !== "canceled" &&
+                  action.kind === "none" &&
+                  action.legend && <Notice>{action.legend}</Notice>}
+                {action.roomLink && (
+                  <Link
+                    className="ln-ui-button ln-ui-secondary"
+                    to={action.roomLink}
+                  >
+                    Entrar na mesa
+                  </Link>
+                )}
+                {action.kind !== "none" && (
+                  <StickyActionBar className="ln-contract-sticky">
+                    {actionView(action, current)}
+                  </StickyActionBar>
+                )}
+                {current.hotmart_url && (
+                  <a
+                    href={current.hotmart_url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    Ver na Hotmart ↗
+                  </a>
+                )}
+              </div>
+            </article>
+          ) : (
+            <EmptyState
+              title={
+                selectedRouteId(location.pathname) && !loading
+                  ? "Contrato não encontrado"
+                  : "Selecione um contrato"
+              }
+            >
+              <p>
+                Consulte a sinopse, as vagas e os detalhes da próxima aventura.
+              </p>
+            </EmptyState>
+          )}
+        </aside>
+      </div>
+      {confirm && (
+        <ConfirmDialog
+          title={confirm.title}
+          confirm="Confirmar"
+          onClose={() => setConfirm(null)}
+          onConfirm={() => {
+            const run = confirm.run;
+            setConfirm(null);
+            run();
+          }}
+        >
+          <p>{confirm.content}</p>
+        </ConfirmDialog>
+      )}
+    </section>
+  );
 }
