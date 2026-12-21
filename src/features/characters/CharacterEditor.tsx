@@ -13,6 +13,7 @@ import {
   parseSavingThrows,
   serializeSkills,
   serializeSavingThrows,
+  toggleTraining,
   type Training,
 } from "../../lib/sheet";
 import {
@@ -57,12 +58,7 @@ function TrainingFields({
 }) {
   const rows = save ? abilities.map((name, i) => [name, i] as const) : skills;
   function toggle(name: string, kind: "proficient" | "expert") {
-    const trained = { ...value.trained };
-    if (kind === "expert") {
-      trained[name] = trained[name] === "expert" ? "proficient" : "expert";
-    } else if (trained[name]) delete trained[name];
-    else trained[name] = "proficient";
-    onChange({ ...value, trained });
+    onChange(toggleTraining(value, name, kind));
   }
   return (
     <>
@@ -83,17 +79,16 @@ function TrainingFields({
             {!save && (
               <button
                 type="button"
-                className={
-                  "ln-training-star" +
-                  (value.trained[name] === "expert"
-                    ? " ln-training-expert"
-                    : "")
-                }
+                className="ln-training-star"
                 aria-label={"Especialização em " + name}
                 aria-pressed={value.trained[name] === "expert"}
+                disabled={!value.trained[name]}
+                title={!value.trained[name] ? "Exige proficiência" : undefined}
                 onClick={() => toggle(name, "expert")}
               >
-                ★
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="m12 2 3.1 6.3 6.9 1-5 4.9 1.2 6.9-6.2-3.3-6.2 3.3 1.2-6.9-5-4.9 6.9-1Z" />
+                </svg>
               </button>
             )}
             <strong>

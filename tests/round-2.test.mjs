@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {modifier,proficiencyBonus,skillBonus,parseSkills,serializeSkills,parseSavingThrows,serializeSavingThrows} from "../src/lib/sheet.ts";
+import {modifier,proficiencyBonus,skillBonus,parseSkills,serializeSkills,parseSavingThrows,serializeSavingThrows,toggleTraining} from "../src/lib/sheet.ts";
 import {getContractAction,nextCycleDate} from "../src/lib/contractAction.ts";
 import {mergeDraft,validateDetails,detailsOf} from "../src/lib/sheetDraft.ts";
 import {defaultActiveCharacter} from "../src/lib/activeCharacter.ts";
@@ -49,3 +49,22 @@ test("contrato: entrar na mesa aberta antes/após início",()=>{for(const h of [
 test("contrato: aguardando encerramento, encerrado e cancelado",()=>{assert.equal(action({mission:{...mission,starts_at:future(-1)},reservation}).status,"awaiting");assert.equal(action({mission:{...mission,starts_at:future(-1)},reservation}).kind,"none");assert.equal(action({mission:{...mission,status:"closed"}}).status,"closed");assert.equal(action({mission:{...mission,status:"canceled",cancel_reason:"Remarcado"}}).legend,"Remarcado");});
 test("personagem ativo: salvo, aprovado, primeiro e vazio",()=>{const approved={...character,id:"d",sheet_review:"approved"};assert.equal(defaultActiveCharacter([character,approved],"").id,"d");assert.equal(defaultActiveCharacter([character,approved],"c").id,"c");assert.equal(defaultActiveCharacter([character],"").id,"c");assert.equal(defaultActiveCharacter([],""),undefined);});
 test("nenhum plural parentético em TSX",()=>{const visit=(dir)=>{for(const entry of readdirSync(dir,{withFileTypes:true})){const path=dir+"/"+entry.name;if(entry.isDirectory())visit(path);else if(path.endsWith(".tsx"))assert.doesNotMatch(readFileSync(path,"utf8"),/\(s\)|\(is\)|\(ões\)/,path);}};visit("src");});
+
+test("especialização exige proficiência e retirar proficiência remove especialização",()=>{
+ const original=parseSkills("Furtividade (especialista), anotação antiga +3");
+ const blocked=toggleTraining(original,"Acrobacia","expert");
+ assert.equal(blocked,original);
+ assert.equal(serializeSkills(blocked),"Furtividade (especialista), anotação antiga +3");
+ const proficient=toggleTraining(blocked,"Acrobacia","proficient");
+ assert.equal(serializeSkills(proficient),"Acrobacia, Furtividade (especialista), anotação antiga +3");
+ const expert=toggleTraining(proficient,"Acrobacia","expert");
+ assert.equal(serializeSkills(expert),"Acrobacia (especialista), Furtividade (especialista), anotação antiga +3");
+ assert.deepEqual(parseSkills(serializeSkills(expert)),expert);
+ const toggledOff=toggleTraining(expert,"Acrobacia","expert");
+ assert.equal(serializeSkills(toggledOff),serializeSkills(proficient));
+ const removed=toggleTraining(expert,"Acrobacia","proficient");
+ assert.deepEqual(removed,original);
+ assert.equal(serializeSkills(removed),"Furtividade (especialista), anotação antiga +3");
+ assert.equal(toggleTraining(removed,"Acrobacia","expert"),removed);
+ assert.equal(original.trained.Furtividade,"expert");
+});

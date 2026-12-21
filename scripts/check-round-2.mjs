@@ -1,5 +1,6 @@
 import {chromium,expect} from "@playwright/test";
 import {spawn} from "node:child_process";
+import {checkRound2Widths} from "./check-round-2-widths.mjs";
 const base="http://127.0.0.1:4178";
 const server=spawn(process.execPath,["node_modules/vite/bin/vite.js","--host","127.0.0.1","--port","4178","--strictPort"],{env:{...process.env,VITE_MOCK:"1"},stdio:"ignore"});
 let browser;
@@ -33,7 +34,27 @@ try{
  await page.getByRole("link",{name:"Editar ficha",exact:true}).click();await expect(page).toHaveURL(base+"/personagens/mock-char-3/editar");
  await page.getByLabel("Nome",{exact:true}).fill("Serena da Lua");
  await page.getByLabel("PV atuais",{exact:true}).fill("17");
- await page.getByRole("button",{name:"Especialização em Acrobacia"}).click();
+ const acrobacia=page.locator(".ln-training-row").filter({has:page.getByRole("button",{name:"Especialização em Acrobacia",exact:true})});
+ const proficiency=acrobacia.getByRole("checkbox"),expertise=acrobacia.getByRole("button",{name:"Especialização em Acrobacia",exact:true});
+ await expect(proficiency).toBeChecked();
+ await expect(expertise).toBeEnabled();
+ await expect(expertise).toHaveAttribute("aria-pressed","false");
+ await expect(expertise.locator("svg")).toHaveCSS("fill","none");
+ const outline=await expertise.locator("svg").evaluate(e=>getComputedStyle(e).stroke);
+ const rgbToken=async(token)=>page.evaluate(name=>{const e=document.createElement("span");e.style.color="var("+name+")";document.body.append(e);const color=getComputedStyle(e).color;e.remove();return color;},token);
+ if(outline!==await rgbToken("--ln-line-strong"))throw Error("Estrela desligada sem contorno correto: "+outline);
+ await proficiency.uncheck();
+ await expect(expertise).toBeDisabled();
+ await expect(expertise).toHaveAttribute("title","Exige proficiência");
+ await expect(expertise).toHaveAttribute("aria-pressed","false");
+ await proficiency.check();await expertise.click();
+ await expect(expertise).toHaveAttribute("aria-pressed","true");
+ await expect(expertise.locator("svg")).toHaveCSS("fill",await rgbToken("--ln-brass"));
+ await proficiency.uncheck();
+ await expect(expertise).toBeDisabled();await expect(expertise).toHaveAttribute("aria-pressed","false");
+ await proficiency.check();await expertise.click();
+ await expect(expertise).toHaveAttribute("aria-pressed","true");
+ console.log("Especialização: contorno, preenchimento, proficiência exigida e remoção automática OK");
  await page.locator(".ln-nav").getByRole("link",{name:"Contratos"}).click();await expect(page.getByRole("dialog")).toContainText("Descartar alterações?");await click("Voltar");
  await expect(page.getByLabel("Nome",{exact:true})).toHaveValue("Serena da Lua");
  await page.getByRole("button",{name:"Salvar e enviar para revisão"}).click();
@@ -57,5 +78,6 @@ try{
  await mobile.goto(base+"/contratos?mock=r2");await mobile.locator(".ln-contract-card").first().waitFor();await mobile.locator(".ln-contract-card").filter({hasText:"O Juramento do Abismo"}).click();await expect(mobile.locator(".ln-detail-back")).toBeVisible();await expect(mobile.locator(".ln-contract-sticky")).toBeInViewport();await expect(mobile.locator(".ln-contract-grid")).not.toBeVisible();await mobile.locator(".ln-detail-back").click();await expect(mobile.locator(".ln-contract-grid")).toBeVisible();
  await mobile.goto(base+"/personagens/mock-char-1/editar?mock=r2");await expect(mobile.locator(".ln-save-bar")).toBeInViewport();
  console.log("Celular: detalhe por rota, voltar, ação e barra de edição fixas OK");
+ await checkRound2Widths(browser,base);
  if(errors.length)throw Error(errors.join("\n"));
 }finally{await browser?.close();server.kill();}

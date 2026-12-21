@@ -42,6 +42,20 @@ export type Training = {
   trained: Record<string, "proficient" | "expert">;
   other: string;
 };
+/** Toggle training without allowing expertise on an untrained skill. */
+export function toggleTraining(
+  value: Training,
+  name: string,
+  kind: "proficient" | "expert",
+): Training {
+  if (kind === "expert" && !value.trained[name]) return value;
+  const trained = { ...value.trained };
+  if (kind === "expert") {
+    trained[name] = trained[name] === "expert" ? "proficient" : "expert";
+  } else if (trained[name]) delete trained[name];
+  else trained[name] = "proficient";
+  return { ...value, trained };
+}
 const normalized = (v: string) =>
   v
     .normalize("NFD")

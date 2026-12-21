@@ -238,13 +238,27 @@
   background: transparent;
   border: 0;
   box-shadow: none;
-  font-size: 21px;
-  color: var(--ln-muted);
+  flex: none;
+  display: inline-grid;
+  place-items: center;
   padding: 4px;
   line-height: 1;
 }
-.ln-r2 .ln-training-expert {
-  color: var(--ln-brass-hi);
+.ln-r2 .ln-training-star svg {
+  width: 21px;
+  height: 21px;
+  fill: none;
+  stroke: var(--ln-line-strong);
+  stroke-width: 1.8;
+  stroke-linejoin: round;
+}
+.ln-r2 .ln-training-star[aria-pressed="true"] svg {
+  fill: var(--ln-brass);
+  stroke: var(--ln-brass);
+}
+.ln-r2 .ln-training-star:disabled {
+  cursor: not-allowed;
+  opacity: 1;
 }
 .ln-save-bar {
   position: fixed;
@@ -285,7 +299,7 @@
   }
   .ln-roster-mobile {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr);
     gap: 10px;
     align-items: end;
   }
