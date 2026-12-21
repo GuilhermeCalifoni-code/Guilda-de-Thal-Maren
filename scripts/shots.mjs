@@ -21,7 +21,7 @@ try {
  else{
  await page.locator('.game-hud').waitFor();
  if(baseline&&nav){
- await page.getByRole('button',{name:'Menu',exact:true}).click();
+ await page.locator('.hud-menu-toggle').click();
  await page.locator('.game-menu').getByRole('button',{name:new RegExp(nav,'i')}).click();
  }
  await page.locator('.portal-loading').waitFor({state:'hidden'});
