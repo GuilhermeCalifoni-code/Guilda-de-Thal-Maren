@@ -12,6 +12,9 @@ import "../styles/lanterna/tokens.css";
 import "../styles/lanterna/shell.css";
 import "../styles/lanterna/login.css";
 import "../styles/lanterna/hall.css";
+import "../styles/lanterna/ui.css";
+import "../styles/lanterna/contracts.css";
+import "../styles/lanterna/characters.css";
 export function App() {
   return <AuthGate />;
 }

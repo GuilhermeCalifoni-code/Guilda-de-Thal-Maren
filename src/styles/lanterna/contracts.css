@@ -1,0 +1,324 @@
+.ln-shell.game-world.room-missions:has(.ln-contracts) .dash-content,
+.ln-shell.game-world.room-characters:has(.ln-characters, .ln-sheet-editor)
+  .dash-content {
+  max-width: 1600px;
+  padding: 28px 32px 48px;
+  margin: auto;
+}
+.ln-r2 {
+  min-width: 0;
+}
+.ln-r2-pagehead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  margin-bottom: 20px;
+}
+.ln-r2-pagehead p {
+  color: var(--ln-muted);
+  margin-top: 5px;
+}
+.ln-r2-pagehead .ln-active-character {
+  min-width: 236px;
+}
+.ln-contracts {
+  display: grid;
+  gap: 12px;
+}
+.ln-contract-filterbar {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  margin: 12px 0;
+}
+.ln-contract-filterbar input {
+  flex: 1;
+  width: auto;
+}
+.ln-contract-filters {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  align-items: end;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.ln-contract-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 440px;
+  gap: 24px;
+  align-items: start;
+}
+.ln-contract-list-region {
+  min-width: 0;
+}
+.ln-result-count {
+  color: var(--ln-muted);
+  font-size: 15px;
+  margin: 0 0 12px;
+}
+.ln-contract-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.ln-contract-card {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  border: 2px solid var(--ln-line);
+  background: var(--ln-surface);
+  border-radius: 8px;
+  color: var(--ln-text);
+  transition: border-color 0.15s;
+}
+.ln-contract-card:hover,
+.ln-contract-selected {
+  border-color: var(--ln-brass);
+}
+.ln-contract-cover-wrap {
+  position: relative;
+}
+.ln-contract-card-badge {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  right: 10px;
+}
+.ln-contract-cover {
+  height: 150px;
+  background: var(--ln-surface-2);
+  border-bottom: 1px solid var(--ln-line);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  color: var(--ln-brass-hi);
+  font: 500 17px/1.2 var(--ln-display);
+  text-align: center;
+  padding: 28px 12px 12px;
+}
+.ln-contract-cover-large {
+  height: 200px;
+  padding: 16px;
+}
+.ln-cover-glyph {
+  width: 54px;
+  height: 54px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1px solid var(--ln-line-strong);
+  color: var(--ln-brass-hi);
+}
+.ln-cover-glyph svg {
+  width: 34px;
+  height: 34px;
+}
+.ln-cover-glyph.ln-difficulty-3,
+.ln-cover-glyph.ln-difficulty-4 {
+  color: var(--ln-warn);
+}
+.ln-contract-card-body {
+  padding: 14px;
+  display: grid;
+  gap: 8px;
+}
+.ln-contract-card-body h3 {
+  font-size: 20px;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.ln-contract-card-body small {
+  font-size: 15px;
+  line-height: 1.35;
+}
+.ln-contract-card-body > span {
+  color: var(--ln-brass-hi);
+  font-size: 15px;
+}
+.ln-contract-detail {
+  border: 1px solid var(--ln-line-strong);
+  border-radius: 8px;
+  background: var(--ln-surface);
+  overflow: hidden;
+}
+.ln-detail-back {
+  display: none;
+  padding: 12px 16px;
+  color: var(--ln-brass-hi);
+  font-weight: 700;
+}
+.ln-contract-detail-body {
+  display: grid;
+  gap: 18px;
+  padding: 20px;
+}
+.ln-contract-detail-body > section {
+  display: grid;
+  gap: 8px;
+}
+.ln-contract-detail-body h2 {
+  font-size: 28px;
+  overflow-wrap: anywhere;
+}
+.ln-contract-detail-body h3 {
+  font-size: 18px;
+}
+.ln-contract-detail-body .ln-detail-meta {
+  font-size: 15px;
+  color: var(--ln-brass-hi);
+  margin-bottom: -12px;
+}
+.ln-contract-facts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin: 0;
+  padding: 12px;
+  border: 1px solid var(--ln-line);
+  border-radius: 8px;
+  background: var(--ln-bg);
+}
+.ln-contract-facts dt {
+  font-size: 15px;
+  color: var(--ln-muted);
+}
+.ln-contract-facts dd {
+  font-size: 17px;
+  font-weight: 700;
+  margin: 3px 0 0;
+  color: var(--ln-text);
+}
+.ln-contract-seats {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.ln-seat {
+  display: grid;
+  place-items: center;
+  border: 1px dashed var(--ln-line-strong);
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  color: var(--ln-muted);
+}
+.ln-seat-filled {
+  background: var(--ln-surface-2);
+  color: var(--ln-brass-hi);
+  border: 1px solid var(--ln-brass);
+}
+.ln-contract-sticky {
+  position: static;
+  padding: 14px 0 0;
+  margin: 0;
+  display: block;
+  background: transparent;
+}
+.ln-contract-action {
+  display: grid;
+  gap: 10px;
+  width: 100%;
+}
+.ln-contract-action .ln-ui-button-wrap,
+.ln-contract-action .ln-ui-button {
+  width: 100%;
+}
+.ln-contract-action small {
+  color: var(--ln-muted);
+  text-align: center;
+}
+.ln-preserve {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 1279px) and (min-width: 960px) {
+  .ln-shell.game-world.room-missions:has(.ln-contracts) .dash-content {
+    padding: 24px 20px;
+  }
+  .ln-contract-layout {
+    gap: 16px;
+  }
+  .ln-contract-grid {
+    gap: 12px;
+  }
+}
+@media (max-width: 959px) {
+  .ln-shell.game-world.room-missions:has(.ln-contracts) .dash-content,
+  .ln-shell.game-world.room-characters:has(.ln-characters, .ln-sheet-editor)
+    .dash-content {
+    padding: 20px 16px 80px;
+  }
+  .ln-r2-pagehead {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .ln-r2 h1 {
+    font-size: 30px;
+  }
+  .ln-contract-layout {
+    display: block;
+  }
+  .ln-contract-grid {
+    grid-template-columns: 1fr;
+  }
+  .ln-contract-detail-region {
+    display: none;
+  }
+  .ln-contract-has-detail .ln-contract-list-region {
+    display: none;
+  }
+  .ln-contract-has-detail .ln-contract-detail-region {
+    display: block;
+  }
+  .ln-detail-back {
+    display: block;
+  }
+  .ln-contract-detail-body {
+    padding: 16px;
+  }
+  .ln-contract-sticky {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    z-index: 30;
+    background: var(--ln-surface);
+    padding: 12px 16px max(12px, env(safe-area-inset-bottom));
+    border-top: 1px solid var(--ln-line-strong);
+  }
+  .ln-contract-has-detail:has(.ln-contract-sticky) {
+    padding-bottom: 100px;
+  }
+  .ln-contract-filters {
+    grid-template-columns: 1fr;
+  }
+}
+
+.ln-r2-pagehead {
+  margin-bottom: 4px;
+}
+.ln-contract-filterbar {
+  margin-top: 0;
+}
+.ln-contract-detail-body {
+  gap: 12px;
+}
+.ln-contract-detail-body .ln-detail-meta {
+  margin-bottom: 0;
+}
+.ln-contract-detail-body .ln-contract-facts {
+  gap: 8px;
+}
+.ln-contract-detail-body .ln-contract-facts dd {
+  font-size: 16px;
+}
+@media (min-width: 960px) {
+  .ln-contract-detail-region {
+    position: sticky;
+    top: 84px;
+  }
+}

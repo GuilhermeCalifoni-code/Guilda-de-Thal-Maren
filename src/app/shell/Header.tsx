@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, useLocation } from "react-router";
+import { canLeaveDraft } from "../../lib/draftGuard";
 import { plural } from "../../lib/format";
 import { useNotifications } from "../../lib/queries";
 import type { Notice } from "../../lib/types";
@@ -38,9 +39,11 @@ export function Header({
   const unread = ((notices.data || []) as Notice[]).filter(
     (n) => !n.read_at,
   ).length;
-  const destinations = mainIds.map((id) => sections.find((s) => s.id === id)!);
+  const destinations = mainIds.map((id) =>
+    sections.find((section) => section.id === id)!,
+  );
   const management = sections.filter(
-    (s) => s.min !== undefined && rank[profile.role] >= s.min,
+    (section) => section.min !== undefined && rank[profile.role] >= section.min,
   );
   const initials =
     profile.display_name
@@ -75,18 +78,18 @@ export function Header({
     };
   }, [menu]);
   const list = (mobile = false) =>
-    destinations.map((s) => (
+    destinations.map((section) => (
       <NavLink
-        key={s.id}
-        to={paths[s.id]}
-        end={s.id === "home"}
+        key={section.id}
+        to={paths[section.id]}
+        end={section.id === "home"}
         onClick={() => {
           setMenu(null);
           window.scrollTo({ top: 0, behavior: "instant" });
         }}
       >
-        {mobile && <ShellIcon name={s.id} size={20} />}
-        <span>{s.label}</span>
+        {mobile && <ShellIcon name={section.id} size={20} />}
+        <span>{section.label}</span>
       </NavLink>
     ));
   return (
@@ -161,12 +164,21 @@ export function Header({
           >
             <ShellIcon name="shield" size={20} /> Segurança da conta
           </button>
-          {management.map((s) => (
-            <NavLink key={s.id} to={paths[s.id]} onClick={() => setMenu(null)}>
-              {s.label}
+          {management.map((section) => (
+            <NavLink
+              key={section.id}
+              to={paths[section.id]}
+              onClick={() => setMenu(null)}
+            >
+              {section.label}
             </NavLink>
           ))}
-          <button onClick={onLogout} disabled={logoutBusy}>
+          <button
+            onClick={() => {
+              if (canLeaveDraft()) onLogout();
+            }}
+            disabled={logoutBusy}
+          >
             <ShellIcon name="logout" size={20} />{" "}
             {logoutBusy ? "Saindo…" : "Sair"}
           </button>

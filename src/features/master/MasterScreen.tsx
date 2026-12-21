@@ -29,7 +29,7 @@ import {
   price,
   cycle,
 } from "../../lib/rules";
-import { fmt, money, field, n, localDate } from "../../lib/format";
+import { fmt, money, field, n, localDate, plural } from "../../lib/format";
 import type {
   Char,
   Mission,
@@ -83,6 +83,9 @@ export function MasterScreen({
             (r) => r.mission_id === mission.id && r.status === "reserved",
           )
         : [];
+    const waitingCount = data.waitlist.filter(
+      (w) => w.mission_id === mission?.id && w.status === "waiting",
+    ).length;
     return (
       <>
         <Banner
@@ -351,16 +354,20 @@ export function MasterScreen({
             <section className="dash-card mission-manager">
               <h3>Gerenciar — {mission.title}</h3>
               <p>
-                {
-                  data.waitlist.filter(
-                    (w) =>
-                      w.mission_id === mission.id && w.status === "waiting",
-                  ).length
-                }{" "}
-                aventureiro(s) aguardando vaga.
+                {waitingCount
+                  ? waitingCount +
+                    " " +
+                    plural(waitingCount, "aventureiro", "aventureiros") +
+                    " aguardando vaga."
+                  : "Nenhum aventureiro aguardando vaga."}
               </p>
               <p>
-                {mission.booked} reserva(s) ativa(s).{" "}
+                {mission.booked
+                  ? mission.booked +
+                    " " +
+                    plural(mission.booked, "reserva ativa", "reservas ativas")
+                  : "Nenhuma reserva ativa"}
+                .{" "}
                 {mission.booked
                   ? "Datas e condições ficam protegidas enquanto houver reservas."
                   : "Contrato disponível para edição."}
@@ -542,8 +549,16 @@ export function MasterScreen({
                 "Encerrar expedição",
                 <p>
                   Confirme a distribuição definitiva de recompensas a{" "}
-                  {participants.length} participante(s). Esta operação não pode
-                  ser repetida.
+                  {participants.length
+                    ? participants.length +
+                      " " +
+                      plural(
+                        participants.length,
+                        "participante",
+                        "participantes",
+                      )
+                    : "nenhum participante"}
+                  . Esta operação não pode ser repetida.
                 </p>,
                 () =>
                   void act(

@@ -30,15 +30,18 @@ export function Layout({
     client = useQueryClient();
   const tab = screenForPath(location.pathname);
   const vtt = location.pathname.startsWith("/mesa/");
-  const permitted = sections.filter((s) => rank[profile.role] >= (s.min ?? 0));
-  const current = permitted.find((s) => s.id === tab) || sections[0];
+  const permitted = sections.filter(
+    (section) => rank[profile.role] >= (section.min ?? 0),
+  );
+  const current =
+    permitted.find((section) => section.id === tab) || sections[0];
   const navigate = (id: string) => {
-    if (permitted.some((s) => s.id === id)) {
+    if (permitted.some((section) => section.id === id)) {
       router(paths[id]);
       window.scrollTo({ top: 0, behavior: "instant" });
     }
   };
-  if (!tab || (!vtt && !permitted.some((s) => s.id === tab)))
+  if (!tab || (!vtt && !permitted.some((section) => section.id === tab)))
     return <Navigate to="/" replace />;
   const missionId = selectedRouteId(location.pathname);
   const gmMode =

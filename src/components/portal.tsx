@@ -1,7 +1,7 @@
 import { useEffect, useRef, type ReactNode, type FormEvent } from "react";
 import type { Item, Mission } from "../lib/types";
 import { difficulty, bandNames, bands } from "../lib/rules";
-import { fmt } from "../lib/format";
+import { fmt, plural } from "../lib/format";
 export function Art({
   index = 0,
   extra = "",
@@ -356,7 +356,11 @@ export function BoardTree({
               </span>
               <strong>{g.label}</strong>
               <small>{g.caption}</small>
-              <span className="tree-count">{g.count} registro(s)</span>
+              <span className="tree-count">
+                {g.count
+                  ? g.count + " " + plural(g.count, "registro", "registros")
+                  : "Nenhum registro"}
+              </span>
               <span aria-hidden="true" className="tree-chevron">
                 ▼
               </span>
@@ -374,7 +378,12 @@ export function BoardTree({
             <div>
               <h3>{branch.label}</h3>
               <p>
-                {branch.count} registro(s) · Escolha um pergaminho para abrir
+                {branch.count
+                  ? branch.count +
+                    " " +
+                    plural(branch.count, "registro", "registros")
+                  : "Nenhum registro"}{" "}
+                · Escolha um pergaminho para abrir
               </p>
             </div>
             <button
