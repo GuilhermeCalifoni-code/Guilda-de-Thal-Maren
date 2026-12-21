@@ -1,8 +1,8 @@
 -- Lanterna / Rodada 4, Etapa A. Revisar antes de aplicar.
 -- Compatível com o front V0.12.0; as assinaturas das RPCs existentes não mudam.
 -- As três funções privadas abaixo são versões das definições vigentes,
--- com apenas as adições descritas nesta migração.
-begin;
+-- com apenas as alterações descritas nesta migração.
+-- A transação é controlada pelo executor da migração.
 
 create table public.guild_subscriptions (
   owner_id uuid primary key references public.profiles(id) on delete cascade,
@@ -42,7 +42,10 @@ begin
  assigned_role := coalesce(account.raw_app_meta_data->>'guild_role','player');
  if assigned_role not in ('player','gm','admin','super_admin') then raise exception 'Invalid guild role'; end if;
  insert into public.profiles(id,display_name,role) values(account.id,coalesce(nullif(left(trim(account.raw_user_meta_data->>'display_name'),80),''),'Aventureiro'),assigned_role);
- insert into public.guild_subscriptions(owner_id) values(account.id) on conflict(owner_id) do nothing;
+ insert into public.guild_subscriptions(owner_id,plan,status,provider)
+ values(account.id,case when assigned_role in ('gm','admin','super_admin') then 'lendario' end,
+        'active',case when assigned_role in ('gm','admin','super_admin') then 'staff' end)
+ on conflict(owner_id) do nothing;
  return null;
 end;
 $function$;
@@ -53,7 +56,7 @@ CREATE OR REPLACE FUNCTION private.guild_action(a text, b jsonb)
  SECURITY DEFINER
  SET search_path TO ''
 AS $function$
-declare u uuid:=auth.uid(); role_name text:=private.guild_role(); c public.guild_characters%rowtype; m public.guild_missions%rowtype; r public.guild_reservations%rowtype; w public.guild_credits%rowtype; i public.guild_items%rowtype; cycle_date date:=date_trunc('month',now() at time zone 'America/Sao_Paulo')::date; target uuid; amount bigint; p int; rewards jsonb; rr jsonb; attrs integer[]; thresholds int[]:=array[0,6,14,24,36,50,66,84,104,126,150,176,204,234,266,300,336,374,414,456];
+declare u uuid:=auth.uid(); role_name text:=private.guild_role(); c public.guild_characters%rowtype; m public.guild_missions%rowtype; r public.guild_reservations%rowtype; w public.guild_credits%rowtype; i public.guild_items%rowtype; cycle_date date:=date_trunc('month',now() at time zone 'America/Sao_Paulo')::date; target uuid; spent_credit boolean:=false; amount bigint; p int; rewards jsonb; rr jsonb; attrs integer[]; thresholds int[]:=array[0,6,14,24,36,50,66,84,104,126,150,176,204,234,266,300,336,374,414,456];
 begin
  if u is null or role_name is null then raise exception 'Acesso não autorizado';end if;
  if a='character_create' then
@@ -80,15 +83,21 @@ begin
    select * into m from public.guild_missions where id=(b->>'mission_id')::uuid for update;
    if found and m.gm_id=u then raise exception 'Você mestra este contrato';end if;
    if not found or m.status<>'open' or m.starts_at<=now() or m.booked>=m.capacity then raise exception 'Missão indisponível';end if;
-   perform 1 from public.guild_subscriptions where owner_id=u and status='active' for share;
-   if not found then raise exception 'Assinatura inativa: regularize para fazer novas reservas';end if;
+   if role_name not in ('gm','admin','super_admin') then
+     perform 1 from public.guild_subscriptions where owner_id=u and status='active' for share;
+     if not found then raise exception 'Assinatura inativa: regularize para fazer novas reservas';end if;
+   end if;
    select * into c from public.guild_characters where id=(b->>'character_id')::uuid and owner_id=u for update;
    if not found or c.level not between m.band and m.band+3 then raise exception 'Personagem incompatível com a faixa de nível';end if;
    if exists(select 1 from public.guild_reservations where mission_id=m.id and owner_id=u and status<>'canceled') then raise exception 'Você já possui uma reserva';end if;
-   select * into w from public.guild_credits where owner_id=u and cycle=cycle_date for update;
-   if not found or (not w.unlimited and w.balance<1) then raise exception 'Sem créditos no ciclo atual';end if;
-   if not w.unlimited then update public.guild_credits set balance=balance-1 where owner_id=u and cycle=cycle_date;end if;
-   insert into public.guild_reservations(mission_id,owner_id,character_id,cycle,spent) values(m.id,u,c.id,cycle_date,not w.unlimited) returning id into target;
+   -- A cortesia é determinada pelo cargo autorizado nesta ação, não pela assinatura.
+   if role_name not in ('gm','admin','super_admin') then
+     select * into w from public.guild_credits where owner_id=u and cycle=cycle_date for update;
+     if not found or (not w.unlimited and w.balance<1) then raise exception 'Sem créditos no ciclo atual';end if;
+     spent_credit:=not w.unlimited;
+     if spent_credit then update public.guild_credits set balance=balance-1 where owner_id=u and cycle=cycle_date;end if;
+   end if;
+   insert into public.guild_reservations(mission_id,owner_id,character_id,cycle,spent) values(m.id,u,c.id,cycle_date,spent_credit) returning id into target;
    update public.guild_missions set booked=booked+1 where id=m.id;
  elsif a='cancel' then
    select * into r from public.guild_reservations where id=(b->>'reservation_id')::uuid and owner_id=u;
@@ -186,8 +195,10 @@ begin
    select * into m from public.guild_missions where id=(b->>'mission_id')::uuid for update;
    if found and m.gm_id=u then raise exception 'Você mestra este contrato';end if;
    if not found or m.status<>'open' or m.starts_at<=now() or m.booked<m.capacity then raise exception 'A lista de espera só está disponível para mesas lotadas';end if;
-   perform 1 from public.guild_subscriptions where owner_id=u and status='active' for share;
-   if not found then raise exception 'Assinatura inativa: regularize para fazer novas reservas';end if;
+   if rn not in ('gm','admin','super_admin') then
+     perform 1 from public.guild_subscriptions where owner_id=u and status='active' for share;
+     if not found then raise exception 'Assinatura inativa: regularize para fazer novas reservas';end if;
+   end if;
    select * into c from public.guild_characters where id=(b->>'character_id')::uuid and owner_id=u;
    if not found or c.level not between m.band and m.band+3 then raise exception 'Personagem incompatível';end if;
    if exists(select 1 from public.guild_reservations where mission_id=m.id and owner_id=u and status<>'canceled') then raise exception 'Você já possui uma reserva';end if;
@@ -205,9 +216,11 @@ begin
 end $function$;
 
 
--- Backfill sem alterar contas existentes nem atribuir um plano fictício.
-insert into public.guild_subscriptions(owner_id)
-select id from public.profiles
+-- Backfill: staff recebe o plano de cortesia; jogadores começam ativos, sem plano.
+insert into public.guild_subscriptions(owner_id,plan,status,provider)
+select id,case when role in ('gm','admin','super_admin') then 'lendario' end,
+       'active',case when role in ('gm','admin','super_admin') then 'staff' end
+from public.profiles
 on conflict(owner_id) do nothing;
 
 -- A consulta expõe exclusivamente o identificador e nome dos responsáveis
@@ -241,5 +254,3 @@ as $function$
 $function$;
 revoke all on function public.guild_master_names() from public, anon, authenticated;
 grant execute on function public.guild_master_names() to authenticated;
-
-commit;

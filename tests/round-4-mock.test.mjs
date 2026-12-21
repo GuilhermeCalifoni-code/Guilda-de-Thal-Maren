@@ -50,7 +50,7 @@ test("r4_gm: dois personagens, contrato próprio e bloqueio de reserva/fila sem 
   assert.equal((await table(db, "guild_waitlist")).length, 0);
 });
 
-test("r4_gm: reserva de outro mestre permanece liberada", async () => {
+test("r4_gm: reserva externa de cortesia sem débito", async () => {
   const db = mock("r4_gm");
   assert.equal(
     (await rpc(db, "reserve", reservation("mock-mission-2"))).error,
@@ -60,7 +60,110 @@ test("r4_gm: reserva de outro mestre permanece liberada", async () => {
     (r) => r.mission_id === "mock-mission-2",
   );
   assert.equal(valid?.status, "reserved");
-  assert.equal((await table(db, "guild_credits"))[0].balance, 2);
+  assert.equal(valid?.spent, false);
+  assert.equal((await table(db, "guild_credits"))[0].balance, 3);
+  const [subscription] = await table(db, "guild_subscriptions");
+  assert.equal(subscription.plan, "lendario");
+  assert.equal(subscription.provider, "staff");
+  assert.equal(subscription.status, "active");
+  assert.equal(subscription.current_period_end, null);
+});
+
+for (const scenario of ["r4_gm_no_credits", "r4_gm_past_due"]) {
+  test(
+    scenario +
+      ": cortesia aceita reserva, fila e cancelamento sem movimentar créditos",
+    async () => {
+      const db = mock(scenario);
+      const before = await table(db, "guild_credits");
+      const [subscription] = await table(db, "guild_subscriptions");
+      if (scenario === "r4_gm_no_credits") {
+        assert.deepEqual(before, []);
+        assert.equal(subscription.status, "active");
+      } else {
+        assert.equal(subscription.status, "past_due");
+        assert.equal(before[0].balance, 3);
+      }
+      assert.equal(
+        (await rpc(db, "reserve", reservation("mock-mission-2"))).error,
+        null,
+      );
+      const valid = (await table(db, "guild_reservations")).find(
+        (r) => r.mission_id === "mock-mission-2",
+      );
+      assert.equal(valid.status, "reserved");
+      assert.equal(valid.spent, false);
+      assert.equal(
+        (
+          await rpc(
+            db,
+            "wait_join",
+            reservation("mock-mission-3"),
+            "guild_extra",
+          )
+        ).error,
+        null,
+      );
+      assert.equal((await table(db, "guild_waitlist"))[0].status, "waiting");
+      const user = (await db.auth.getUser()).data.user;
+      const owned = (await table(db, "guild_missions")).find(
+        (m) => m.gm_id === user.id,
+      );
+      await reject(rpc(db, "reserve", reservation(owned.id)), own);
+      await reject(
+        rpc(db, "wait_join", reservation(owned.id), "guild_extra"),
+        own,
+      );
+      assert.deepEqual(await table(db, "guild_credits"), before);
+      assert.equal(
+        (await rpc(db, "cancel", { reservation_id: valid.id })).error,
+        null,
+      );
+      assert.deepEqual(await table(db, "guild_credits"), before);
+    },
+  );
+}
+
+test("ADM e Super ADM também reservam por cortesia, sem débito", async () => {
+  for (const scenario of ["admin", "super_admin"]) {
+    const db = mock(scenario);
+    const before = await table(db, "guild_credits");
+    assert.equal(
+      (await rpc(db, "reserve", reservation("mock-mission-2"))).error,
+      null,
+    );
+    assert.equal(
+      (await table(db, "guild_reservations")).find(
+        (r) => r.mission_id === "mock-mission-2",
+      ).spent,
+      false,
+    );
+    assert.deepEqual(await table(db, "guild_credits"), before);
+  }
+});
+
+test("jogador ativo continua consumindo crédito; saldo zero bloqueia reserva", async () => {
+  const db = mock("player");
+  const [before] = await table(db, "guild_credits");
+  assert.equal(
+    (await rpc(db, "reserve", reservation("mock-mission-2"))).error,
+    null,
+  );
+  assert.equal(
+    (await table(db, "guild_reservations")).find(
+      (r) => r.mission_id === "mock-mission-2",
+    ).spent,
+    true,
+  );
+  assert.equal(
+    (await table(db, "guild_credits"))[0].balance,
+    before.balance - 1,
+  );
+  const noCredits = mock("r2_no_credits");
+  await reject(
+    rpc(noCredits, "reserve", reservation("mock-mission-2")),
+    "Sem créditos no ciclo atual",
+  );
 });
 
 test("GM, ADM e Super ADM não revisam a ficha própria", async () => {
@@ -200,7 +303,7 @@ test("subscription_set: jogador recusado; ADM e Super ADM gravam, leem e auditam
     );
     assert.equal(sub.plan, "veterano");
     assert.equal(sub.status, "canceled");
-    assert.equal(sub.provider, null);
+    assert.equal(sub.provider, "staff");
     assert.equal(sub.provider_ref, null);
     assert.equal((await table(db, "guild_events"))[0].target_id, args.owner_id);
     assert.equal(
@@ -220,25 +323,35 @@ test("subscription_set: jogador recusado; ADM e Super ADM gravam, leem e auditam
   }
 });
 
-test("conta provisionada pela Gestão de acessos nasce com assinatura ativa sem plano", async () => {
+test("provisionamento: quatro perfis staff Lendário e jogadora ativa sem plano", async () => {
   const db = mock("super_admin");
-  const reply = await db.functions.invoke("guild-accounts", {
-    body: {
-      action: "create",
-      display_name: "Novo membro",
-      role: "player",
-      email: "novo@example.test",
-      password: "mock-only",
-    },
-  });
-  assert.equal(reply.error, null);
-  const profile = (await table(db, "profiles")).find(
-    (p) => p.display_name === "Novo membro",
-  );
-  const subscription = (await table(db, "guild_subscriptions")).find(
-    (s) => s.owner_id === profile.id,
-  );
-  assert.equal(subscription.status, "active");
-  assert.equal(subscription.plan, null);
-  assert.equal(subscription.current_period_end, null);
+  for (const [i, role] of [
+    "gm",
+    "gm",
+    "admin",
+    "super_admin",
+    "player",
+  ].entries()) {
+    const name = "Novo membro " + i;
+    const reply = await db.functions.invoke("guild-accounts", {
+      body: {
+        action: "create",
+        display_name: name,
+        role,
+        email: "novo" + i + "@example.test",
+        password: "mock-only",
+      },
+    });
+    assert.equal(reply.error, null);
+    const profile = (await table(db, "profiles")).find(
+      (p) => p.display_name === name,
+    );
+    const subscription = (await table(db, "guild_subscriptions")).find(
+      (s) => s.owner_id === profile.id,
+    );
+    assert.equal(subscription.status, "active");
+    assert.equal(subscription.plan, role === "player" ? null : "lendario");
+    assert.equal(subscription.provider, role === "player" ? null : "staff");
+    assert.equal(subscription.current_period_end, null);
+  }
 });

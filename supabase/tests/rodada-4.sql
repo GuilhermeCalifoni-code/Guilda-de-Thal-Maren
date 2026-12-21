@@ -9,7 +9,13 @@ begin
     select 1 from public.profiles p
     where not exists (select 1 from public.guild_subscriptions s where s.owner_id=p.id)
   ) then raise exception 'FAIL: backfill incompleto'; end if;
-  raise notice 'PASS extra: todos os perfis existentes possuem assinatura';
+  if exists (
+    select 1 from public.profiles p join public.guild_subscriptions s on s.owner_id=p.id
+    where s.status is distinct from 'active'
+       or s.plan is distinct from (case when p.role in ('gm','admin','super_admin') then 'lendario' end)
+       or s.provider is distinct from (case when p.role in ('gm','admin','super_admin') then 'staff' end)
+  ) then raise exception 'FAIL: backfill de cortesia por cargo'; end if;
+  raise notice 'PASS extra: backfill ativo, cortesia Lendário para staff e sem plano para jogadores';
 end $$;
 
 -- O trigger original é DEFERRABLE INITIALLY DEFERRED. Dispare-o nesta transação
@@ -29,12 +35,14 @@ do $$
 begin
   if (select count(*) from public.guild_subscriptions where owner_id in (
     '94000000-0000-4000-8000-000000000001','94000000-0000-4000-8000-000000000002',
-    '94000000-0000-4000-8000-000000000003','94000000-0000-4000-8000-000000000004',
-    '94000000-0000-4000-8000-000000000005'
-  ) and status='active' and plan is null) <> 5 then
+    '94000000-0000-4000-8000-000000000003','94000000-0000-4000-8000-000000000005'
+  ) and status='active' and plan='lendario' and provider='staff') <> 4
+  or not exists (select 1 from public.guild_subscriptions
+    where owner_id='94000000-0000-4000-8000-000000000004'
+      and status='active' and plan is null and provider is null) then
     raise exception 'FAIL: provisionamento automático da assinatura';
   end if;
-  raise notice 'PASS: provisionamento automático para todos os papéis';
+  raise notice 'PASS: quatro perfis staff Lendário, jogadora ativa sem plano';
 end $$;
 
 insert into public.guild_characters(id,owner_id,name,ancestry,class_name) values
@@ -52,7 +60,11 @@ insert into public.guild_missions(id,gm_id,title,description,starts_at,duration_
  ('94000000-0000-4000-8000-000000000202','94000000-0000-4000-8000-000000000002','Contrato de outro mestre','Fixture',now()+interval '6 days',120,4,0,1,1),
  ('94000000-0000-4000-8000-000000000203','94000000-0000-4000-8000-000000000001','Contrato próprio cheio','Fixture',now()+interval '7 days',120,1,1,1,1),
  ('94000000-0000-4000-8000-000000000204','94000000-0000-4000-8000-000000000001','Contrato passado com reserva antiga','Fixture',now()-interval '1 day',120,4,1,1,1),
- ('94000000-0000-4000-8000-000000000205','94000000-0000-4000-8000-000000000002','Reserva antiga da jogadora','Fixture',now()+interval '8 days',120,4,1,1,1);
+ ('94000000-0000-4000-8000-000000000205','94000000-0000-4000-8000-000000000002','Reserva antiga da jogadora','Fixture',now()+interval '8 days',120,4,1,1,1),
+ ('94000000-0000-4000-8000-000000000206','94000000-0000-4000-8000-000000000002','Cortesia sem créditos','Fixture',now()+interval '9 days',120,4,0,1,1),
+ ('94000000-0000-4000-8000-000000000207','94000000-0000-4000-8000-000000000002','Cortesia com assinatura atrasada','Fixture',now()+interval '10 days',120,4,0,1,1),
+ ('94000000-0000-4000-8000-000000000208','94000000-0000-4000-8000-000000000002','Fila externa de cortesia','Fixture',now()+interval '11 days',120,1,1,1,1),
+ ('94000000-0000-4000-8000-000000000209','94000000-0000-4000-8000-000000000002','Fila externa com assinatura atrasada','Fixture',now()+interval '12 days',120,1,1,1,1);
 
 -- Inserção privilegiada apenas para simular o dado histórico proibido pelo reserve
 -- novo e uma reserva que antecede o atraso (não é um fluxo oferecido ao jogador).
@@ -90,12 +102,12 @@ begin
   end if;
   if not exists (
       select 1 from public.guild_reservations where owner_id=auth.uid()
-        and mission_id='94000000-0000-4000-8000-000000000202' and status='reserved'
+        and mission_id='94000000-0000-4000-8000-000000000202' and status='reserved' and spent is false
     ) then raise exception 'FAIL: caso 3 reserva externa'; end if;
-  if (select balance from public.guild_credits where owner_id=auth.uid() and cycle=date_trunc('month',now() at time zone 'America/Sao_Paulo')::date) is distinct from 3 then
-    raise exception 'FAIL: caso 3 débito de crédito';
+  if (select balance from public.guild_credits where owner_id=auth.uid() and cycle=date_trunc('month',now() at time zone 'America/Sao_Paulo')::date) is distinct from 4 then
+    raise exception 'FAIL: caso 3 saldo de crédito alterado';
   end if;
-  raise notice 'PASS 3: mestre reserva contrato de outro mestre e consome crédito';
+  raise notice 'PASS 3: mestre reserva contrato de outro mestre com spent=false e saldo intacto';
 
   begin
     perform public.guild_action('mission_close','{"mission_id":"94000000-0000-4000-8000-000000000204","result":"Sucesso","narrative":"Fixture","rewards":{"94000000-0000-4000-8000-000000000301":{"peg":1,"gold_cp":100}}}');
@@ -104,6 +116,70 @@ begin
     if sqlerrm <> 'Você não pode registrar recompensa do próprio personagem' then raise; end if;
   end;
   raise notice 'PASS 5: mestre não registra recompensa do próprio personagem';
+end $$;
+
+-- Cortesia sem linha de crédito: não exige saldo nem cria linha artificial.
+reset role;
+delete from public.guild_credits where owner_id='94000000-0000-4000-8000-000000000001';
+set local role authenticated;
+do $$
+declare reservation_id uuid;
+begin
+  if (public.guild_action('reserve','{"mission_id":"94000000-0000-4000-8000-000000000206","character_id":"94000000-0000-4000-8000-000000000101"}')->>'ok') is distinct from 'true' then
+    raise exception 'FAIL: mestre sem créditos não reservou contrato externo';
+  end if;
+  select id into reservation_id from public.guild_reservations
+    where owner_id=auth.uid() and mission_id='94000000-0000-4000-8000-000000000206'
+      and status='reserved' and spent is false;
+  if reservation_id is null or exists(select 1 from public.guild_credits where owner_id=auth.uid()) then
+    raise exception 'FAIL: reserva de cortesia sem créditos incorreta';
+  end if;
+  if (public.guild_extra('wait_join','{"mission_id":"94000000-0000-4000-8000-000000000208","character_id":"94000000-0000-4000-8000-000000000101"}')->>'ok') is distinct from 'true' then
+    raise exception 'FAIL: mestre sem créditos não entrou na fila externa';
+  end if;
+  if not exists (select 1 from public.guild_waitlist where owner_id=auth.uid() and mission_id='94000000-0000-4000-8000-000000000208' and status='waiting') then
+    raise exception 'FAIL: fila externa de cortesia não registrada'; end if;
+  if (public.guild_action('cancel',jsonb_build_object('reservation_id',reservation_id))->>'ok') is distinct from 'true' then
+    raise exception 'FAIL: cancelamento de cortesia sem créditos';
+  end if;
+  if exists(select 1 from public.guild_credits where owner_id=auth.uid())
+    or not exists(select 1 from public.guild_reservations where id=reservation_id and status='canceled') then
+    raise exception 'FAIL: cancelamento de cortesia sem créditos incorreto';
+  end if;
+  raise notice 'PASS extra: mestre sem linha de créditos reserva, entra na fila e cancela sem reembolso';
+end $$;
+
+-- O cargo basta mesmo com uma assinatura atrasada e saldo finito.
+reset role;
+insert into public.guild_credits(owner_id,cycle,balance,unlimited) values
+ ('94000000-0000-4000-8000-000000000001',date_trunc('month',now() at time zone 'America/Sao_Paulo')::date,4,false);
+update public.guild_subscriptions set status='past_due' where owner_id='94000000-0000-4000-8000-000000000001';
+set local role authenticated;
+do $$
+declare reservation_id uuid;
+begin
+  if (public.guild_action('reserve','{"mission_id":"94000000-0000-4000-8000-000000000207","character_id":"94000000-0000-4000-8000-000000000101"}')->>'ok') is distinct from 'true' then
+    raise exception 'FAIL: mestre com assinatura atrasada não reservou contrato externo';
+  end if;
+  select id into reservation_id from public.guild_reservations
+    where owner_id=auth.uid() and mission_id='94000000-0000-4000-8000-000000000207' and status='reserved' and spent is false;
+  if reservation_id is null
+    or (select balance from public.guild_credits where owner_id=auth.uid()) is distinct from 4 then
+    raise exception 'FAIL: reserva em atraso alterou crédito';
+  end if;
+  if (public.guild_extra('wait_join','{"mission_id":"94000000-0000-4000-8000-000000000209","character_id":"94000000-0000-4000-8000-000000000101"}')->>'ok') is distinct from 'true' then
+    raise exception 'FAIL: mestre em atraso não entrou na fila externa';
+  end if;
+  if not exists(select 1 from public.guild_waitlist where owner_id=auth.uid() and mission_id='94000000-0000-4000-8000-000000000209' and status='waiting') then
+    raise exception 'FAIL: fila externa em atraso não registrada';
+  end if;
+  if (public.guild_action('cancel',jsonb_build_object('reservation_id',reservation_id))->>'ok') is distinct from 'true' then
+    raise exception 'FAIL: cancelamento de cortesia em atraso';
+  end if;
+  if (select balance from public.guild_credits where owner_id=auth.uid()) is distinct from 4 then
+    raise exception 'FAIL: cancelamento de cortesia creditou saldo';
+  end if;
+  raise notice 'PASS extra: mestre past_due reserva e entra na fila, sem débito ou reembolso';
 end $$;
 
 -- ADM e Super ADM não revisam o próprio personagem. ADM pode alterar assinatura.
@@ -117,6 +193,14 @@ begin
     if sqlerrm <> 'Você não pode revisar a ficha do próprio personagem' then raise; end if;
   end;
   raise notice 'PASS 4: ADM não revisa ficha própria';
+  if (public.guild_action('reserve','{"mission_id":"94000000-0000-4000-8000-000000000202","character_id":"94000000-0000-4000-8000-000000000103"}')->>'ok') is distinct from 'true' then
+    raise exception 'FAIL: ADM não reservou por cortesia';
+  end if;
+  if not exists(select 1 from public.guild_reservations where owner_id=auth.uid() and mission_id='94000000-0000-4000-8000-000000000202' and status='reserved' and spent is false)
+     or exists(select 1 from public.guild_credits where owner_id=auth.uid()) then
+    raise exception 'FAIL: reserva de cortesia ADM incorreta';
+  end if;
+  raise notice 'PASS extra: ADM reserva sem créditos';
 
   if (public.guild_action('subscription_set','{"owner_id":"94000000-0000-4000-8000-000000000002","plan":"veterano","status":"active","current_period_end":"2030-01-15T00:00:00Z"}')->>'ok') is distinct from 'true' then
     raise exception 'FAIL: ADM não conseguiu gravar assinatura';
@@ -140,6 +224,15 @@ begin
     raise exception 'FAIL: Super ADM não lê assinatura de outro perfil';
   end if;
   raise notice 'PASS extra: Super ADM não revisa ficha própria e lê assinaturas';
+  if (public.guild_action('reserve','{"mission_id":"94000000-0000-4000-8000-000000000202","character_id":"94000000-0000-4000-8000-000000000105"}')->>'ok') is distinct from 'true' then
+    raise exception 'FAIL: Super ADM não reservou por cortesia';
+  end if;
+  if not exists(select 1 from public.guild_reservations where owner_id=auth.uid() and mission_id='94000000-0000-4000-8000-000000000202' and status='reserved' and spent is false)
+     or exists(select 1 from public.guild_credits where owner_id=auth.uid()) then
+    raise exception 'FAIL: reserva de cortesia Super ADM incorreta';
+  end if;
+  raise notice 'PASS extra: Super ADM reserva sem créditos';
+
 end $$;
 
 -- Jogadora com atraso: nova reserva/fila bloqueadas, cancelamento preservado.
@@ -238,6 +331,20 @@ begin
     raise exception 'FAIL: assinatura não inserida pelo upsert';
   end if;
   raise notice 'PASS extra: Super ADM insere assinatura ausente por upsert';
+end $$;
+
+-- Jogadora novamente ativa: a cortesia não muda o débito regular.
+select set_config('request.jwt.claims','{"sub":"94000000-0000-4000-8000-000000000004","role":"authenticated","aal":"aal1"}',true);
+do $$
+begin
+  if (public.guild_action('reserve','{"mission_id":"94000000-0000-4000-8000-000000000202","character_id":"94000000-0000-4000-8000-000000000104"}')->>'ok') is distinct from 'true' then
+    raise exception 'FAIL: jogadora ativa não reservou';
+  end if;
+  if not exists(select 1 from public.guild_reservations where owner_id=auth.uid() and mission_id='94000000-0000-4000-8000-000000000202' and status='reserved' and spent is true)
+     or (select balance from public.guild_credits where owner_id=auth.uid()) is distinct from 3 then
+    raise exception 'FAIL: reserva regular não consumiu crédito';
+  end if;
+  raise notice 'PASS extra: jogadora ativa consome um crédito';
 end $$;
 
 select set_config('request.jwt.claims','{"role":"authenticated","aal":"aal1"}',true);

@@ -8,8 +8,9 @@ export function createMockSupabase() {
   let role =
     scenario === "gm" ||
     scenario === "r3_gm" ||
-    scenario === "r4_gm" ||
-    scenario === "r4_gm_reward"
+    ["r4_gm", "r4_gm_reward", "r4_gm_no_credits", "r4_gm_past_due"].includes(
+      scenario,
+    )
       ? "gm"
       : scenario === "admin"
         ? "admin"
@@ -193,12 +194,14 @@ export function createMockSupabase() {
     { id: uid, display_name: "Guilherme", role: "player" },
     { id: gm, display_name: "Mestre Eridan", role: "gm" },
   ];
-  const newSubscription = (owner_id: string): Row => ({
+  const staffRole = (name: string) =>
+    ["gm", "admin", "super_admin"].includes(name);
+  const newSubscription = (owner_id: string, ownerRole = "player"): Row => ({
     owner_id,
-    plan: null,
+    plan: staffRole(ownerRole) ? "lendario" : null,
     status: "active",
     current_period_end: null,
-    provider: null,
+    provider: staffRole(ownerRole) ? "staff" : null,
     provider_ref: null,
     updated_at: today.toISOString(),
   });
@@ -212,7 +215,9 @@ export function createMockSupabase() {
       },
       members[1],
     ],
-    guild_subscriptions: members.map((member) => newSubscription(member.id)),
+    guild_subscriptions: members.map((member) =>
+      newSubscription(member.id, member.id === uid ? role : member.role),
+    ),
     guild_characters: characters,
     guild_missions: missions,
     guild_reservations: [
@@ -463,16 +468,18 @@ export function createMockSupabase() {
     Object.assign(rows.profiles[0], { display_name: displayName });
     Object.assign(members[0], { display_name: displayName, role });
     Object.assign(rows.guild_subscriptions[0], {
-      plan: "explorador",
-      current_period_end: date(scenario === "r4_past_due" ? -6 : 25),
-      status:
-        scenario === "r4_past_due"
-          ? "past_due"
-          : scenario === "r4_canceled"
-            ? "canceled"
-            : "active",
+      plan: isGM ? "lendario" : "explorador",
+      current_period_end: isGM
+        ? null
+        : date(scenario === "r4_past_due" ? -6 : 25),
+      status: ["r4_past_due", "r4_gm_past_due"].includes(scenario)
+        ? "past_due"
+        : scenario === "r4_canceled"
+          ? "canceled"
+          : "active",
     });
     rows.guild_credits[0].balance = 3;
+    if (scenario === "r4_gm_no_credits") rows.guild_credits = [];
     // Keep the historical reservation independently cancellable (>48 hours).
     missions[0].starts_at = new Date(
       today.getTime() + 5 * 86400000,
@@ -544,7 +551,7 @@ export function createMockSupabase() {
     error: { code, message },
   });
   const isAdmin = () => role === "admin" || role === "super_admin";
-  const isStaff = () => role === "gm" || isAdmin();
+  const isStaff = () => staffRole(role);
   const authorized = () =>
     logged && (!enrolled || verified) && scenario !== "invalid_profile";
   const ownSubscriptionActive = () =>
@@ -1126,7 +1133,8 @@ export function createMockSupabase() {
               ? "Missão indisponível"
               : "A lista de espera só está disponível para mesas lotadas",
           );
-        if (!ownSubscriptionActive()) return reject(subscriptionDenied);
+        if (!isStaff() && !ownSubscriptionActive())
+          return reject(subscriptionDenied);
         const c = rows.guild_characters.find(
           (character) =>
             character.id === b.character_id && character.owner_id === uid,
@@ -1159,6 +1167,7 @@ export function createMockSupabase() {
         const credits = rows.guild_credits.find((row) => row.owner_id === uid);
         if (
           a === "reserve" &&
+          !isStaff() &&
           (!credits || (!credits.unlimited && credits.balance < 1))
         )
           return reject("Sem créditos no ciclo atual");
@@ -1178,9 +1187,12 @@ export function createMockSupabase() {
       if (a === "reserve") {
         const m = missions.find((x) => x.id === b.mission_id);
         if (m) m.booked++;
-        if (!rows.guild_credits[0].unlimited) rows.guild_credits[0].balance--;
+        const credits = rows.guild_credits.find((row) => row.owner_id === uid);
+        const spent = !isStaff() && !!credits && !credits.unlimited;
+        if (spent && credits) credits.balance--;
         rows.guild_reservations.push({
           id: "mock-res-new-" + ++sequence,
+          spent,
           owner_id: uid,
           mission_id: b.mission_id,
           character_id: b.character_id,
@@ -1197,7 +1209,11 @@ export function createMockSupabase() {
           r.status = "canceled";
           const m = missions.find((x) => x.id === r.mission_id);
           if (m) m.booked--;
-          if (!rows.guild_credits[0].unlimited) rows.guild_credits[0].balance++;
+          const credits = rows.guild_credits.find(
+            (row) => row.owner_id === uid,
+          );
+          // Older seeded reservations predate the explicit spent field.
+          if (credits && (r.spent ?? !credits.unlimited)) credits.balance++;
         }
       }
       return ok();
@@ -1223,7 +1239,9 @@ export function createMockSupabase() {
           };
           members.push(profile);
           rows.profiles.push(profile);
-          rows.guild_subscriptions.push(newSubscription(profile.id));
+          rows.guild_subscriptions.push(
+            newSubscription(profile.id, profile.role),
+          );
           return ok({ ok: true, audit: true });
         }
         return ok({
