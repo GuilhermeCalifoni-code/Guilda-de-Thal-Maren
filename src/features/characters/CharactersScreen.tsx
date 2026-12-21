@@ -4,10 +4,17 @@ import { useQueryClient } from "@tanstack/react-query";
 import type { Profile } from "../../app/roles";
 import { selectedRouteId } from "../../app/routes";
 import type { Char, Data } from "../../lib/types";
-import { usePortalData } from "../../lib/queries";
+import { usePortalData, usePurchases } from "../../lib/queries";
 import { guildRpc, invalidateAction } from "../../lib/rpc";
 import { peg, sheetFields } from "../../lib/rules";
-import { fmt, money, plural, field, n } from "../../lib/format";
+import {
+  fmt,
+  money,
+  plural,
+  field,
+  n,
+  formatContractDate,
+} from "../../lib/format";
 import {
   abilities,
   abilityShort,
@@ -115,11 +122,13 @@ function Fields({ char, keys }: { char: Char; keys: string[] }) {
 function CharacterRead({
   char,
   data,
+  role,
   levelUp,
   busy,
 }: {
   char: Char;
   data: Data;
+  role: string;
   levelUp: () => void;
   busy: boolean;
 }) {
@@ -142,6 +151,8 @@ function CharacterRead({
       (r) =>
         r.character_id === char.id && ["attended", "absent"].includes(r.status),
     );
+  const purchases = usePurchases({ uid: char.owner_id, role }, true, char.id);
+  const recent = (purchases.data ?? []) as import("../../lib/types").Purchase[];
   const hp = Number(d.hp_current),
     hpMax = Number(d.hp_max);
   const route = "/personagens/" + encodeURIComponent(char.id);
@@ -352,6 +363,31 @@ function CharacterRead({
                 ) : (
                   <p>Nenhum item na mochila.</p>
                 )}
+                <div className="ln-recent-purchases">
+                  <h4>Compras recentes</h4>
+                  {purchases.isPending ? (
+                    <p>Consultando compras…</p>
+                  ) : purchases.isError ? (
+                    <Notice alert>Não foi possível consultar compras.</Notice>
+                  ) : recent.length ? (
+                    <ul>
+                      {recent.map((p) => (
+                        <li key={p.id}>
+                          <span>
+                            <strong>
+                              {data.items.find((item) => item.id === p.item_id)
+                                ?.name || "Item"}
+                            </strong>
+                            <small>{formatContractDate(p.created_at)}</small>
+                          </span>
+                          <span>{money(p.price_cp)}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p>Nenhuma compra registrada.</p>
+                  )}
+                </div>
               </Card>
               <Card>
                 <h3>Histórico de aventuras</h3>
@@ -588,6 +624,7 @@ export function CharactersScreen({
           )}
           {char ? (
             <CharacterRead
+              role={profile.role}
               key={char.id}
               char={char}
               data={data}

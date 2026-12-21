@@ -11,20 +11,22 @@ import "../game.css";
 import { paths, screenForPath, FeatureScreen, selectedRouteId } from "./routes";
 import { ToastRegion } from "../components/ui";
 import { Header } from "./shell/Header";
+import { ModeProvider } from "./shell/Mode";
+import { ProfileScreen } from "../features/profile/ProfileScreen";
 export function Layout({
   session,
   profile,
   onLogout,
   logoutBusy,
   logoutError,
-  onSecurity,
+  onProfileName,
 }: {
   session: Session;
   profile: Profile;
   onLogout: () => void;
   logoutBusy: boolean;
   logoutError: string;
-  onSecurity: () => void;
+  onProfileName: (name: string) => void;
 }) {
   const router = useNavigate(),
     location = useLocation(),
@@ -77,42 +79,58 @@ export function Layout({
     );
   return (
     <ToastRegion>
-      <div
-        className={
-          "dashboard guild-world game-world ln-shell room-" + current.id
-        }
+      <ModeProvider
+        key={session.user.id}
+        uid={session.user.id}
+        role={profile.role}
       >
-        <Header
-          uid={session.user.id}
-          profile={profile}
-          onLogout={onLogout}
-          logoutBusy={logoutBusy}
-          logoutError={logoutError}
-          onSecurity={onSecurity}
-        />
-        <main className="dashboard-main">
-          <div className="dash-content">
-            <div className="room-stage" key={current.id}>
-              {current.id === "accounts" && profile.role === "super_admin" ? (
-                <Accounts uid={session.user.id} />
-              ) : (
-                <FeatureScreen
-                  key={current.id}
-                  page={current.id}
-                  uid={session.user.id}
-                  profile={profile}
-                  navigate={navigate}
-                />
+        <div
+          className={
+            "dashboard guild-world game-world ln-shell room-" + current.id
+          }
+        >
+          <Header
+            uid={session.user.id}
+            profile={profile}
+            onLogout={onLogout}
+            logoutBusy={logoutBusy}
+            logoutError={logoutError}
+          />
+          <main className="dashboard-main">
+            <div className="dash-content">
+              <div className="room-stage" key={current.id}>
+                {current.id === "profile" ? (
+                  <ProfileScreen
+                    uid={session.user.id}
+                    profile={profile}
+                    email={session.user.email ?? ""}
+                    onProfileName={onProfileName}
+                    onLogout={onLogout}
+                    logoutBusy={logoutBusy}
+                    logoutError={logoutError}
+                  />
+                ) : current.id === "accounts" &&
+                  profile.role === "super_admin" ? (
+                  <Accounts uid={session.user.id} />
+                ) : (
+                  <FeatureScreen
+                    key={current.id}
+                    page={current.id}
+                    uid={session.user.id}
+                    profile={profile}
+                    navigate={navigate}
+                  />
+                )}
+              </div>
+              {current.id !== "home" && (
+                <footer className="dash-footer">
+                  THAL’MAREN · D&D 5e — 2014 · V0.12.0
+                </footer>
               )}
             </div>
-            {current.id !== "home" && (
-              <footer className="dash-footer">
-                THAL’MAREN · D&D 5e — 2014 · V0.12.0
-              </footer>
-            )}
-          </div>
-        </main>
-      </div>
+          </main>
+        </div>
+      </ModeProvider>
     </ToastRegion>
   );
 }

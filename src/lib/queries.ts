@@ -6,9 +6,17 @@ type Resource = keyof Data;
 type Scope = { uid: string; role: string };
 export const resourceKey = (scope: Scope, key: Resource) =>
   ["guild", scope.uid, scope.role, key] as const;
-const query = (key: Resource, scope: Scope, enabled: boolean) =>
+const query = (
+  key: Resource,
+  scope: Scope,
+  enabled: boolean,
+  characterId?: string,
+) =>
   useQuery({
-    queryKey: resourceKey(scope, key),
+    queryKey:
+      characterId && key === "purchases"
+        ? [...resourceKey(scope, key), characterId]
+        : resourceKey(scope, key),
     enabled: enabled && !!supabase,
     queryFn: async () => {
       if (!supabase) throw new Error("Banco indisponível.");
@@ -44,12 +52,15 @@ const query = (key: Resource, scope: Scope, enabled: boolean) =>
             .select("*")
             .order("created_at", { ascending: false })
             .limit(30),
-        purchases: () =>
-          db
+        purchases: () => {
+          const purchase = db
             .from("guild_purchases")
             .select("id,character_id,item_id,price_cp,created_at")
-            .order("created_at", { ascending: false })
-            .limit(100),
+            .order("created_at", { ascending: false });
+          return characterId
+            ? purchase.eq("character_id", characterId).limit(10)
+            : purchase.limit(100);
+        },
         waitlist: () => db.from("guild_waitlist").select("*"),
         notifications: () =>
           db
@@ -89,8 +100,11 @@ export const useMembers = (scope: Scope, enabled = true) =>
   query("members", scope, enabled);
 export const useEvents = (scope: Scope, enabled = true) =>
   query("events", scope, enabled);
-export const usePurchases = (scope: Scope, enabled = true) =>
-  query("purchases", scope, enabled);
+export const usePurchases = (
+  scope: Scope,
+  enabled = true,
+  characterId?: string,
+) => query("purchases", scope, enabled, characterId);
 const needs: Record<string, Resource[]> = {
   notifications: ["notifications"],
   home: [
@@ -102,14 +116,7 @@ const needs: Record<string, Resource[]> = {
     "missions",
   ],
   characters: ["reservations", "inventory", "characters", "items", "missions"],
-  missions: [
-    "members",
-    "reservations",
-    "waitlist",
-    "characters",
-    "credits",
-    "missions",
-  ],
+  missions: ["reservations", "waitlist", "characters", "credits", "missions"],
   market: ["items", "credits", "characters", "purchases"],
   library: ["lore"],
   rumors: ["missions", "rumors"],
@@ -157,4 +164,33 @@ export function usePortalData(page: string, uid: string, role: string) {
       await Promise.all(active.map((q) => q.refetch()));
     },
   };
+}
+
+export function useSubscription(scope: Scope, enabled = true) {
+  return useQuery({
+    queryKey: ["guild-subscription", scope.uid, scope.role],
+    enabled: enabled && !!supabase,
+    queryFn: async () => {
+      if (!supabase) throw new Error("Banco indisponível.");
+      const result = await supabase
+        .from("guild_subscriptions")
+        .select("*")
+        .eq("owner_id", scope.uid);
+      if (result.error) throw new Error(result.error.message);
+      return (result.data?.[0] ?? null) as
+        import("./types").Subscription | null;
+    },
+  });
+}
+export function useMasterNames(scope: Scope) {
+  return useQuery({
+    queryKey: ["guild-master-names", scope.uid, scope.role],
+    enabled: !!supabase,
+    queryFn: async () => {
+      if (!supabase) throw new Error("Banco indisponível.");
+      const result = await supabase.rpc("guild_master_names");
+      if (result.error) throw new Error(result.error.message);
+      return (result.data ?? []) as import("./types").MasterName[];
+    },
+  });
 }

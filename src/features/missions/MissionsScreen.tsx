@@ -3,7 +3,12 @@ import { Link, useLocation, useNavigate } from "react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { Profile } from "../../app/roles";
 import { selectedRouteId } from "../../app/routes";
-import { usePortalData, useReports } from "../../lib/queries";
+import {
+  usePortalData,
+  useReports,
+  useMasterNames,
+  useSubscription,
+} from "../../lib/queries";
 import { guildRpc, invalidateAction } from "../../lib/rpc";
 import { supabase } from "../../lib/supabase";
 import { useActiveCharacter } from "../../lib/activeCharacter";
@@ -30,6 +35,12 @@ import {
   Monogram,
 } from "../../components/ui";
 import { ActiveCharacter } from "../../components/ui/ActiveCharacter";
+import {
+  effectiveWallet,
+  isStaff,
+  subscriptionStatus,
+} from "../../lib/account";
+import { SubscriptionNotice } from "../profile/SubscriptionNotice";
 const filters = ["Para mim", "Minhas reservas", "Todos", "Encerrados"] as const;
 function Cover({ m, large = false }: { m: Mission; large?: boolean }) {
   return (
@@ -53,7 +64,6 @@ function Cover({ m, large = false }: { m: Mission; large?: boolean }) {
 export function MissionsScreen({
   uid,
   profile,
-  navigate,
 }: {
   uid: string;
   profile: Profile;
@@ -71,7 +81,17 @@ export function MissionsScreen({
   const reports = useReports(scope);
   const chars = data.characters.filter((c) => c.owner_id === uid);
   const { char, select } = useActiveCharacter(uid, chars);
-  const wallet = data.credits.find((c) => c.owner_id === uid);
+  const staff = isStaff(profile.role);
+  const subscription = useSubscription(scope, !staff);
+  const status = subscriptionStatus(
+    profile.role,
+    subscription.data ?? undefined,
+  );
+  const wallet = effectiveWallet(
+    profile.role,
+    data.credits.find((c) => c.owner_id === uid),
+    uid,
+  );
   const [filter, setFilter] = useState<string>("Para mim"),
     [search, setSearch] = useState(""),
     [filtersOpen, setFiltersOpen] = useState(false),
@@ -129,21 +149,7 @@ export function MissionsScreen({
     refetchInterval: 30000,
     retry: false,
   });
-  const master = useQuery({
-    queryKey: ["guild-master-name", uid, current?.gm_id],
-    enabled: !!supabase && !!current && current.gm_id !== uid,
-    queryFn: async () => {
-      if (!supabase || !current) return null;
-      const res = await supabase
-        .from("profiles")
-        .select("display_name")
-        .eq("id", current.gm_id)
-        .single();
-      return res.error ? null : (res.data?.display_name as string | undefined);
-    },
-    staleTime: 30000,
-    retry: false,
-  });
+  const masterNames = useMasterNames(scope);
   const visible = data.missions.filter((m) => {
     const future = m.status === "open" && Date.parse(m.starts_at) > now,
       r = resFor(m.id),
@@ -191,6 +197,10 @@ export function MissionsScreen({
   const action = current
     ? getContractAction({
         mission: current,
+        uid,
+        staff,
+        subscription: status,
+        subscriptionReady: staff || subscription.isSuccess,
         character: char,
         wallet,
         reservation,
@@ -209,7 +219,7 @@ export function MissionsScreen({
           m.title +
           ". " +
           (wallet?.unlimited
-            ? "Seu plano é ilimitado."
+            ? "Créditos ilimitados. Nenhum crédito será consumido."
             : "Será consumido um crédito do ciclo atual."),
         run: () =>
           void act(
@@ -222,12 +232,16 @@ export function MissionsScreen({
       setConfirm({
         title: "Cancelar reserva",
         content:
-          "Seu nome será retirado do contrato. O crédito gasto será restituído se pertencer ao ciclo atual. O cancelamento é permitido até 48 horas antes.",
+          r.spent === false
+            ? "Seu nome será retirado do contrato. Nenhum crédito foi consumido. O cancelamento é permitido até 48 horas antes."
+            : "Seu nome será retirado do contrato. O crédito gasto será restituído se pertencer ao ciclo atual. O cancelamento é permitido até 48 horas antes.",
         run: () =>
           void act(
             "cancel",
             { reservation_id: r.id },
-            "Reserva cancelada. Crédito devolvido se pertencente ao ciclo atual.",
+            r.spent === false
+              ? "Reserva de cortesia cancelada."
+              : "Reserva cancelada. Crédito devolvido se pertencente ao ciclo atual.",
           ),
       });
     } else if (a.kind === "wait_join" && char)
@@ -246,8 +260,7 @@ export function MissionsScreen({
   const masterName =
     current?.gm_id === uid
       ? profile.display_name
-      : master.data ||
-        data.members.find((m) => m.id === current?.gm_id)?.display_name ||
+      : masterNames.data?.find((m) => m.id === current?.gm_id)?.display_name ||
         "Mestre da Guilda";
   const report = (reports.data || ([] as Report[])).find(
     (r: Report) => r.mission_id === current?.id,
@@ -278,6 +291,11 @@ export function MissionsScreen({
         )
       )}
       {a.legend && a.kind !== "disabled" && !busy && <small>{a.legend}</small>}
+      {a.status === "own" && staff && (
+        <Link className="ln-r3-link ln-own-link" to="/mestres">
+          Abrir no modo mestre →
+        </Link>
+      )}
     </div>
   );
   return (
@@ -288,6 +306,22 @@ export function MissionsScreen({
       }
       aria-label="Contratos"
     >
+      <SubscriptionNotice
+        role={profile.role}
+        status={status}
+        ready={subscription.isSuccess}
+      />
+      {subscription.isError && !staff && (
+        <Notice alert>
+          Não foi possível consultar a assinatura.{" "}
+          <button
+            className="ln-text-button"
+            onClick={() => void subscription.refetch()}
+          >
+            Tentar novamente
+          </button>
+        </Notice>
+      )}
       <div className="ln-contract-list-region">
         <header className="ln-r2-pagehead">
           <div>
@@ -301,11 +335,6 @@ export function MissionsScreen({
             wallet={wallet}
           />
         </header>
-        {profile.role !== "player" && (
-          <Button variant="ghost" onClick={() => navigate("master")}>
-            + Afixar contrato
-          </Button>
-        )}
       </div>
       {(error || queryError) && <Notice alert>{error || queryError}</Notice>}
       {notice && <Notice>{notice}</Notice>}
@@ -381,7 +410,21 @@ export function MissionsScreen({
           </p>
           <div className="ln-contract-grid">
             {visible.map((m) => {
-              const state = contractStatus(m, resFor(m.id), waitFor(m.id), now);
+              const rawState = contractStatus(
+                m,
+                resFor(m.id),
+                waitFor(m.id),
+                now,
+              );
+              const state =
+                m.gm_id === uid && m.status === "open"
+                  ? "own"
+                  : !staff &&
+                      subscription.isSuccess &&
+                      status !== "active" &&
+                      ["open", "full"].includes(rawState)
+                    ? "inactive"
+                    : rawState;
               return (
                 <Link
                   key={m.id}
@@ -464,7 +507,10 @@ export function MissionsScreen({
                         " " +
                         plural(current.duration_minutes, "minuto", "minutos"),
                     ],
-                    ["Mestre", masterName],
+                    [
+                      "Mestre",
+                      masterName + (current.gm_id === uid ? " (você)" : ""),
+                    ],
                     ["Níveis", current.band + "–" + (current.band + 3)],
                     ["Recompensa", current.difficulty + " PEG"],
                   ].map(([label, value]) => (

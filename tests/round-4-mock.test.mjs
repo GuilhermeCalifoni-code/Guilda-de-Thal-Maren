@@ -355,3 +355,33 @@ test("provisionamento: quatro perfis staff Lendário e jogadora ativa sem plano"
     assert.equal(subscription.current_period_end, null);
   }
 });
+
+test("perfil: só nome de exibição próprio pode ser alterado diretamente", async () => {
+  const db = mock("r4_gm");
+  const user = (await db.auth.getUser()).data.user;
+  const updated = await db
+    .from("profiles")
+    .update({ display_name: "  Novo nome  " })
+    .eq("id", user.id)
+    .select("display_name")
+    .single();
+  assert.equal(updated.error, null);
+  assert.equal(updated.data.display_name, "Novo nome");
+  assert.equal(
+    (await db.rpc("guild_master_names")).data.find((p) => p.id === user.id)
+      .display_name,
+    "Novo nome",
+  );
+  for (const [value, id] of [
+    [{ role: "super_admin" }, user.id],
+    [{ display_name: "Outro" }, "mock-gm"],
+    [{ display_name: " " }, user.id],
+  ]) {
+    const response = await db.from("profiles").update(value).eq("id", id);
+    assert.equal(response.error?.code, "42501");
+  }
+  assert.equal(
+    (await table(db, "profiles")).find((p) => p.id === user.id).role,
+    "gm",
+  );
+});

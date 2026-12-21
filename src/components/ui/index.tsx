@@ -76,6 +76,8 @@ export const states = {
   pending: "Aguardando revisão",
   changes_requested: "Revisão solicitada",
   open: "Disponível",
+  own: "Você mestra",
+  inactive: "Assinatura inativa",
 } as const;
 export type BadgeState = keyof typeof states;
 export function StatusBadge({ state }: { state: BadgeState }) {

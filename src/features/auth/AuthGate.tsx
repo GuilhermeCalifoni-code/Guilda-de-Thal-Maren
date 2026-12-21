@@ -10,7 +10,6 @@ import { supabase, chooseSessionPersistence } from "../../lib/supabase";
 import { validRole, normalizeEmail, loginError } from "../../auth-utils.mjs";
 import { Layout } from "../../app/Layout";
 import type { Profile } from "../../app/roles";
-import { AccountSecurity } from "./AccountSecurity";
 function Icon({ name }: { name: string }) {
   const paths: Record<string, ReactNode> = {
     mail: (
@@ -84,7 +83,6 @@ export function AuthGate() {
     [caps, setCaps] = useState(false),
     [remember, setRemember] = useState(true),
     [help, setHelp] = useState(false),
-    [security, setSecurity] = useState(false),
     [code, setCode] = useState("");
   const helpRef = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -94,7 +92,6 @@ export function AuthGate() {
     } = supabase.auth.onAuthStateChange((_event, next) => {
       setSession(next);
       setReady(true);
-      if (!next) setSecurity(false);
     });
     const timer = setTimeout(() => setReady(true), 12000);
     return () => {
@@ -142,7 +139,7 @@ export function AuthGate() {
           );
         const p = await db
           .from("profiles")
-          .select("display_name,role")
+          .select("display_name,role,created_at")
           .eq("id", uid)
           .single();
         if (p.error || !p.data || !validRole(p.data.role))
@@ -217,7 +214,6 @@ export function AuthGate() {
       if (error) throw error;
       setShow(false);
       setCode("");
-      setSecurity(false);
     } catch {
       setError("Não foi possível sair. Tente novamente.");
     } finally {
@@ -258,9 +254,14 @@ export function AuthGate() {
           onLogout={logout}
           logoutBusy={busy}
           logoutError={error}
-          onSecurity={() => setSecurity(true)}
+          onProfileName={(display_name) =>
+            setAccess((a) =>
+              a && a.uid === session.user.id
+                ? { ...a, profile: { ...a.profile, display_name } }
+                : a,
+            )
+          }
         />
-        {security && <AccountSecurity close={() => setSecurity(false)} />}
       </>
     );
   return (

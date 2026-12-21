@@ -46,3 +46,6 @@
   outline: 2px solid var(--ln-brass);
   outline-offset: 2px;
 }
+:root {
+  --ln-mode-master: var(--ln-alert);
+}

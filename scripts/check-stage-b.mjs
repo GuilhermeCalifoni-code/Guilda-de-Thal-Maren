@@ -27,15 +27,15 @@ try {
  console.log('Login: máscara da senha, Caps Lock, manter conectado, recuperação/contato, carregamento, erro e sucesso OK');
  await p.getByRole('button',{name:'Menu da conta'}).click();await expect(p.locator('.ln-avatar-menu')).toContainText('Jogador');
  await expect(p.locator('.ln-avatar-menu').getByText('Sala dos Mestres')).toHaveCount(0);
- await p.getByRole('button',{name:'Segurança da conta'}).click();const dialog=p.getByRole('dialog');await expect(dialog).toBeVisible();
+ await p.getByRole('link',{name:'Meu perfil'}).click();const dialog=p.locator('.ln-profile-security');await expect(dialog).toBeVisible();await dialog.getByRole('button',{name:'Trocar senha'}).click();
  await dialog.locator('[name=newPassword]').fill('Mock-New-password-1');await dialog.locator('[name=confirmPassword]').fill('Mock-New-password-1');await dialog.getByRole('button',{name:'Salvar nova senha'}).click();
  await expect(dialog.getByRole('status')).toContainText('Senha alterada com sucesso');
- await dialog.getByRole('button',{name:'Configurar segundo fator'}).click();await expect(dialog.getByText('Inserir chave manualmente')).toBeVisible();
+ await dialog.getByRole('button',{name:'Ligar'}).click();await expect(dialog.getByText('Inserir chave manualmente')).toBeVisible();
  await dialog.getByRole('button',{name:'Cancelar configuração'}).click();await expect(dialog.getByRole('status')).toContainText('Configuração cancelada');
- await dialog.getByRole('button',{name:'Configurar segundo fator'}).click();await dialog.getByLabel('Código de seis dígitos').fill('123456');await dialog.getByRole('button',{name:'Confirmar proteção'}).click();
- await expect(dialog.getByRole('status')).toContainText('Segundo fator ativado');await expect(dialog).toContainText('Seu aplicativo autenticador está vinculado');
- p.once('dialog',d=>d.accept());await dialog.getByRole('button',{name:'Encerrar outras sessões'}).click();await expect(dialog.getByRole('status')).toContainText('Sessões dos outros dispositivos revogadas');
- await dialog.getByRole('button',{name:'Fechar configurações de segurança'}).click();await expect(p.locator('.ln-header')).toBeVisible();
+ await dialog.getByRole('button',{name:'Ligar'}).click();await dialog.getByLabel('Código de seis dígitos').fill('123456');await dialog.getByRole('button',{name:'Confirmar proteção'}).click();
+ await expect(dialog.getByRole('status')).toContainText('Segundo fator ativado');await expect(dialog).toContainText('Ligada');
+ await dialog.getByText('Outros dispositivos',{exact:true}).click();p.once('dialog',d=>d.accept());await dialog.getByRole('button',{name:'Encerrar outras sessões'}).click();await expect(dialog.getByRole('status')).toContainText('Sessões dos outros dispositivos revogadas');
+ await expect(p.locator('.ln-header')).toBeVisible();
  await p.getByRole('button',{name:'Menu da conta'}).click();await p.getByRole('button',{name:'Sair',exact:true}).click();await expect(p.locator('#guild-email')).toBeVisible();
  console.log('Segurança: menu, senha, ativação/cancelamento de MFA, outras sessões e saída OK (fixture)');
  await p.goto(base+'/?mock=mfa');await expect(p.getByRole('heading',{name:'Segundo fator'})).toBeVisible();await p.getByRole('button',{name:'Perdi meu autenticador'}).click();await expect(p.getByRole('dialog')).toBeVisible();await p.getByRole('button',{name:'Voltar',exact:true}).click();
@@ -48,8 +48,9 @@ try {
  for(const [scenario,allowed] of [['player',[]],['gm',['Sala dos Mestres']],['admin',['Sala dos Mestres','Administração']],['super_admin',['Sala dos Mestres','Administração','Gestão de acessos']]]){
   await p.goto(base+'/?mock='+scenario);await expect(p.locator('.ln-nav')).toBeVisible();await expect(p.locator('.ln-nav a')).toHaveText(expected);
   await p.getByRole('button',{name:'Menu da conta'}).click();
-  for(const name of ['Sala dos Mestres','Administração','Gestão de acessos'])await expect(p.locator('.ln-avatar-menu').getByRole('link',{name,exact:true})).toHaveCount(allowed.includes(name)?1:0);
+  for(const name of ['Sala dos Mestres','Administração','Gestão de acessos'])await expect(p.locator('.ln-avatar-menu').getByRole('link',{name,exact:true})).toHaveCount(0);
   await p.keyboard.press('Escape');await expect(p.locator('.ln-avatar-menu')).toHaveCount(0);
+  if(allowed.length){await p.locator('.ln-mode-desktop').getByRole('button',{name:'Mestre',exact:true}).click();await expect(p).toHaveURL(base+'/mestres');for(const name of ['Sala dos Mestres','Administração','Gestão de acessos'])await expect(p.locator('.ln-nav').getByRole('link',{name,exact:true})).toHaveCount(allowed.includes(name)?1:0);await p.locator('.ln-mode-desktop').getByRole('button',{name:'Jogador',exact:true}).click();await expect(p).toHaveURL(base+'/');}
  }
  console.log('Cabeçalho: sete lugares e menu por cargo OK');
  await p.goto(base+'/?mock=player');await expect(p.locator('.ln-unread')).toHaveText('2');await expect(p.locator('.ln-message')).toHaveAttribute('aria-label','Mensagens, 2 não lidas');

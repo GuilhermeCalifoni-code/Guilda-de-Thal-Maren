@@ -502,6 +502,58 @@ export function createMockSupabase() {
         gold_awarded_cp: 0,
       });
     }
+    if (scenario === "r4_notices") {
+      rows.guild_notifications = [
+        [
+          "reservation",
+          "Sua reserva em A Ponte das Sombras foi confirmada.",
+          missions[0].id,
+        ],
+        ["cancellation", "Sua reserva foi cancelada.", missions[1].id],
+        ["vacancy", "Abriu uma vaga em Ruínas de Pedra Negra.", missions[2].id],
+        ["reward", "Sua recompensa foi registrada.", characters[0].id],
+        ["level", "Seu personagem pode subir de nível.", characters[0].id],
+        ["purchase", "O escudo foi entregue na mochila.", characters[0].id],
+        ["sheet", "O mestre revisou a ficha.", characters[0].id],
+        ["unknown", "A Guilda tem um aviso.", null],
+      ].map(([kind, message, target_id], i) => ({
+        id: "r4-notice-" + i,
+        kind,
+        message,
+        target_id,
+        read_at: i < 3 ? null : date(-i),
+        created_at: date(-i),
+      }));
+      rows.guild_purchases = Array.from({ length: 12 }, (_, i) => ({
+        id: "r4-purchase-" + i,
+        character_id: characters[0].id,
+        item_id: items[i % items.length].id,
+        price_cp: items[i % items.length].price_cp,
+        created_at: date(-i),
+      }));
+      rows.guild_purchases.push({
+        id: "r4-purchase-other",
+        character_id: characters[1].id,
+        item_id: items[0].id,
+        price_cp: 9999,
+        created_at: date(0),
+      });
+      const interrupted = mission(
+        "r4-interrupted",
+        "A travessia interrompida",
+        2,
+        -5,
+        3,
+        "closed",
+      );
+      missions.push(interrupted);
+      rows.guild_reports.push({
+        mission_id: interrupted.id,
+        result: "Interrompida",
+        narrative: "A companhia interrompeu a expedição e retornou à Guilda.",
+        created_at: date(-5),
+      });
+    }
     if (scenario === "r4_missing_subscription")
       rows.guild_subscriptions = rows.guild_subscriptions.filter(
         (row) => row.owner_id !== uid,
@@ -686,15 +738,27 @@ export function createMockSupabase() {
           : [];
       let single = false;
       let writeError = false;
+      let profileUpdate: string | undefined;
+      let ownProfileFilter = false;
       const q = {
         select: (_columns: string) => q,
-        // In A, direct writes are deliberately denied; no client-side bypass.
+        // Only own display_name has direct UPDATE permission; subscriptions remain read-only.
         insert: (_values: unknown) => {
           writeError = true;
           return q;
         },
-        update: (_values: unknown) => {
-          writeError = true;
+        update: (values: unknown) => {
+          const v = values as Row;
+          if (
+            table === "profiles" &&
+            authorized() &&
+            Object.keys(v).length === 1 &&
+            typeof v.display_name === "string" &&
+            v.display_name.trim().length >= 1 &&
+            v.display_name.trim().length <= 80
+          )
+            profileUpdate = v.display_name.trim();
+          else writeError = true;
           return q;
         },
         delete: () => {
@@ -702,6 +766,7 @@ export function createMockSupabase() {
           return q;
         },
         eq: (key: string, value: unknown) => {
+          if (key === "id" && value === uid) ownProfileFilter = true;
           result = result.filter((r) => r[key] === value);
           return q;
         },
@@ -731,12 +796,24 @@ export function createMockSupabase() {
           single = true;
           return q;
         },
-        then: (resolve: (r: any) => void) =>
-          Promise.resolve(
+        then: (resolve: (r: any) => void) => {
+          if (profileUpdate !== undefined) {
+            if (!ownProfileFilter) writeError = true;
+            else {
+              const profile = rows.profiles.find((p) => p.id === uid);
+              if (profile) {
+                profile.display_name = profileUpdate;
+                members[0].display_name = profileUpdate;
+                result = [clone(profile)];
+              }
+            }
+          }
+          return Promise.resolve(
             writeError
               ? reject("Permissão insuficiente", "42501")
               : ok(single ? result[0] || null : result),
-          ).then(resolve),
+          ).then(resolve);
+        },
       };
       return q;
     },

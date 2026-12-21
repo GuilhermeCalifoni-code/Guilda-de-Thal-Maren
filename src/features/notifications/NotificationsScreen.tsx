@@ -106,14 +106,12 @@ export function NotificationsScreen({
                         <span className="ln-sr-only">Não lida</span>
                       )}
                       <p>{note.message}</p>
-                      {kind.contract && note.target_id && (
+                      {kind.path && kind.link && note.target_id && (
                         <Link
                           className="ln-r3-link"
-                          to={
-                            "/contratos/" + encodeURIComponent(note.target_id)
-                          }
+                          to={kind.path + encodeURIComponent(note.target_id)}
                         >
-                          Abrir o contrato →
+                          {kind.link} →
                         </Link>
                       )}
                     </div>
