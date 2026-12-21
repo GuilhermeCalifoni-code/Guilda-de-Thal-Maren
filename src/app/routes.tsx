@@ -27,6 +27,7 @@ const routeDefinitions = [
   ...Object.entries(paths).map(([id, path]) => ({ id, path })),
   { id: "missions", path: "/contratos/:id" },
   { id: "characters", path: "/personagens/:id" },
+  { id: "characters", path: "/personagens/:id/editar" },
   { id: "library", path: "/biblioteca/:id" },
   { id: "missions", path: "/mesa/:missionId" },
 ];

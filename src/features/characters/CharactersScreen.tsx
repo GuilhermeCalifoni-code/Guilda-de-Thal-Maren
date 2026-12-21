@@ -1,585 +1,643 @@
+import { useEffect, useState, type FormEvent } from "react";
+import { Link, useLocation, useNavigate } from "react-router";
+import { useQueryClient } from "@tanstack/react-query";
 import type { Profile } from "../../app/roles";
-import { usePortalFeature } from "../usePortalFeature";
+import { selectedRouteId } from "../../app/routes";
+import type { Char, Data } from "../../lib/types";
+import { usePortalData } from "../../lib/queries";
+import { guildRpc, invalidateAction } from "../../lib/rpc";
+import { peg, sheetFields } from "../../lib/rules";
+import { fmt, money, plural, field, n } from "../../lib/format";
 import {
-  Art,
-  Banner,
-  Empty,
-  Select,
-  FormBox,
-  Stats,
-  Dialog,
-  Inscription,
-  ItemGlyph,
-  BoardSymbol,
-  BoardTree,
-  BoardNode,
-  MissionCard,
-  type BoardBranch,
-} from "../../components/portal";
+  abilities,
+  abilityShort,
+  skills,
+  modifier,
+  proficiencyBonus,
+  skillBonus,
+  signed,
+  parseSkills,
+  parseSavingThrows,
+} from "../../lib/sheet";
 import {
-  peg,
-  difficulty,
-  bands,
-  bandNames,
-  categories,
-  loreCats,
-  sheetFields,
-  sheetSections,
-  reviewLabel,
-  price,
-  cycle,
-} from "../../lib/rules";
-import { fmt, money, field, n, localDate } from "../../lib/format";
-import type {
-  Char,
-  Mission,
-  Reservation,
-  Item,
-  Lore,
-  Rumor,
-  Report,
-  Credit,
-  Inventory,
-  Member,
-  Wait,
+  Button,
+  Card,
+  StatTile,
+  Tabs,
   Notice,
-  Purchase,
-  Event,
-  Data,
-} from "../../lib/types";
+  EmptyState,
+  StatusBadge,
+  Monogram,
+  ConfirmDialog,
+} from "../../components/ui";
+import { CharacterEditor } from "./CharacterEditor";
+const tabs = [
+  "Visão geral",
+  "Magias",
+  "Equipamento",
+  "Personalidade",
+  "Anotações",
+];
+const standard = [15, 14, 13, 12, 10, 8];
+function Creation({
+  onClose,
+  create,
+  busy,
+}: {
+  onClose: () => void;
+  create: (e: FormEvent<HTMLFormElement>) => void;
+  busy: boolean;
+}) {
+  return (
+    <Card className="ln-create-character">
+      <h2>Registrar personagem — nível 1</h2>
+      <form onSubmit={create}>
+        <div className="ln-edit-fields">
+          <label>
+            Nome
+            <input name="name" maxLength={80} required />
+          </label>
+          <label>
+            Raça / ancestralidade
+            <input name="ancestry" maxLength={80} required />
+          </label>
+          <label>
+            Classe
+            <input name="class_name" maxLength={80} required />
+          </label>
+          <label>
+            História
+            <textarea name="bio" maxLength={5000} rows={3} />
+          </label>
+        </div>
+        <p>
+          Distribua a matriz padrão 15, 14, 13, 12, 10, 8, usando cada valor uma
+          vez.
+        </p>
+        <div className="ln-ability-grid">
+          {abilityShort.map((key, i) => (
+            <label key={key}>
+              {abilities[i]}
+              <select name={key} defaultValue={standard[i]}>
+                {standard.map((v) => (
+                  <option key={v}>{v}</option>
+                ))}
+              </select>
+            </label>
+          ))}
+        </div>
+        <div className="ln-sheet-actions">
+          <Button onClick={onClose} disabled={busy}>
+            Cancelar
+          </Button>
+          <Button variant="primary" type="submit" disabled={busy}>
+            Criar ficha
+          </Button>
+        </div>
+      </form>
+    </Card>
+  );
+}
+function Fields({ char, keys }: { char: Char; keys: string[] }) {
+  return (
+    <div className="ln-sheet-fields">
+      {keys.map((key) => (
+        <div key={key}>
+          <h4>{sheetFields.find(([k]) => k === key)?.[1]}</h4>
+          <p className="ln-preserve">
+            {char.sheet_details?.[key] || "Não registrado"}
+          </p>
+        </div>
+      ))}
+    </div>
+  );
+}
+function CharacterRead({
+  char,
+  data,
+  levelUp,
+  busy,
+}: {
+  char: Char;
+  data: Data;
+  levelUp: () => void;
+  busy: boolean;
+}) {
+  const [tab, setTab] = useState("Visão geral");
+  const d = char.sheet_details || {},
+    training = parseSkills(d.skills || ""),
+    saves = parseSavingThrows(d.saving_throws || "");
+  const next = peg[char.level],
+    previous = peg[Math.max(0, char.level - 1)] ?? 0,
+    remaining = next === undefined ? 0 : Math.max(0, next - char.peg),
+    progress =
+      next === undefined
+        ? 100
+        : Math.max(
+            0,
+            Math.min(100, (100 * (char.peg - previous)) / (next - previous)),
+          );
+  const inventory = data.inventory.filter((i) => i.character_id === char.id),
+    history = data.reservations.filter(
+      (r) =>
+        r.character_id === char.id && ["attended", "absent"].includes(r.status),
+    );
+  const hp = Number(d.hp_current),
+    hpMax = Number(d.hp_max);
+  const route = "/personagens/" + encodeURIComponent(char.id);
+  return (
+    <div className="ln-character-record">
+      <header className="ln-sheet-heading">
+        <div className="ln-sheet-portrait">
+          <svg viewBox="0 0 116 116" aria-hidden="true">
+            <circle cx="58" cy="58" r="55" className="ln-ring-track" />
+            <circle
+              cx="58"
+              cy="58"
+              r="55"
+              pathLength="100"
+              strokeDasharray={progress + " 100"}
+              className="ln-ring-progress"
+              transform="rotate(-90 58 58)"
+            />
+          </svg>
+          <Monogram name={char.name} size="large" />
+        </div>
+        <div className="ln-sheet-identity">
+          <h1>{char.name}</h1>
+          <p>
+            {char.ancestry} · {char.class_name}
+            {char.subclass ? " (" + char.subclass + ")" : ""} · Nível{" "}
+            {char.level} · {char.background || "Sem antecedente"}
+          </p>
+          <StatusBadge state={char.sheet_review} />
+        </div>
+        <div className="ln-sheet-actions">
+          <Link className="ln-ui-button ln-ui-secondary" to={route + "/editar"}>
+            Editar ficha
+          </Link>
+          <Button
+            variant="primary"
+            onClick={levelUp}
+            disabled={busy || next === undefined || remaining > 0}
+            reason={
+              busy
+                ? "Aguarde a conclusão da operação."
+                : next === undefined
+                  ? "Nível máximo alcançado."
+                  : "Faltam " + remaining + " PEG para subir de nível"
+            }
+          >
+            {next === undefined
+              ? "Nível máximo"
+              : "Subir para o nível " + (char.level + 1)}
+          </Button>
+        </div>
+      </header>
+      {char.sheet_review === "changes_requested" && (
+        <Notice alert>
+          O mestre pediu ajustes na ficha. Edite e envie de novo.
+        </Notice>
+      )}
+      <div className="ln-combat-grid">
+        <StatTile
+          label="Pontos de vida"
+          value={(d.hp_current || "—") + " / " + (d.hp_max || "—")}
+        >
+          {hpMax > 0 && Number.isFinite(hp) && (
+            <progress
+              aria-label="Pontos de vida"
+              value={Math.max(0, Math.min(hp, hpMax))}
+              max={hpMax}
+            />
+          )}
+        </StatTile>
+        <StatTile label="Classe de armadura" value={d.armor_class || "—"} />
+        <StatTile
+          label="Iniciativa"
+          value={d.initiative || signed(modifier(char.abilities[1] ?? 10))}
+        />
+        <StatTile label="Deslocamento" value={d.speed || "—"} />
+        <StatTile
+          label="Proficiência"
+          value={signed(proficiencyBonus(char.level))}
+        />
+      </div>
+      <div className="ln-ability-grid">
+        {abilities.map((ability, i) => (
+          <StatTile
+            key={ability}
+            label={ability}
+            value={signed(modifier(char.abilities[i] ?? 10))}
+            detail={char.abilities[i] ?? 10}
+            highlight={!!saves.trained[ability]}
+          />
+        ))}
+      </div>
+      <Tabs
+        label="Seções da ficha"
+        items={tabs}
+        value={tab}
+        onChange={setTab}
+      />
+      <div role="tabpanel" id="ln-sheet-tabpanel" aria-label={tab}>
+        {tab === "Visão geral" && (
+          <div className="ln-overview-grid">
+            <div>
+              <Card>
+                <h3>Perícias</h3>
+                <div className="ln-training-list">
+                  {skills.map(([name, i]) => (
+                    <div className="ln-training-row" key={name}>
+                      <span
+                        className={
+                          training.trained[name] ? "ln-skill-trained" : ""
+                        }
+                      >
+                        {training.trained[name] === "expert"
+                          ? "★"
+                          : training.trained[name]
+                            ? "●"
+                            : "○"}{" "}
+                        {name}
+                        <small>{abilityShort[i]}</small>
+                      </span>
+                      <strong>
+                        {signed(
+                          skillBonus(
+                            char.abilities[i] ?? 10,
+                            char.level,
+                            !!training.trained[name],
+                            training.trained[name] === "expert",
+                          ),
+                        )}
+                      </strong>
+                    </div>
+                  ))}
+                </div>
+                {training.other && (
+                  <>
+                    <h4>Outras anotações de perícias</h4>
+                    <p className="ln-preserve">{training.other}</p>
+                  </>
+                )}
+              </Card>
+              <Card>
+                <h3>Características</h3>
+                <Fields
+                  char={char}
+                  keys={["features", "feats", "proficiencies", "languages"]}
+                />
+              </Card>
+            </div>
+            <div>
+              <Card>
+                <h3>Testes de resistência</h3>
+                <div className="ln-training-list">
+                  {abilities.map((ability, i) => (
+                    <div className="ln-training-row" key={ability}>
+                      <span
+                        className={
+                          saves.trained[ability] ? "ln-skill-trained" : ""
+                        }
+                      >
+                        {saves.trained[ability] ? "●" : "○"} {ability}
+                      </span>
+                      <strong>
+                        {signed(
+                          skillBonus(
+                            char.abilities[i] ?? 10,
+                            char.level,
+                            !!saves.trained[ability],
+                          ),
+                        )}
+                      </strong>
+                    </div>
+                  ))}
+                </div>
+                {saves.other && <p className="ln-preserve">{saves.other}</p>}
+              </Card>
+              <Card>
+                <h3>Progressão</h3>
+                <p>
+                  Nível {char.level} · {char.peg} PEG{" "}
+                  {next !== undefined ? " / " + next : ""}
+                </p>
+                <progress
+                  aria-label="Progresso de nível"
+                  value={progress}
+                  max={100}
+                />
+                <small>
+                  {next === undefined
+                    ? "Nível máximo"
+                    : remaining
+                      ? remaining + " PEG até o próximo nível"
+                      : "Pronto para subir de nível"}
+                </small>
+              </Card>
+              <Card>
+                <h3>Bolsa e mochila</h3>
+                <strong>{money(char.gold_cp)}</strong>
+                {inventory.length ? (
+                  <ul className="ln-sheet-inventory">
+                    {inventory.map((item, i) => (
+                      <li key={item.item_id + "-" + i}>
+                        {data.items.find((entry) => entry.id === item.item_id)
+                          ?.name || "Item"}{" "}
+                        <span>×{item.quantity}</span>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p>Nenhum item na mochila.</p>
+                )}
+              </Card>
+              <Card>
+                <h3>Histórico de aventuras</h3>
+                {history.length ? (
+                  <ul className="ln-sheet-history">
+                    {history.map((r) => {
+                      const mission = data.missions.find(
+                        (m) => m.id === r.mission_id,
+                      );
+                      return (
+                        <li key={r.id}>
+                          <Link
+                            to={
+                              "/contratos/" + encodeURIComponent(r.mission_id)
+                            }
+                          >
+                            {mission?.title || "Contrato"}
+                          </Link>
+                          <small>
+                            {r.status === "attended" ? "Realizada" : "Ausência"}{" "}
+                            · {r.peg_awarded} PEG · {money(r.gold_awarded_cp)}
+                            {mission ? " · " + fmt(mission.starts_at) : ""}
+                          </small>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                ) : (
+                  <p>Nenhuma aventura registrada.</p>
+                )}
+              </Card>
+            </div>
+          </div>
+        )}
+        {tab === "Magias" && (
+          <Card>
+            <Fields char={char} keys={["spells", "spell_slots"]} />
+          </Card>
+        )}
+        {tab === "Equipamento" && (
+          <Card>
+            <Fields char={char} keys={["equipment"]} />
+            <h3>Inventário</h3>
+            <p>{money(char.gold_cp)}</p>
+            {inventory.map((item, i) => (
+              <p key={item.item_id + "-" + i}>
+                {data.items.find((entry) => entry.id === item.item_id)?.name ||
+                  "Item"}{" "}
+                · ×{item.quantity}
+              </p>
+            ))}
+          </Card>
+        )}
+        {tab === "Personalidade" && (
+          <Card>
+            <Fields
+              char={char}
+              keys={[
+                "alignment",
+                "appearance",
+                "personality",
+                "ideals",
+                "bonds",
+                "flaws",
+              ]}
+            />
+            <h4>História</h4>
+            <p className="ln-preserve">{char.bio || "Não registrada"}</p>
+          </Card>
+        )}
+        {tab === "Anotações" && (
+          <Card>
+            <h3>Anotações de ficha</h3>
+            <p className="ln-preserve">
+              {char.sheet_notes || "Nenhuma anotação."}
+            </p>
+          </Card>
+        )}
+      </div>
+    </div>
+  );
+}
 export function CharactersScreen({
   uid,
   profile,
-  navigate,
 }: {
   uid: string;
   profile: Profile;
   navigate: (id: string) => void;
 }) {
-  const page: string = "characters";
   const {
-    data,
-    loading,
-    busy,
-    error,
-    filter,
-    setSelectedChar,
-    showForm,
-    setShowForm,
-    editing,
-    setEditing,
-    sheetTab,
-    setSheetTab,
-    sheetEditing,
-    setSheetEditing,
-    ask,
-    act,
-    submit,
-    chars,
-    char,
-    mine,
-    feedback,
-    guide,
-  } = usePortalFeature({ page, uid, profile, navigate });
-  if (page === "characters")
+      data,
+      loading,
+      error: queryError,
+    } = usePortalData("characters", uid, profile.role),
+    client = useQueryClient(),
+    location = useLocation(),
+    navigate = useNavigate();
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }, [location.pathname]);
+  const chars = data.characters.filter((c) => c.owner_id === uid),
+    id = selectedRouteId(location.pathname),
+    char = id ? chars.find((c) => c.id === id) : chars[0],
+    editing = location.pathname.endsWith("/editar");
+  const [showForm, setShowForm] = useState(false),
+    [busy, setBusy] = useState(false),
+    [error, setError] = useState(""),
+    [notice, setNotice] = useState(""),
+    [confirm, setConfirm] = useState(false);
+  async function act(
+    action: string,
+    body: Record<string, unknown>,
+    message: string,
+  ) {
+    if (busy) return false;
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      await guildRpc(action, body);
+      await invalidateAction(client, uid, profile.role, action);
+      setNotice(message);
+      return true;
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Não foi possível concluir.");
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function create(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const f = new FormData(e.currentTarget),
+      scores = abilityShort.map((key) => n(f, key));
+    if (new Set(scores).size !== 6) {
+      setError("Use cada valor da matriz padrão uma única vez.");
+      return;
+    }
+    if (
+      await act(
+        "character_create",
+        {
+          name: field(f, "name"),
+          ancestry: field(f, "ancestry"),
+          class_name: field(f, "class_name"),
+          bio: field(f, "bio"),
+          abilities: scores,
+        },
+        "Personagem registrado. Preencha a ficha e envie para revisão.",
+      )
+    )
+      setShowForm(false);
+  }
+  if (editing && char)
     return (
-      <>
-        <Banner
-          title="Personagens"
-          sub="Crie seu personagem, preencha a ficha e acompanhe sua evolução. Cada aventureiro começa no nível 1."
-          art={0}
-        >
-          <button
-            className="dash-action"
-            onClick={() => setShowForm(!showForm)}
-          >
-            {showForm ? "Fechar formulário" : "+ Novo personagem"}
-          </button>
-        </Banner>
-        {feedback}
-        {!loading && !error && !chars.length && !showForm && (
-          <aside className="context-guide">
-            <span className="guide-mark" aria-hidden="true">
-              ◇
-            </span>
-            <div>
-              <strong>Seu primeiro personagem</strong>
-              <p>
-                Comece pelo nome, raça, classe e atributos. Depois preencha a
-                ficha de regras e envie para revisão do mestre.
-              </p>
-            </div>
-            <button
-              type="button"
-              className="guide-link"
-              onClick={() => setShowForm(true)}
-            >
-              Criar personagem →
-            </button>
-          </aside>
-        )}
-        {showForm && (
-          <FormBox
-            title="Registrar personagem — nível 1"
-            submit="Criar ficha"
-            busy={busy}
-            onSubmit={(e) =>
-              submit(
-                e,
-                "character_create",
-                (d) => ({
-                  name: field(d, "name"),
-                  ancestry: field(d, "ancestry"),
-                  class_name: field(d, "class_name"),
-                  bio: field(d, "bio"),
-                  abilities: ["FOR", "DES", "CON", "INT", "SAB", "CAR"].map(
-                    (k) => n(d, k),
-                  ),
-                }),
-                "Personagem registrado. Selecione sua ficha e preencha os campos de regras para revisão.",
-              )
+      <CharacterEditor
+        key={char.id}
+        char={char}
+        uid={uid}
+        role={profile.role}
+      />
+    );
+  return (
+    <section className="ln-r2 ln-characters">
+      <header className="ln-r2-pagehead">
+        <div>
+          <h1>Personagens</h1>
+          <p>Seus aventureiros e suas histórias.</p>
+        </div>
+      </header>
+      {(error || queryError) && <Notice alert>{error || queryError}</Notice>}
+      {notice && <Notice>{notice}</Notice>}
+      {loading && !char && (
+        <p role="status" className="portal-loading">
+          Consultando registros da Guilda…
+        </p>
+      )}
+      <div className="ln-roster-mobile">
+        <label>
+          Personagem
+          <select
+            value={char?.id || ""}
+            onChange={(e) =>
+              navigate("/personagens/" + encodeURIComponent(e.target.value))
             }
           >
-            <div className="portal-form-grid">
-              <label>
-                Nome
-                <input name="name" maxLength={80} required />
-              </label>
-              <label>
-                Raça / ancestralidade
-                <input name="ancestry" maxLength={80} required />
-              </label>
-              <label>
-                Classe
-                <input name="class_name" maxLength={80} required />
-              </label>
-              <label>
-                História
-                <textarea name="bio" maxLength={5000} rows={3} />
-              </label>
-            </div>
-            <p>
-              Distribua a matriz padrão 15, 14, 13, 12, 10, 8, usando cada valor
-              uma vez.
-            </p>
-            <div className="ability-grid">
-              {["FOR", "DES", "CON", "INT", "SAB", "CAR"].map((k, i) => (
-                <label key={k}>
-                  {k}
-                  <Select
-                    name={k}
-                    options={[15, 14, 13, 12, 10, 8].map((v) => [
-                      String(v),
-                      String(v),
-                    ])}
-                    defaultValue={String([15, 14, 13, 12, 10, 8][i])}
-                  />
-                </label>
-              ))}
-            </div>
-          </FormBox>
-        )}
-        <div className="character-layout adventurer-desk game-character">
-          <section className="dash-card roster">
-            <h3>Meus aventureiros ({chars.length})</h3>
-            {chars.length ? (
-              chars.map((c) => (
-                <button
-                  className={
-                    "character-row " + (char?.id === c.id ? "chosen" : "")
-                  }
-                  onClick={() => {
-                    setSelectedChar(c.id);
-                    setEditing("");
-                    setSheetEditing(false);
-                  }}
-                  key={c.id}
-                >
-                  <div className="char-icon">
-                    {c.name.slice(0, 2).toUpperCase()}
-                  </div>
-                  <div>
-                    <strong>{c.name}</strong>
-                    <small>
-                      {c.ancestry} · {c.class_name}
-                    </small>
-                  </div>
-                  <span>Nv. {c.level}</span>
-                </button>
-              ))
-            ) : (
-              <Empty>Crie seu primeiro aventureiro.</Empty>
-            )}
-          </section>
-          {char && (
-            <>
-              <section className="dash-card char-sheet adventurer-record">
-                <div className="record-heading">
-                  <span>REGISTRO DE AVENTUREIRO</span>
-                  <span aria-hidden="true">◆</span>
-                </div>
-                <div className="portal-tags">
-                  <span>Nível {char.level}</span>
-                  <span>{char.class_name}</span>
-                </div>
-                <div className="sheet-heading">
-                  <span
-                    className="character-insignia"
-                    aria-label="Brasão de aventureiro"
-                  >
-                    <BoardSymbol name="shield" />
-                  </span>
-                  <div>
-                    <h2>{char.name}</h2>
-                    <p>
-                      {char.ancestry} · {char.class_name}
-                      {char.subclass ? " · " + char.subclass : ""}
-                    </p>
-                    <p>{char.background || "Antecedente não registrado"}</p>
-                  </div>
-                </div>
-                <button
-                  className="small-action"
-                  onClick={() => setEditing(editing === char.id ? "" : char.id)}
-                >
-                  {" "}
-                  {editing === char.id ? "Fechar edição" : "Editar registro"}
-                </button>
-                {editing === char.id && (
-                  <FormBox
-                    title="Registro do aventureiro"
-                    submit="Salvar registro"
-                    busy={busy}
-                    onSubmit={(e) =>
-                      submit(
-                        e,
-                        "character_edit",
-                        (d) => ({
-                          id: char.id,
-                          name: field(d, "name"),
-                          bio: field(d, "bio"),
-                          background: field(d, "background"),
-                          subclass: field(d, "subclass"),
-                          sheet_notes: field(d, "sheet_notes"),
-                        }),
-                        "Registro atualizado.",
-                      )
-                    }
-                  >
-                    <label>
-                      Nome
-                      <input
-                        name="name"
-                        defaultValue={char.name}
-                        required
-                        maxLength={80}
-                      />
-                    </label>
-                    <label>
-                      Antecedente
-                      <input
-                        name="background"
-                        defaultValue={char.background}
-                        maxLength={120}
-                      />
-                    </label>
-                    <label>
-                      Subclasse
-                      <input
-                        name="subclass"
-                        defaultValue={char.subclass}
-                        maxLength={120}
-                      />
-                    </label>
-                    <label>
-                      História
-                      <textarea
-                        name="bio"
-                        defaultValue={char.bio}
-                        maxLength={5000}
-                        rows={4}
-                      />
-                    </label>
-                    <label>
-                      Anotações de ficha (validação pelo mestre)
-                      <textarea
-                        name="sheet_notes"
-                        defaultValue={char.sheet_notes}
-                        maxLength={12000}
-                        rows={7}
-                        placeholder="PV, CA, perícias, magias, habilidades e proficiências"
-                      />
-                    </label>
-                    <p>
-                      Nível, ouro, atributos e PEG não são editáveis neste
-                      registro.
-                    </p>
-                  </FormBox>
-                )}
-                <div className="peg-line">
-                  <span>PEG acumulados</span>
-                  <strong>
-                    {char.peg}
-                    {char.level < 20 ? " / " + peg[char.level] : ""}
-                  </strong>
-                </div>
-                <progress
-                  max={
-                    char.level < 20 ? peg[char.level] : Math.max(1, char.peg)
-                  }
-                  value={Math.min(
-                    char.peg,
-                    char.level < 20 ? peg[char.level] : char.peg,
-                  )}
-                />
-                <div className="ability-grid">
-                  {["FOR", "DES", "CON", "INT", "SAB", "CAR"].map((k, i) => (
-                    <div key={k}>
-                      <small>{k}</small>
-                      <strong>{char.abilities[i]}</strong>
-                      <span>
-                        {Math.floor((char.abilities[i] - 10) / 2) >= 0
-                          ? "+"
-                          : ""}
-                        {Math.floor((char.abilities[i] - 10) / 2)}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-                <details className="game-disclosure">
-                  <summary>História do aventureiro</summary>
-                  <p className="preserve">
-                    {char.bio || "Nenhuma história registrada."}
-                  </p>
-                </details>
-                <div className="sheet-register">
-                  <div className="sheet-register-head">
-                    <h3>Ficha de regras</h3>
-                    <span className="portal-tag">
-                      {reviewLabel[char.sheet_review] || "Aguardando revisão"}
-                    </span>
-                  </div>
-                  <p>
-                    Campos registrados pelo jogador e revisados pelo mestre. A
-                    Guilda controla nível, PEG, ouro e inventário adquirido.
-                  </p>
-                  <div className="portal-tabs sheet-tabs">
-                    {sheetSections.map(([id, label]) => (
-                      <button
-                        type="button"
-                        key={id}
-                        className={sheetTab === id ? "active" : ""}
-                        onClick={() => setSheetTab(id)}
-                      >
-                        {label}
-                      </button>
-                    ))}
-                  </div>
-                  <div className="sheet-field-grid">
-                    {sheetFields
-                      .filter((f) => f[2] === sheetTab)
-                      .map(([id, label]) => (
-                        <div className="sheet-field" key={id}>
-                          <span>{label}</span>
-                          <p className="preserve">
-                            {char.sheet_details?.[id] || "Não registrado"}
-                          </p>
-                        </div>
-                      ))}
-                  </div>
-                  <button
-                    className="small-action"
-                    onClick={() => setSheetEditing(!sheetEditing)}
-                  >
-                    {sheetEditing
-                      ? "Fechar ficha"
-                      : "Preencher ficha de regras"}
-                  </button>
-                  {sheetEditing && (
-                    <FormBox
-                      title="Editar ficha para revisão"
-                      busy={busy}
-                      submit="Enviar ficha para revisão"
-                      onSubmit={(e) =>
-                        submit(
-                          e,
-                          "sheet_save",
-                          (d) => ({
-                            id: char.id,
-                            details: Object.fromEntries(
-                              sheetFields.map(([k]) => [k, field(d, k)]),
-                            ),
-                          }),
-                          "Ficha registrada. Aguarde a revisão do mestre.",
-                        )
-                      }
-                    >
-                      <p>
-                        Informe os valores conforme D&D 5e 2014 e sua ficha
-                        aprovada. Não substitui a validação das regras oficiais.
-                      </p>
-                      {sheetSections.map(([section, label]) => (
-                        <fieldset className="sheet-fieldset" key={section}>
-                          <legend>{label}</legend>
-                          <div className="portal-form-grid">
-                            {sheetFields
-                              .filter((f) => f[2] === section)
-                              .map(([k, l]) => (
-                                <label key={k}>
-                                  {l}
-                                  {section === "combat" || k === "alignment" ? (
-                                    <input
-                                      name={k}
-                                      defaultValue={
-                                        char.sheet_details?.[k] || ""
-                                      }
-                                      maxLength={100}
-                                    />
-                                  ) : (
-                                    <textarea
-                                      name={k}
-                                      defaultValue={
-                                        char.sheet_details?.[k] || ""
-                                      }
-                                      rows={3}
-                                      maxLength={4000}
-                                    />
-                                  )}
-                                </label>
-                              ))}
-                          </div>
-                        </fieldset>
-                      ))}
-                    </FormBox>
-                  )}
-                </div>
-                <h3>Anotações da ficha</h3>
-                <p className="preserve">
-                  {char.sheet_notes ||
-                    "Registre suas habilidades e características em Editar registro."}
-                </p>
-                <h3>Mochila</h3>
-                <div className="bag-grid">
-                  {data.inventory
-                    .filter((x) => x.character_id === char.id)
-                    .map((x) => {
-                      const item = data.items.find((i) => i.id === x.item_id);
-                      return (
-                        <div className="bag-slot" key={x.item_id}>
-                          {item ? (
-                            <ItemGlyph item={item} />
-                          ) : (
-                            <BoardSymbol name="scroll" />
-                          )}
-                          <strong>{item?.name || "Item"}</strong>
-                          <small>× {x.quantity}</small>
-                        </div>
-                      );
-                    })}
-                </div>
-                {!data.inventory.some((x) => x.character_id === char.id) && (
-                  <Empty>Sua mochila ainda está vazia.</Empty>
-                )}
-              </section>
-              <section className="dash-card progression-ledger">
-                <h3>Progressão</h3>
+            {!chars.length && <option value="">Nenhum personagem</option>}
+            {chars.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name} · Nível {c.level}
+              </option>
+            ))}
+          </select>
+        </label>
+        <Button onClick={() => setShowForm((v) => !v)}>
+          + Novo personagem
+        </Button>
+      </div>
+      <div className="ln-character-layout">
+        <aside className="ln-character-roster">
+          <h3>Seus aventureiros</h3>
+          {chars.map((c) => (
+            <Link
+              key={c.id}
+              to={"/personagens/" + encodeURIComponent(c.id)}
+              className={
+                "ln-roster-card" +
+                (char?.id === c.id ? " ln-roster-selected" : "")
+              }
+              aria-current={char?.id === c.id ? "page" : undefined}
+            >
+              <Monogram name={c.name} />
+              <div>
+                <strong>{c.name}</strong>
+                <small>
+                  {c.class_name} · Nível {c.level}
+                </small>
+                <StatusBadge state={c.sheet_review} />
+              </div>
+            </Link>
+          ))}
+          <Button onClick={() => setShowForm((v) => !v)}>
+            + Novo personagem
+          </Button>
+        </aside>
+        <div className="ln-character-content">
+          {showForm && (
+            <Creation
+              onClose={() => setShowForm(false)}
+              create={create}
+              busy={busy}
+            />
+          )}
+          {char ? (
+            <CharacterRead
+              key={char.id}
+              char={char}
+              data={data}
+              busy={busy}
+              levelUp={() => setConfirm(true)}
+            />
+          ) : (
+            !loading && (
+              <EmptyState
+                title={
+                  id
+                    ? "Personagem não encontrado"
+                    : "Crie seu primeiro personagem"
+                }
+              >
                 <p>
-                  Ouro: <strong>{money(char.gold_cp)}</strong>
+                  {id
+                    ? "O personagem não está na sua lista."
+                    : "Registre um aventureiro para começar sua jornada."}
                 </p>
-                <p>
-                  Bônus de proficiência: +{2 + Math.floor((char.level - 1) / 4)}
-                </p>
-                <div
-                  className="level-path"
-                  aria-label="Progressão do personagem"
-                >
-                  {Array.from(
-                    {
-                      length:
-                        Math.min(20, char.level + 3) -
-                        Math.max(1, char.level - 1) +
-                        1,
-                    },
-                    (_, i) => Math.max(1, char.level - 1) + i,
-                  ).map((l) => (
-                    <div
-                      key={l}
-                      className={
-                        l === char.level
-                          ? "current"
-                          : l < char.level
-                            ? "passed"
-                            : "future"
-                      }
-                    >
-                      <span>{l}</span>
-                      <small>
-                        {l === char.level ? "Atual" : peg[l - 1] + " PEG"}
-                      </small>
-                    </div>
-                  ))}
-                </div>
-                {char.level < 20 ? (
-                  <>
-                    <p>
-                      {Math.max(0, peg[char.level] - char.peg)} PEG para o nível{" "}
-                      {char.level + 1}.
-                    </p>
-                    <button
-                      className="dash-action"
-                      disabled={busy || char.peg < peg[char.level]}
-                      onClick={() =>
-                        ask(
-                          "Evolução disponível",
-                          <p>
-                            {char.name} poderá avançar para o nível{" "}
-                            {char.level + 1}. Revise as escolhas de classe e
-                            magias com seu mestre; os PEG permanecem acumulados.
-                          </p>,
-                          () =>
-                            void act(
-                              "level_up",
-                              { character_id: char.id },
-                              "Nível atualizado. Revise as características de classe com seu mestre.",
-                            ),
-                        )
-                      }
-                    >
-                      Subir nível
-                    </button>
-                    <p>
-                      Ajustes específicos de classe, PV e magias serão validados
-                      pelo mestre nesta V0.
-                    </p>
-                  </>
+                {id ? (
+                  <Link to="/personagens">Ver seus aventureiros</Link>
                 ) : (
-                  <p>Nível máximo atingido.</p>
+                  <Button variant="primary" onClick={() => setShowForm(true)}>
+                    Novo personagem
+                  </Button>
                 )}
-                <h3>Histórico de aventuras</h3>
-                {mine
-                  .filter(
-                    (r) =>
-                      r.character_id === char.id &&
-                      ["attended", "absent"].includes(r.status),
-                  )
-                  .map((r) => (
-                    <div className="portal-news" key={r.id}>
-                      <strong>
-                        {
-                          data.missions.find((m) => m.id === r.mission_id)
-                            ?.title
-                        }
-                      </strong>
-                      <small>
-                        +{r.peg_awarded} PEG · {money(r.gold_awarded_cp)}
-                      </small>
-                    </div>
-                  ))}
-              </section>
-            </>
+              </EmptyState>
+            )
           )}
         </div>
-      </>
-    );
-  return <Empty>Área restrita ou indisponível.</Empty>;
+      </div>
+      {confirm && char && (
+        <ConfirmDialog
+          title="Subir de nível"
+          onClose={() => setConfirm(false)}
+          onConfirm={() => {
+            setConfirm(false);
+            void act(
+              "level_up",
+              { character_id: char.id },
+              "Seu personagem subiu de nível.",
+            );
+          }}
+        >
+          <p>
+            Confirma a evolução de {char.name} para o nível {char.level + 1}?
+          </p>
+        </ConfirmDialog>
+      )}
+    </section>
+  );
 }

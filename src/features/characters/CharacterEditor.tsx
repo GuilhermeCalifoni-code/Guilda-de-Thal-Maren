@@ -1,0 +1,510 @@
+import { useEffect, useRef, useState } from "react";
+import { Link, useBlocker, useNavigate } from "react-router";
+import { useQueryClient } from "@tanstack/react-query";
+import type { Char } from "../../lib/types";
+import {
+  abilities,
+  abilityShort,
+  skills,
+  modifier,
+  skillBonus,
+  signed,
+  parseSkills,
+  parseSavingThrows,
+  serializeSkills,
+  serializeSavingThrows,
+  type Training,
+} from "../../lib/sheet";
+import {
+  identityOf,
+  detailsOf,
+  mergeDraft,
+  validateDetails,
+  type Identity,
+} from "../../lib/sheetDraft";
+import { sheetFields } from "../../lib/rules";
+import { plural } from "../../lib/format";
+import { guildRpc, invalidateAction } from "../../lib/rpc";
+import { supabase } from "../../lib/supabase";
+import { registerDraftGuard } from "../../lib/draftGuard";
+import {
+  Button,
+  Card,
+  Notice,
+  StickyActionBar,
+  ConfirmDialog,
+} from "../../components/ui";
+const sections = [
+  "Identidade",
+  "Combate",
+  "Perícias e resistências",
+  "Magias",
+  "Equipamento",
+  "Personalidade",
+  "Anotações",
+];
+const headingId = (i: number) => "ln-edit-section-" + i;
+function TrainingFields({
+  value,
+  onChange,
+  char,
+  save = false,
+}: {
+  value: Training;
+  onChange: (v: Training) => void;
+  char: Char;
+  save?: boolean;
+}) {
+  const rows = save ? abilities.map((name, i) => [name, i] as const) : skills;
+  function toggle(name: string, kind: "proficient" | "expert") {
+    const trained = { ...value.trained };
+    if (kind === "expert") {
+      trained[name] = trained[name] === "expert" ? "proficient" : "expert";
+    } else if (trained[name]) delete trained[name];
+    else trained[name] = "proficient";
+    onChange({ ...value, trained });
+  }
+  return (
+    <>
+      <div className="ln-training-list">
+        {rows.map(([name, i]) => (
+          <div className="ln-training-row" key={name}>
+            <label>
+              <input
+                type="checkbox"
+                checked={!!value.trained[name]}
+                onChange={() => toggle(name, "proficient")}
+              />
+              <span>
+                {name}
+                <small>{abilityShort[i]}</small>
+              </span>
+            </label>
+            {!save && (
+              <button
+                type="button"
+                className={
+                  "ln-training-star" +
+                  (value.trained[name] === "expert"
+                    ? " ln-training-expert"
+                    : "")
+                }
+                aria-label={"Especialização em " + name}
+                aria-pressed={value.trained[name] === "expert"}
+                onClick={() => toggle(name, "expert")}
+              >
+                ★
+              </button>
+            )}
+            <strong>
+              {signed(
+                skillBonus(
+                  char.abilities[i] ?? 10,
+                  char.level,
+                  !!value.trained[name],
+                  value.trained[name] === "expert",
+                ),
+              )}
+            </strong>
+          </div>
+        ))}
+      </div>
+      <label>
+        {save
+          ? "Outras anotações de resistências"
+          : "Outras anotações de perícias"}
+        <textarea
+          rows={3}
+          value={value.other}
+          onChange={(e) => onChange({ ...value, other: e.target.value })}
+        />
+      </label>
+    </>
+  );
+}
+export function CharacterEditor({
+  char,
+  uid,
+  role,
+}: {
+  char: Char;
+  uid: string;
+  role: string;
+}) {
+  const client = useQueryClient(),
+    navigate = useNavigate();
+  const [baseIdentity, setBaseIdentity] = useState(() => identityOf(char)),
+    [identity, setIdentity] = useState(() => identityOf(char));
+  const [baseDetails] = useState(() => detailsOf(char)),
+    [details, setDetails] = useState(() => detailsOf(char));
+  const [skillTraining, setSkillTraining] = useState(() =>
+      parseSkills(baseDetails.skills),
+    ),
+    [saveTraining, setSaveTraining] = useState(() =>
+      parseSavingThrows(baseDetails.saving_throws),
+    );
+  const [busy, setBusy] = useState(false),
+    [error, setError] = useState(""),
+    [pendingReview, setPendingReview] = useState(false);
+  const bypass = useRef(false),
+    busyRef = useRef(false),
+    dirtyRef = useRef(false);
+  const outgoing: Record<string, string> = {
+    ...details,
+    skills:
+      JSON.stringify(skillTraining) ===
+      JSON.stringify(parseSkills(baseDetails.skills))
+        ? baseDetails.skills
+        : serializeSkills(skillTraining),
+    saving_throws:
+      JSON.stringify(saveTraining) ===
+      JSON.stringify(parseSavingThrows(baseDetails.saving_throws))
+        ? baseDetails.saving_throws
+        : serializeSavingThrows(saveTraining),
+  };
+  const changes =
+    Object.keys(identity).filter(
+      (key) =>
+        identity[key as keyof Identity] !== baseIdentity[key as keyof Identity],
+    ).length +
+    Object.keys(outgoing).filter((key) => outgoing[key] !== baseDetails[key])
+      .length +
+    (pendingReview ? 1 : 0);
+  dirtyRef.current = changes > 0;
+  busyRef.current = busy;
+  const blocker = useBlocker(
+    () => !bypass.current && (dirtyRef.current || busyRef.current),
+  );
+  useEffect(() => {
+    const unload = (event: BeforeUnloadEvent) => {
+      if (!bypass.current && (dirtyRef.current || busyRef.current)) {
+        event.preventDefault();
+        event.returnValue = "";
+      }
+    };
+    const unregister = registerDraftGuard(() =>
+      busyRef.current
+        ? false
+        : !dirtyRef.current ||
+          window.confirm("Há alterações não salvas. Sair mesmo assim?"),
+    );
+    window.addEventListener("beforeunload", unload);
+    return () => {
+      unregister();
+      window.removeEventListener("beforeunload", unload);
+    };
+  }, []);
+  function setField(key: string, value: string) {
+    setDetails((prev) => ({ ...prev, [key]: value }));
+  }
+  function textField(key: string, rows = 3) {
+    return (
+      <label key={key}>
+        {sheetFields.find(([k]) => k === key)?.[1]}
+        <textarea
+          rows={rows}
+          maxLength={4000}
+          value={details[key]}
+          onChange={(e) => setField(key, e.target.value)}
+        />
+      </label>
+    );
+  }
+  function identityField(
+    key: keyof Identity,
+    label: string,
+    maxLength: number,
+    rows?: number,
+  ) {
+    return (
+      <label key={key}>
+        {label}
+        {rows ? (
+          <textarea
+            rows={rows}
+            maxLength={maxLength}
+            value={identity[key]}
+            onChange={(e) =>
+              setIdentity((prev) => ({ ...prev, [key]: e.target.value }))
+            }
+          />
+        ) : (
+          <input
+            required={key === "name"}
+            maxLength={maxLength}
+            value={identity[key]}
+            onChange={(e) =>
+              setIdentity((prev) => ({ ...prev, [key]: e.target.value }))
+            }
+          />
+        )}
+      </label>
+    );
+  }
+  async function save() {
+    if (busyRef.current || !changes) return;
+    if (!identity.name.trim()) {
+      setError("Informe o nome do personagem.");
+      return;
+    }
+    busyRef.current = true;
+    setBusy(true);
+    setError("");
+    let identitySaved = pendingReview;
+    try {
+      if (!supabase) throw new Error("Banco indisponível.");
+      const result = await supabase
+        .from("guild_characters")
+        .select("*")
+        .eq("id", char.id)
+        .single();
+      if (result.error || !result.data || result.data.owner_id !== uid)
+        throw new Error(
+          "Não foi possível verificar a versão atual da ficha. Nenhuma alteração foi enviada.",
+        );
+      const latest = result.data as Char;
+      const finalIdentity = mergeDraft(
+        baseIdentity,
+        identity,
+        identityOf(latest),
+      ) as Identity;
+      const finalDetails = mergeDraft(baseDetails, outgoing, detailsOf(latest));
+      validateDetails(latest, finalDetails);
+      if (
+        Object.keys(identity).some(
+          (key) =>
+            identity[key as keyof Identity] !==
+            baseIdentity[key as keyof Identity],
+        )
+      ) {
+        await guildRpc("character_edit", { id: char.id, ...finalIdentity });
+        identitySaved = true;
+        setPendingReview(true);
+        setBaseIdentity(finalIdentity);
+        setIdentity(finalIdentity);
+      }
+      // A second fresh read prevents overwriting PV and other changes between the two RPCs.
+      const checked = await supabase
+        .from("guild_characters")
+        .select("*")
+        .eq("id", char.id)
+        .single();
+      if (checked.error || !checked.data || checked.data.owner_id !== uid)
+        throw new Error("Não foi possível verificar a ficha antes do envio.");
+      const latestSheet = checked.data as Char;
+      const merged = mergeDraft(baseDetails, outgoing, detailsOf(latestSheet));
+      validateDetails(latestSheet, merged);
+      await guildRpc("sheet_save", { id: char.id, details: merged });
+      await invalidateAction(client, uid, role, "sheet_save");
+      bypass.current = true;
+      dirtyRef.current = false;
+      busyRef.current = false;
+      navigate("/personagens/" + encodeURIComponent(char.id), {
+        replace: true,
+      });
+    } catch (e) {
+      if (identitySaved) {
+        setPendingReview(true);
+        await invalidateAction(client, uid, role, "character_edit").catch(
+          () => {},
+        );
+      }
+      setError(
+        (identitySaved
+          ? "Identidade salva. A ficha não foi enviada para revisão. Seus ajustes permanecem nesta página. "
+          : "") + (e instanceof Error ? e.message : "Não foi possível salvar."),
+      );
+    } finally {
+      busyRef.current = false;
+      setBusy(false);
+    }
+  }
+  return (
+    <section className="ln-r2 ln-sheet-editor">
+      <header className="ln-r2-pagehead">
+        <div>
+          <Link to={"/personagens/" + encodeURIComponent(char.id)}>
+            ← Ficha de {char.name}
+          </Link>
+          <h1>Editar ficha</h1>
+        </div>
+      </header>
+      <Notice>
+        Ao salvar, a ficha volta para revisão do mestre. Enquanto isso ela
+        aparece como “Aguardando revisão”, mas você continua podendo reservar
+        contratos.
+      </Notice>
+      {error && <Notice alert>{error}</Notice>}
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          void save();
+        }}
+        className="ln-edit-layout"
+      >
+        <nav className="ln-edit-navigation" aria-label="Seções da ficha">
+          {sections.map((section, i) => (
+            <button
+              type="button"
+              key={section}
+              onClick={() =>
+                document
+                  .getElementById(headingId(i))
+                  ?.scrollIntoView({ behavior: "smooth", block: "start" })
+              }
+            >
+              {section}
+            </button>
+          ))}
+        </nav>
+        <div className="ln-edit-sections">
+          <Card>
+            <h2 id={headingId(0)}>Identidade</h2>
+            <div className="ln-edit-fields">
+              {identityField("name", "Nome", 80)}
+              {identityField("background", "Antecedente", 120)}
+              {identityField("subclass", "Subclasse", 120)}
+            </div>
+            {identityField("bio", "História", 5000, 5)}
+          </Card>
+          <Card>
+            <h2 id={headingId(1)}>Combate</h2>
+            <div className="ln-edit-fields">
+              {["hp_current", "hp_max", "armor_class"].map((key) => (
+                <label key={key}>
+                  {sheetFields.find(([k]) => k === key)?.[1]}
+                  <input
+                    type="number"
+                    min={0}
+                    step="1"
+                    value={
+                      details[key].trim() &&
+                      Number.isFinite(Number(details[key]))
+                        ? details[key]
+                        : ""
+                    }
+                    onChange={(e) => setField(key, e.target.value)}
+                  />
+                  {details[key] && !Number.isFinite(Number(details[key])) && (
+                    <small>Valor anterior preservado: {details[key]}</small>
+                  )}
+                </label>
+              ))}
+              <label>
+                Iniciativa
+                <input
+                  value={details.initiative}
+                  maxLength={4000}
+                  onChange={(e) => setField("initiative", e.target.value)}
+                />
+                <small>
+                  Sugerido: {signed(modifier(char.abilities[1] ?? 10))}{" "}
+                  (Destreza)
+                </small>
+              </label>
+              <label>
+                Deslocamento
+                <input
+                  value={details.speed}
+                  maxLength={4000}
+                  onChange={(e) => setField("speed", e.target.value)}
+                />
+              </label>
+            </div>
+          </Card>
+          <Card>
+            <h2 id={headingId(2)}>Perícias e resistências</h2>
+            <div className="ln-edit-fields">
+              <div>
+                <h3>Perícias</h3>
+                <TrainingFields
+                  char={char}
+                  value={skillTraining}
+                  onChange={setSkillTraining}
+                />
+              </div>
+              <div>
+                <h3>Testes de resistência</h3>
+                <TrainingFields
+                  char={char}
+                  value={saveTraining}
+                  onChange={setSaveTraining}
+                  save
+                />
+              </div>
+            </div>
+            {["proficiencies", "languages", "features", "feats"].map((key) =>
+              textField(key),
+            )}
+          </Card>
+          <Card>
+            <h2 id={headingId(3)}>Magias</h2>
+            {textField("spells", 5)}
+            {textField("spell_slots")}
+          </Card>
+          <Card>
+            <h2 id={headingId(4)}>Equipamento</h2>
+            {textField("equipment", 5)}
+          </Card>
+          <Card>
+            <h2 id={headingId(5)}>Personalidade</h2>
+            {[
+              "alignment",
+              "appearance",
+              "personality",
+              "ideals",
+              "bonds",
+              "flaws",
+            ].map((key) => textField(key))}
+          </Card>
+          <Card>
+            <h2 id={headingId(6)}>Anotações</h2>
+            {identityField("sheet_notes", "Anotações de ficha", 12000, 7)}
+          </Card>
+        </div>
+        <StickyActionBar className="ln-save-bar">
+          <span aria-live="polite">
+            {changes
+              ? changes +
+                " " +
+                plural(changes, "alteração não salva", "alterações não salvas")
+              : "Nenhuma alteração não salva"}
+          </span>
+          <Button
+            disabled={busy}
+            reason="Aguarde o salvamento."
+            onClick={() =>
+              navigate("/personagens/" + encodeURIComponent(char.id))
+            }
+          >
+            Cancelar
+          </Button>
+          <Button
+            type="submit"
+            variant="primary"
+            disabled={busy || !changes}
+            reason={
+              busy ? "Salvando a ficha…" : "Faça uma alteração para salvar."
+            }
+          >
+            Salvar e enviar para revisão
+          </Button>
+        </StickyActionBar>
+      </form>
+      {blocker.state === "blocked" && (
+        <ConfirmDialog
+          title={busy ? "Salvamento em andamento" : "Descartar alterações?"}
+          confirm={busy ? "Continuar na ficha" : "Sair sem salvar"}
+          onClose={() => blocker.reset()}
+          onConfirm={() => (busy ? blocker.reset() : blocker.proceed())}
+        >
+          <p>
+            {busy
+              ? "Aguarde a conclusão da operação para sair."
+              : "As alterações não salvas serão perdidas."}
+          </p>
+        </ConfirmDialog>
+      )}
+    </section>
+  );
+}
