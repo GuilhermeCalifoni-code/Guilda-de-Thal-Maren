@@ -48,3 +48,6 @@ O build de produção com cliente Supabase incluído alerta que o chunk acima de
 - O teste de fluxo da mesa é local (mock), não valida RLS, RPC real nem multiusuário real; não foi feita alteração no banco.
 - A seleção de verbete usa /biblioteca/:id; a rota de mesa em modo mestre preserva o parâmetro ?modo=gm, sujeito à guarda de cargo e à autorização existente no servidor.
 - Os arquivos de capturas ficam no arquivo ZIP fornecido separadamente.
+
+### Ajuste 2 — React Router no build
+A resolução original do pacote 7.9.6 aponta para `dist/development` inclusive em produção. `vite.config.ts` direciona a importação à entrada ESM `dist/production/index.mjs` somente no build de produção; o plugin verifica e falha se algum módulo do Router vier de development. Build passou: JS **547,60 → 546,30 kB**, gzip **160,30 → 159,80 kB**; CSS 168,73 kB. O aviso de módulo development desapareceu. A frase de diagnóstico de navigate ainda existe no código oficial de produção do pacote; não é prova de uso de development, nem foi removida por patch de dependência.
