@@ -1,6 +1,7 @@
 import { chromium } from '@playwright/test';
 import { spawn } from 'node:child_process';
-import { mkdir } from 'node:fs/promises';
+import { mkdir,writeFile } from 'node:fs/promises';
+import {collectRasterMasks} from './raster-masks.mjs';
 const stage=process.env.SHOTS_STAGE || 'a-antes';
 const baseline=stage==='a-antes';
 const viaMenu=baseline;
@@ -38,7 +39,8 @@ try {
  await page.mouse.move(0,0);
  await page.evaluate(()=>window.scrollTo(0,0));
  await page.waitForTimeout(160);
- await page.screenshot({path:dir+'/'+name+'.png',animations:'disabled'});
+ await writeFile(dir+'/'+name+'.rasters.json', JSON.stringify(await collectRasterMasks(page),null,2));
+ if(process.env.SHOTS_MASKS_ONLY!=='1')await page.screenshot({path:dir+'/'+name+'.png',animations:'disabled'});
  console.log(width,name);
  await page.close();
  }
