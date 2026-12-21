@@ -1,0 +1,64 @@
+import { matchRoutes } from "react-router";
+import type { Profile } from "./roles";
+import { NotificationsScreen } from "../features/notifications/NotificationsScreen";
+import { HomeScreen } from "../features/home/HomeScreen";
+import { CharactersScreen } from "../features/characters/CharactersScreen";
+import { MissionsScreen } from "../features/missions/MissionsScreen";
+import { MarketScreen } from "../features/market/MarketScreen";
+import { LibraryScreen } from "../features/library/LibraryScreen";
+import { RumorsScreen } from "../features/rumors/RumorsScreen";
+import { ArchiveScreen } from "../features/archive/ArchiveScreen";
+import { MasterScreen } from "../features/master/MasterScreen";
+import { AdminScreen } from "../features/admin/AdminScreen";
+export const paths: Record<string, string> = {
+  home: "/",
+  notifications: "/mensagens",
+  missions: "/contratos",
+  characters: "/personagens",
+  market: "/mercado",
+  library: "/biblioteca",
+  rumors: "/boatos",
+  archive: "/cronicas",
+  master: "/mestres",
+  admin: "/admin",
+  accounts: "/acessos",
+};
+const routeDefinitions = [
+  ...Object.entries(paths).map(([id, path]) => ({ id, path })),
+  { id: "missions", path: "/contratos/:id" },
+  { id: "characters", path: "/personagens/:id" },
+  { id: "characters", path: "/personagens/:id/editar" },
+  { id: "library", path: "/biblioteca/:id" },
+  { id: "missions", path: "/mesa/:missionId" },
+];
+export function screenForPath(path: string) {
+  return matchRoutes(routeDefinitions, path)?.at(-1)?.route.id;
+}
+export function selectedRouteId(path: string) {
+  const params = matchRoutes(routeDefinitions, path)?.at(-1)?.params;
+  return params?.id || params?.missionId || "";
+}
+const screens = {
+  notifications: NotificationsScreen,
+  home: HomeScreen,
+  characters: CharactersScreen,
+  missions: MissionsScreen,
+  market: MarketScreen,
+  library: LibraryScreen,
+  rumors: RumorsScreen,
+  archive: ArchiveScreen,
+  master: MasterScreen,
+  admin: AdminScreen,
+};
+export function FeatureScreen({
+  page,
+  ...props
+}: {
+  page: string;
+  uid: string;
+  profile: Profile;
+  navigate: (id: string) => void;
+}) {
+  const Screen = screens[page as keyof typeof screens];
+  return Screen ? <Screen {...props} /> : null;
+}

@@ -1,0 +1,290 @@
+import { Link } from "react-router";
+import { useQuery } from "@tanstack/react-query";
+import type { Profile } from "../../app/roles";
+import { ShellIcon } from "../../app/shell/Icon";
+import {
+  useCharacters,
+  useMissions,
+  useReservations,
+  useReports,
+  useRumors,
+  useCredits,
+} from "../../lib/queries";
+import { formatContractDate, money, plural } from "../../lib/format";
+import { peg } from "../../lib/rules";
+import { supabase } from "../../lib/supabase";
+import type {
+  Char,
+  Mission,
+  Reservation,
+  Report,
+  Rumor,
+  Credit,
+} from "../../lib/types";
+
+export function HomeScreen({
+  uid,
+  profile,
+}: {
+  uid: string;
+  profile: Profile;
+  navigate: (id: string) => void;
+}) {
+  const scope = { uid, role: profile.role };
+  const characters = useCharacters(scope),
+    missions = useMissions(scope),
+    reservations = useReservations(scope),
+    reports = useReports(scope),
+    rumors = useRumors(scope),
+    credits = useCredits(scope);
+  const chars = ((characters.data || []) as Char[]).filter(
+    (c) => c.owner_id === uid,
+  );
+  const char = chars[0];
+  const activeReservations = (
+    (reservations.data || []) as Reservation[]
+  ).filter((r) => r.owner_id === uid && r.status === "reserved");
+  const reserved = new Set(activeReservations.map((r) => r.mission_id));
+  const now = Date.now();
+  const future = ((missions.data || []) as Mission[]).filter(
+    (m) => m.status === "open" && new Date(m.starts_at).getTime() > now,
+  );
+  const next = future
+    .filter((m) => reserved.has(m.id))
+    .sort((a, b) => Date.parse(a.starts_at) - Date.parse(b.starts_at))[0];
+  const room = useQuery({
+    queryKey: ["guild-room-state", uid, next?.id],
+    enabled: !!supabase && !!next,
+    queryFn: async () => {
+      if (!supabase || !next) return null;
+      const result = await supabase.rpc("guild_vtt", {
+        a: "state",
+        b: { mission_id: next.id, mode: "player" },
+      });
+      if (result.error) throw new Error(result.error.message);
+      return result.data as { open: boolean };
+    },
+    staleTime: 30000,
+    refetchInterval: 30000,
+    retry: false,
+  });
+  const master = useQuery({
+    queryKey: ["guild-master-name", uid, next?.gm_id],
+    enabled: !!supabase && !!next && next.gm_id !== uid,
+    queryFn: async () => {
+      if (!supabase || !next) return null;
+      const result = await supabase
+        .from("profiles")
+        .select("display_name")
+        .eq("id", next.gm_id)
+        .single();
+      return result.error
+        ? null
+        : (result.data?.display_name as string | undefined);
+    },
+    staleTime: 30000,
+    retry: false,
+  });
+  const upcomingHours = next
+    ? Math.max(0, Math.floor((Date.parse(next.starts_at) - now) / 3600000))
+    : 0;
+  const openCount = future.filter(
+    (m) =>
+      !!char &&
+      char.level >= m.band &&
+      char.level <= m.band + 3 &&
+      m.booked < m.capacity &&
+      !reserved.has(m.id),
+  ).length;
+  const wallet = ((credits.data || []) as Credit[]).find(
+    (c) => c.owner_id === uid,
+  );
+  const balance = wallet?.balance ?? 0;
+  const reportCount = ((reports.data || []) as Report[]).length;
+  const rumorCount = ((rumors.data || []) as Rumor[]).filter(
+    (r) => r.status === "Rumor",
+  ).length;
+  const nextPeg = char ? (peg[char.level] ?? peg.at(-1) ?? 0) : 0;
+  const priorPeg = char ? (peg[Math.max(0, char.level - 1)] ?? 0) : 0;
+  const progress = char
+    ? Math.min(
+        1,
+        Math.max(0, (char.peg - priorPeg) / Math.max(1, nextPeg - priorPeg)),
+      )
+    : 0;
+  const dataQueries = [
+    characters,
+    missions,
+    reservations,
+    reports,
+    rumors,
+    credits,
+  ];
+  const loading = dataQueries.some((q) => q.isPending);
+  const error = dataQueries.some((q) => q.isError);
+  const destinations = [
+    {
+      id: "characters",
+      name: "Personagens",
+      url: "/personagens",
+      live: char ? char.name + " · Nível " + char.level : "Crie seu personagem",
+    },
+    {
+      id: "missions",
+      name: "Contratos",
+      url: "/contratos",
+      live: loading
+        ? "Consultando…"
+        : openCount === 0
+          ? "Nenhum contrato aberto"
+          : `${openCount} ${plural(openCount, "contrato aberto", "contratos abertos")} para você`,
+    },
+    {
+      id: "archive",
+      name: "Crônicas",
+      url: "/cronicas",
+      live:
+        reportCount === 0
+          ? "Nenhuma aventura registrada"
+          : `${reportCount} ${plural(reportCount, "aventura registrada", "aventuras registradas")}`,
+    },
+    {
+      id: "market",
+      name: "Mercado",
+      url: "/mercado",
+      live: "Sua bolsa: " + (char ? money(char.gold_cp) : "0 PO"),
+    },
+    {
+      id: "rumors",
+      name: "Boatos",
+      url: "/boatos",
+      live:
+        rumorCount === 0
+          ? "Nenhum boato novo"
+          : `${rumorCount} ${plural(rumorCount, "boato novo", "boatos novos")}`,
+    },
+    {
+      id: "library",
+      name: "Biblioteca",
+      url: "/biblioteca",
+      live: "Lugares, NPCs e história",
+    },
+  ];
+  return (
+    <section className="ln-hall" aria-label="Salão interativo da Guilda">
+      <div className="ln-hall-scene" aria-hidden="true" />
+      <aside className="ln-next-table" aria-label="Sua próxima mesa">
+        {error && (
+          <p role="alert" className="ln-hall-error">
+            Não foi possível carregar todos os registros.{" "}
+            <button
+              className="ln-text-button"
+              onClick={() => dataQueries.forEach((q) => void q.refetch())}
+            >
+              Tentar novamente
+            </button>
+          </p>
+        )}
+        {loading && !next ? (
+          <p role="status">Consultando registros…</p>
+        ) : next ? (
+          <>
+            <p className="ln-panel-kicker">
+              <ShellIcon name="clock" size={16} /> Sua próxima mesa · em{" "}
+              {Math.floor(upcomingHours / 24)}d {upcomingHours % 24}h
+            </p>
+            <h2>{next.title}</h2>
+            <p className="ln-next-meta">
+              <ShellIcon name="calendar" size={17} />
+              {formatContractDate(next.starts_at)}
+            </p>
+            <p className="ln-next-meta">
+              <ShellIcon name="characters" size={17} />
+              {next.gm_id === uid
+                ? profile.display_name
+                : master.data || "Mestre da Guilda"}
+            </p>
+            <Link
+              className="ln-primary-link"
+              to={
+                room.data?.open
+                  ? "/mesa/" + encodeURIComponent(next.id)
+                  : "/contratos/" + encodeURIComponent(next.id)
+              }
+            >
+              {room.data?.open ? "Entrar na mesa" : "Ver contrato"}{" "}
+              <ShellIcon name="arrow" size={18} />
+            </Link>
+          </>
+        ) : (
+          <>
+            <p className="ln-panel-kicker">
+              <ShellIcon name="clock" size={16} /> Sua próxima mesa
+            </p>
+            <h2>Nenhuma mesa marcada</h2>
+            <Link className="ln-primary-link" to="/contratos">
+              Ver contratos <ShellIcon name="arrow" size={18} />
+            </Link>
+          </>
+        )}
+      </aside>
+      <div className="ln-hall-places" aria-label="Locais da Guilda">
+        {destinations.map((d) => (
+          <Link key={d.id} to={d.url} className={"ln-place ln-place-" + d.id}>
+            <span className="ln-emblem">
+              <ShellIcon name={d.id} size={24} />
+            </span>
+            <span className="ln-place-plaque">
+              <strong>{d.name}</strong>
+              <small>{d.live}</small>
+            </span>
+          </Link>
+        ))}
+      </div>
+      <Link
+        className="ln-character-pill"
+        to={
+          char ? "/personagens/" + encodeURIComponent(char.id) : "/personagens"
+        }
+      >
+        <span className="ln-peg-ring">
+          <svg width="48" height="48" viewBox="0 0 48 48" aria-hidden="true">
+            <circle
+              cx="24"
+              cy="24"
+              r="20"
+              stroke="var(--ln-line-strong)"
+              fill="none"
+              strokeWidth="3"
+            />
+            <circle
+              cx="24"
+              cy="24"
+              r="20"
+              stroke="var(--ln-brass)"
+              fill="none"
+              strokeWidth="3"
+              pathLength="100"
+              strokeDasharray={progress * 100 + " 100"}
+              transform="rotate(-90 24 24)"
+              strokeLinecap="round"
+            />
+          </svg>
+          <span>{char ? char.level : "+"}</span>
+        </span>
+        <span>
+          <strong>{char ? char.name : "Crie seu primeiro personagem"}</strong>
+          {char && (
+            <small>
+              {char.peg}/{nextPeg} PEG · {money(char.gold_cp)} ·{" "}
+              {wallet?.unlimited
+                ? "Créditos ilimitados"
+                : `${balance} ${plural(balance, "crédito", "créditos")}`}
+            </small>
+          )}
+        </span>
+        <ShellIcon name="arrow" size={18} />
+      </Link>
+    </section>
+  );
+}

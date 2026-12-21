@@ -1,0 +1,176 @@
+import type { Mission, Char, Credit, Reservation, Wait } from "./types";
+import { fmt, plural } from "./format.ts";
+export type ContractStatus =
+  "open" | "reserved" | "full" | "waiting" | "awaiting" | "closed" | "canceled";
+export type ContractAction = {
+  status: ContractStatus;
+  kind:
+    | "link"
+    | "reserve"
+    | "cancel"
+    | "wait_join"
+    | "wait_leave"
+    | "disabled"
+    | "none";
+  label?: string;
+  legend?: string;
+  to?: string;
+  roomLink?: string;
+  variant?: "primary" | "secondary";
+};
+export function nextCycleDate(now: number): string {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    year: "numeric",
+    month: "numeric",
+    timeZone: "America/Sao_Paulo",
+  }).formatToParts(new Date(now));
+  const y = Number(parts.find((p) => p.type === "year")?.value),
+    m = Number(parts.find((p) => p.type === "month")?.value);
+  return new Intl.DateTimeFormat("pt-BR", {
+    dateStyle: "long",
+    timeZone: "America/Sao_Paulo",
+  }).format(new Date(Date.UTC(y, m, 1, 12)));
+}
+export function compatible(m: Mission, c?: Char) {
+  return !!c && c.level >= m.band && c.level <= m.band + 3;
+}
+export function contractStatus(
+  m: Mission,
+  reservation?: Reservation,
+  wait?: Wait,
+  now = Date.now(),
+): ContractStatus {
+  if (m.status === "closed") return "closed";
+  if (m.status === "canceled") return "canceled";
+  if (Date.parse(m.starts_at) <= now) return "awaiting";
+  if (reservation?.status === "reserved") return "reserved";
+  if (wait?.status === "waiting") return "waiting";
+  return m.booked >= m.capacity ? "full" : "open";
+}
+export function getContractAction({
+  mission: m,
+  character: c,
+  wallet,
+  reservation,
+  wait,
+  roomOpen = false,
+  now,
+}: {
+  mission: Mission;
+  character?: Char;
+  wallet?: Credit;
+  reservation?: Reservation;
+  wait?: Wait;
+  roomOpen?: boolean;
+  now: number;
+}): ContractAction {
+  const status = contractStatus(m, reservation, wait, now),
+    base = { status };
+  // Existing VTT access persists while the GM keeps the room open, including after start.
+  if (
+    m.status === "open" &&
+    reservation?.status === "reserved" &&
+    roomOpen &&
+    Date.parse(m.starts_at) - now <= 48 * 3600000
+  )
+    return {
+      ...base,
+      status: "reserved",
+      kind: "link",
+      label: "Entrar na mesa",
+      to: "/mesa/" + encodeURIComponent(m.id),
+      variant: "primary",
+      legend: "Prazo de cancelamento encerrado",
+    };
+  if (status === "closed") return { ...base, kind: "none" };
+  if (status === "canceled")
+    return {
+      ...base,
+      kind: "none",
+      legend: m.cancel_reason || "Sem motivo informado.",
+    };
+  if (status === "awaiting")
+    return {
+      ...base,
+      kind: "none",
+      legend:
+        reservation?.status === "reserved" || reservation?.status === "attended"
+          ? "Sessão realizada · aguardando o mestre encerrar e entregar as recompensas"
+          : "Sessão realizada · aguardando encerramento",
+    };
+  if (status === "reserved") {
+    const limit = Date.parse(m.starts_at) - 48 * 3600000;
+    if (now < limit)
+      return {
+        ...base,
+        kind: "cancel",
+        label: "Cancelar reserva",
+        roomLink: roomOpen ? "/mesa/" + encodeURIComponent(m.id) : undefined,
+        variant: "secondary",
+        legend:
+          "Sem perder o crédito até " + fmt(new Date(limit).toISOString()),
+      };
+    if (roomOpen)
+      return {
+        ...base,
+        kind: "link",
+        label: "Entrar na mesa",
+        to: "/mesa/" + encodeURIComponent(m.id),
+        variant: "primary",
+        legend: "Prazo de cancelamento encerrado",
+      };
+    return { ...base, kind: "none", legend: "Prazo de cancelamento encerrado" };
+  }
+  if (status === "waiting")
+    return {
+      ...base,
+      kind: "wait_leave",
+      label: "Sair da lista de espera",
+      variant: "secondary",
+    };
+  if (!c)
+    return {
+      ...base,
+      kind: "link",
+      label: "Crie um personagem",
+      to: "/personagens",
+      variant: "primary",
+    };
+  if (!compatible(m, c))
+    return {
+      ...base,
+      kind: "disabled",
+      label: "Nível fora da faixa",
+      legend: "Este contrato aceita níveis " + m.band + " a " + (m.band + 3),
+    };
+  // Existing waitlist does not use credits, even when the wallet has no balance.
+  if (status === "full")
+    return {
+      ...base,
+      kind: "wait_join",
+      label: "Entrar na lista de espera",
+      variant: "secondary",
+      legend: "Não usa crédito. Avisamos se abrir uma vaga.",
+    };
+  if (!wallet?.unlimited && (wallet?.balance ?? 0) <= 0)
+    return {
+      ...base,
+      kind: "disabled",
+      label: "Sem créditos neste mês",
+      legend: "Renovação em " + nextCycleDate(now),
+    };
+  const balance = wallet?.balance ?? 0;
+  return {
+    ...base,
+    kind: "reserve",
+    label: "Reservar com " + c.name,
+    variant: "primary",
+    legend: wallet?.unlimited
+      ? "Plano ilimitado"
+      : "Usa 1 crédito · " +
+        plural(balance, "resta", "restam") +
+        " " +
+        balance +
+        " neste mês",
+  };
+}

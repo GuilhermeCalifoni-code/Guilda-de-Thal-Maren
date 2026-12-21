@@ -1,0 +1,329 @@
+/* New shell only. The focus-mode VTT never receives .ln-shell. */
+#root .dashboard.guild-world.game-world.ln-shell {
+  background: var(--ln-bg);
+  color: var(--ln-text);
+}
+.dashboard.guild-world.game-world.ln-shell > .dashboard-main {
+  background: var(--ln-bg);
+  min-height: calc(100svh - 72px);
+}
+.ln-shell .ln-header {
+  height: 72px;
+  display: grid;
+  grid-template-columns: minmax(80px, 1fr) auto minmax(112px, 1fr);
+  align-items: center;
+  padding: 0 32px;
+  gap: 20px;
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  background: #18120d;
+  border-bottom: 1px solid var(--ln-line);
+}
+.ln-brand {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  height: 48px;
+  border-radius: 4px;
+}
+.ln-brand img {
+  height: 48px;
+  width: auto;
+  max-width: 100%;
+  object-fit: contain;
+  display: block;
+}
+.ln-nav {
+  display: flex;
+  align-items: stretch;
+  height: 72px;
+  gap: 20px;
+  white-space: nowrap;
+}
+.ln-nav a {
+  display: flex;
+  align-items: center;
+  position: relative;
+  padding: 0 2px;
+  font: 500 15px/1 var(--ln-display);
+  color: var(--ln-text-2);
+  text-decoration: none;
+  border-bottom: 2px solid transparent;
+}
+.ln-nav a:hover,
+.ln-nav a.active {
+  color: var(--ln-brass-hi);
+}
+.ln-nav a.active {
+  border-bottom-color: var(--ln-brass);
+}
+.ln-header-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+}
+.ln-header .ln-round {
+  display: grid;
+  place-items: center;
+  position: relative;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--ln-line-strong);
+  border-radius: 50%;
+  background: var(--ln-surface);
+  color: var(--ln-text);
+  padding: 0;
+  text-decoration: none;
+}
+.ln-header .ln-round:hover,
+.ln-header .ln-round.active,
+.ln-header .ln-round[aria-expanded="true"] {
+  border-color: var(--ln-brass-hi);
+  background: var(--ln-surface-2);
+  color: var(--ln-brass-hi);
+}
+.ln-header .ln-avatar {
+  font: 600 15px/1 var(--ln-display);
+  color: var(--ln-brass-hi);
+  background: #302319;
+}
+.ln-header .ln-menu-toggle {
+  display: none;
+}
+.ln-unread {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 4px;
+  border-radius: 10px;
+  background: var(--ln-alert);
+  color: var(--ln-on-brass);
+  font: 700 13px/1 var(--ln-body);
+  border: 1px solid #18120d;
+}
+.ln-popup {
+  position: absolute;
+  right: 32px;
+  top: 64px;
+  min-width: 252px;
+  max-width: calc(100vw - 32px);
+  box-shadow: 0 12px 32px #0007;
+  background: var(--ln-surface);
+  border: 1px solid var(--ln-line-strong);
+  border-radius: 8px;
+  padding: 8px;
+  z-index: 60;
+}
+.ln-popup a,
+.ln-popup button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  text-align: left;
+  background: none;
+  border: 0;
+  color: var(--ln-text-2);
+  text-decoration: none;
+  padding: 12px;
+  border-radius: 4px;
+  font: 500 17px/1.2 var(--ln-body);
+}
+.ln-popup a:hover,
+.ln-popup button:hover,
+.ln-popup a.active {
+  background: var(--ln-surface-2);
+  color: var(--ln-brass-hi);
+}
+.ln-account-name {
+  padding: 12px;
+  border-bottom: 1px solid var(--ln-line);
+  margin-bottom: 4px;
+  display: grid;
+  gap: 4px;
+}
+.ln-account-name strong {
+  font: 600 17px/1.2 var(--ln-display);
+  color: var(--ln-text);
+}
+.ln-account-name span {
+  font-size: 15px;
+  color: var(--ln-muted);
+}
+.ln-popup p {
+  font-size: 15px;
+  color: var(--ln-danger);
+  margin: 8px 12px;
+}
+.ln-nav-menu {
+  display: none;
+}
+/* Existing internal content and interactions remain editorial V0.11; change only shell, title and legibility. */
+.ln-shell.game-world:not(.room-home) {
+  --ink-bg: var(--ln-bg);
+  --ink-text: var(--ln-text);
+  --ink-muted: var(--ln-muted);
+  --ink-gold: var(--ln-brass-hi);
+  background: var(--ln-bg);
+}
+.ln-shell.game-world:not(.room-home)
+  :is(.banner-content h1, .contract-hall-title h1, .section-heading h2) {
+  font: 600 38px/1.18 var(--ln-display);
+  letter-spacing: 0;
+  color: var(--ln-text);
+}
+.ln-shell.game-world:not(.room-home)
+  :is(.banner-content p, .contract-hall-title p, .section-heading p) {
+  font: 400 17px/1.4 var(--ln-body);
+  color: var(--ln-muted);
+}
+.ln-shell.game-world:not(.room-home)
+  :is(.kicker, .paper-kicker, .record-heading) {
+  font-size: 13px;
+  font-family: var(--ln-display);
+  color: var(--ln-brass-hi);
+}
+.ln-shell
+  .dash-content
+  :is(
+    small,
+    .portal-tag,
+    .portal-tags span,
+    .contract-status,
+    .dossier-number,
+    .pinned-meta,
+    .pinned-status,
+    .contract-hall-stats,
+    .contract-filter-dot,
+    .dossier-meta small,
+    .dash-footer
+  ) {
+  font-size: 13px;
+}
+.ln-shell .dash-content :is(.dash-action, .primary) {
+  font-family: var(--ln-display);
+  font-weight: 600;
+  font-size: 15px;
+}
+.ln-shell
+  .dash-content
+  :is(button, a, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--ln-brass);
+  outline-offset: 2px;
+}
+.ln-vtt-focus.game-world:not(.room-home) .dashboard-main {
+  min-height: 100svh;
+}
+@media (max-width: 1280px) {
+  .ln-shell .ln-header {
+    padding: 0 20px;
+    gap: 12px;
+    grid-template-columns: minmax(60px, 1fr) auto minmax(104px, 1fr);
+  }
+  .ln-nav {
+    gap: 12px;
+  }
+}
+@media (max-width: 960px) {
+  .ln-shell .ln-header {
+    padding: 0 16px;
+    grid-template-columns: auto 1fr;
+    gap: 12px;
+  }
+  .ln-nav {
+    display: none;
+  }
+  .ln-header .ln-menu-toggle {
+    display: grid;
+  }
+  .ln-popup {
+    right: 16px;
+    top: 64px;
+  }
+  .ln-nav-menu {
+    display: block;
+  }
+}
+@media (max-width: 640px) {
+  .ln-header-actions {
+    gap: 8px;
+  }
+  .ln-popup {
+    max-width: calc(100vw - 32px);
+  }
+  .ln-shell.game-world:not(.room-home)
+    :is(.banner-content h1, .contract-hall-title h1, .section-heading h2) {
+    overflow-wrap: anywhere;
+  }
+}
+/* B2: keep the original internal component geometry; raise only legacy microcopy. */
+.ln-shell.game-world
+  .dash-content
+  :is(
+    .contract-hall-tabs button > span,
+    .contract-hall legend,
+    .contract-hall .contract-filter-option,
+    .contract-rules p,
+    .inline-guide summary,
+    .inline-guide p,
+    .pinned-description,
+    .contract-standard > span,
+    .dossier-summary span,
+    .dossier-cancel strong,
+    .dossier-cancel p,
+    .dossier-title p,
+    .character-row > span,
+    .sheet-heading p,
+    .ability-grid > div > span,
+    .sheet-tabs button,
+    .sheet-field span,
+    .sheet-field p,
+    .sheet-register p,
+    .game-disclosure p,
+    .adventurer-record > p,
+    .bag-slot strong,
+    .progression-ledger > p,
+    .progression-ledger > p strong,
+    .shop-room-sign p,
+    .shop-item span,
+    .shop-item em,
+    .shop-item-meta span,
+    .game-footnote,
+    .tree-count,
+    .tree-chevron,
+    .review-desk > p,
+    .room-admin .dash-card form > p,
+    .account-page .card-top p,
+    .account-page th,
+    .account-page td,
+    .account-page td strong,
+    .account-page .pagination span,
+    .account-page .dash-card > p
+  ) {
+  font-size: 13px;
+}
+.ln-shell.game-world
+  .dash-content
+  :is(
+    .contract-hall,
+    .dossier-paper,
+    .character-layout,
+    .shop-scene,
+    .branch-tree,
+    .account-page
+  )
+  :is(button, input, select, textarea, p, span, td, th, summary, legend) {
+  font-family: var(--ln-body);
+}
+
+.ln-shell.game-world .dashboard-main .dash-content :is(.primary, .dash-action) {
+  font-family: var(--ln-display);
+  font-weight: 600;
+}
