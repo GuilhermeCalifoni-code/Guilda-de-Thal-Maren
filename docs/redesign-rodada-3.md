@@ -3,7 +3,7 @@
 ## Etapa A — camada de acabamento (aprovada, com correções concluídas)
 
 Base: `main @ ea7353a`. Branch: `redesign/rodada-3`. PR: [#2](https://github.com/GuilhermeCalifoni-code/Guilda-de-Thal-Maren/pull/2).
-Sem merge. Etapas A e B aprovadas; Etapa C concluída, aguardando revisão. D não iniciada.
+Sem merge. Etapas A, B e C aprovadas. Etapa D concluída, aguardando revisão final.
 
 ### Entregas
 
@@ -239,7 +239,7 @@ Commit independente, publicado antes de C: `06615dc`.
 - Mercado: Voltar e Esc devolvem foco ao botão de compra; confirmação aguarda o refetch e devolve foco ao botão atualizado (também em erro de preço); se ele ficou indisponível, foco no título. Mock `r3_last_stock` e testes de navegador para última unidade no desktop e celular.
 - Build: 67 testes unitários aprovados, incluindo o caso civil de agrupamento; check de navegador B aprovado antes da limpeza.
 
-## Etapa C — limpeza do CSS legado (concluída; aguarda revisão)
+## Etapa C — limpeza do CSS legado (aprovada)
 
 Commit de implementação: `62002ba`. Branch `redesign/rodada-3`; PR #2 aberto, sem merge.
 
@@ -334,4 +334,68 @@ VTT: reentrada após horário de início, sem cabeçalho OK
 - `usePortalFeature.tsx` permanece com 237 linhas.
 - [Preview Vercel da implementação](https://guilda-thalmaren-6iv3eufwz-guilhermecalifoni-codes-projects.vercel.app/) — `62002ba`, READY. Os testes são em fixture local, sem transações reais.
 
-**Pausa obrigatória:** Etapa C entregue. Etapa D não iniciada, sem merge. A atualização do rodapé para V0.12.0 fica registrada para D; a versão atual permanece V0.11.0.
+**Revisão:** Etapa C aprovada, com dois ajustes antes de D. O responsável conferiu 32 capturas idênticas (16 telas × 1440 e 390 px), incluindo mestres, administração, acessos e VTT.
+
+## Correções solicitadas após a Etapa C
+
+Commit separado, anterior a D: `d37c3a3`.
+
+- `civilDay()` usa o calendário de America/Sao_Paulo. `relativeTime()` e `groupNotices()` compartilham esse cálculo e, em Mensagens, a mesma referência de agora por renderização. No mesmo dia, minutos/horas decorridos; dia anterior, "ontem"; 2–6 dias, "há N dias"; de 7 a 29, semanas; a partir de 30, data curta. Futuro permanece "agora"; data inválida permanece "Data indisponível".
+- Segunda-feira 21/12/2026, 11h em São Paulo: domingo 20/12 às 18h → **Ontem / ontem**; sábado 19/12 às 18h → **Últimos 7 dias / há 2 dias**. Testes também cobrem a virada da meia-noite local, limites de 7 e 30 dias e relógio adiantado.
+- Crônicas: janela 180×120 px, sprite 640×720 px, quadro 320×180 px, escala 2/3. O sprite fica 426,667×480 px; cada quadro, 213,333×120 px. O fundo recorta 25 px de cada lado no quadro original (270×180 px úteis); os deslocamentos verticais são exatamente 0, -120, -240 e -360 px. Não há repetição do sprite nem recorte fora do quadro; a imagem original não foi alterada. A pequena faixa clara na base da arte 2 pertence aos pixels do próprio quadro no arquivo original; não é um quadro vizinho renderizado pela interface.
+- Novo fixture isolado `?mock=r3_art` com os oito relatos de teste. `node scripts/check-round-3-art.mjs` valida os oito índices, dimensões, posição, escala, limites e alinhamento; captura real da tela inteira em 1440×1980: `shots/rodada-3/d/artes-cronicas-1440.png`. Geometria em `artes-cronicas-geometria.json` no pacote de evidências.
+- Build antes de D: 77/77 testes, TypeScript e Vite aprovados.
+
+## Etapa D — verificação final (concluída; sem merge)
+
+Implementação: `9fbbee0`.
+[Preview Vercel V0.12.0](https://guilda-thalmaren-1174bmqoh-guilhermecalifoni-codes-projects.vercel.app/) — deployment READY do commit de implementação.
+[PR #2](https://github.com/GuilhermeCalifoni-code/Guilda-de-Thal-Maren/pull/2) aberto, branch `redesign/rodada-3`.
+
+### Entregas e testes
+
+- Rodapé mostra V0.12.0. A versão do pacote e lockfile permanecem intactas: a revisão pediu apenas o rodapé.
+- Reforçada somente a precedência do anel de foco da Lanterna nas cinco telas, na folha modal mobile e no toast: 2 px sólido em `--ln-brass-hi`. O teste de navegador identificou que a folha mobile tinha prioridade antiga em `--ln-brass`; a correção não altera o VTT nem as telas administrativas.
+- `npm run build`: 77/77 testes, 0 falhas, TypeScript aprovado, Vite aprovado, React Router de produção confirmado. Testes cobrem tempo relativo, prioridade/valor faltante de Mercado, ligações com acentos e palavras inteiras, agrupamento por mês, tipos de Mensagens (inclusive desconhecidos) e agrupamento civil, além dos testes históricos.
+- `scripts/check-round-3-d.mjs`: 1440×900 e 390×844, aquisição completa de item via Tab/Enter (incluindo confirmação e devolução de foco), abrir verbete via Tab/Enter, filtrar boatos via Tab/Espaço e marcar mensagens lidas via Tab/Enter. Não há clique ou foco programático nesses testes. Anel visível verificado por estilo computado, incluindo os controles intermediários percorridos nas cinco telas. As Mensagens exibiram domingo e sábado nos grupos/horários corretos com relógio fixo. Folha, toast e card do Mercado sem animação, transição ou transform com movimento reduzido; skeleton, chips e demais comportamentos cobertos também pelo check A. Capturas do foco e de Mensagens nas duas larguras.
+- Check A: 360/390/430/1440 px, alvos ≥44×44, contraste mínimo medido 6,87:1, foco/retorno, regiões de toast, pausa e timers, movimento reduzido, nenhum erro JS.
+- Check B: 48 verificações (40 telas cheias/vazias + 8 detalhes), sem overflow de página, compra, última unidade, erro, Biblioteca, Boatos, Crônicas, Mensagens, perfis player e gm; nenhum erro JS.
+- Check Rodada 1 A/B: rotas, autenticação, MFA, navegação por papel, cabeçalho, salão e mesa aberta/fechada/ausente; aprovado. Check Rodada 2: 18/18 rotas/estados em cada largura 360/390/430 px, zero overflow externo; reserva, ficha, perícia, especialização, gravação e reentrada na mesa aprovadas.
+- `usePortalFeature.tsx`: 237 → 237 linhas, teste de congelamento de linhas e bytes aprovado. Sem alteração no hook.
+
+### VTT — checklist repetido ao fim de D
+
+```
+VTT: reserva confirmada OK
+VTT: movimento do token OK
+VTT: régua OK
+VTT: zoom OK
+VTT: modificador, vantagem e desvantagem OK
+VTT: chat OK
+VTT: dano e cura OK
+VTT: ficha completa OK
+VTT: condições OK
+VTT: foco sem cabeçalho e saída para o contrato OK
+VTT: reentrada após horário de início, sem cabeçalho OK
+```
+
+Arquivo `src/vtt.css` com o mesmo Git blob `0227762f3978127516e0c99115354c45e8503dc9`. Não foram alterados arquivos VTT nem suas RPCs. Os testes usam fixture local, sem comprar, editar fichas ou gravar dados reais.
+
+### CSS final
+
+| Métrica | Antes C | Final D | Redução |
+|---|---:|---:|---:|
+| CSS legado nos fontes | 209.962 B | 95.484 B | 54,52% |
+| Bundle CSS minificado | 227.866 B | 135.515 B | 40,53% |
+| Bundle CSS gzip (Node zlib padrão) | 46.818 B | 27.194 B | 41,92% |
+
+A diferença de D sobre C é de +9 B minificados e +38 B gzip, incluindo o recorte explícito das Crônicas e o foco. Permanecem 1.229 seletores removidos com evidência, 229 movidos, classes de dúvida preservadas. Avisos preexistentes de chunk JS (>500 kB) e diretivas React Query não foram tratados por não fazerem parte desta rodada.
+
+### O que ficou de fora / decisões
+
+- Canvas de direções visuais inacessível no ambiente; execução baseada no texto e tokens, com aprovação das etapas A–C pelo responsável.
+- Filtro "Só com meus personagens" em Crônicas omitido conforme condição B4 (reservas não carregadas nessa tela), sem introduzir mecanismos de dados.
+- Sem redesenho de mestre, admin, acessos ou VTT, sem mudanças em banco, migrations, RPCs, dependências ou infraestrutura. Não houve merge.
+- Evidências da Rodada 3 D incluem logs dos 7 checks de navegador, build, capturas da arte (0–7), foco e calendário em Mensagens; disponíveis no pacote final.
+
+**Pausa final:** Rodada 3 concluída; aguarda revisão e autorização de merge.
