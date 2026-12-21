@@ -35,8 +35,13 @@
 .ln-r3 textarea {
   min-height: 44px;
 }
-.ln-r3 :is(button, a, input, select, textarea):focus-visible,
-.ln-finish-sheet :is(button, a, input, select, textarea):focus-visible {
+.ln-shell
+  .dash-content
+  .ln-r3
+  :is(button, a, input, select, textarea, [tabindex]):focus-visible,
+.ln-finish-sheet.ln-finish-sheet-mobile
+  :is(button, a, input, select, textarea, [tabindex]):focus-visible,
+.ln-toast-host .ln-finish-toast button:focus-visible {
   outline: 2px solid var(--ln-brass-hi);
   outline-offset: 2px;
 }
