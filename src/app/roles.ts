@@ -22,25 +22,25 @@ export const rank: Record<Role, number> = {
 export const sections: Section[] = [
   {
     id: "home",
-    label: "Salão da Guilda",
+    label: "Salão",
     icon: "home",
     desc: "Visão geral da sua jornada.",
   },
   {
     id: "notifications",
-    label: "Mensageiros",
+    label: "Mensagens",
     icon: "rumors",
     desc: "Avisos da Guilda.",
   },
   {
     id: "missions",
-    label: "Mural de missões",
+    label: "Contratos",
     icon: "missions",
     desc: "Contratos, reservas e expedições.",
   },
   {
     id: "characters",
-    label: "Meus personagens",
+    label: "Personagens",
     icon: "character",
     desc: "Fichas, inventário e evolução por PEG.",
   },
@@ -52,19 +52,19 @@ export const sections: Section[] = [
   },
   {
     id: "library",
-    label: "Biblioteca do mundo",
+    label: "Biblioteca",
     icon: "library",
     desc: "Locais, NPCs e histórias de Thal’Maren.",
   },
   {
     id: "rumors",
-    label: "Quadro de boatos",
+    label: "Boatos",
     icon: "rumors",
     desc: "Notícias e acontecimentos do mundo.",
   },
   {
     id: "archive",
-    label: "Arquivo da Guilda",
+    label: "Crônicas",
     icon: "archive",
     desc: "Histórico de aventuras e registros.",
   },

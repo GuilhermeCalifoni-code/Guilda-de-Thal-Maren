@@ -98,7 +98,7 @@ export function MasterScreen({
             Consulte os participantes em Gerenciar contrato e revise suas
             fichas. 3. Após a sessão, registre o resultado, PEG e ouro de cada
             participante. O encerramento distribui as recompensas e cria o
-            relatório no Arquivo; não pode ser repetido.
+            relatório em Crônicas; não pode ser repetido.
           </p>
         </details>
         <FormBox
@@ -121,7 +121,7 @@ export function MasterScreen({
                 hotmart_url: field(d, "hotmart_url"),
                 art: n(d, "art"),
               }),
-              "Missão publicada no mural.",
+              "Missão publicada em Contratos.",
             )
           }
         >
@@ -194,7 +194,7 @@ export function MasterScreen({
                   ["2", "Floresta"],
                   ["3", "Biblioteca"],
                   ["4", "Mercado"],
-                  ["7", "Arquivo"],
+                  ["7", "Crônicas"],
                 ]}
                 defaultValue="1"
               />

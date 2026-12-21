@@ -198,7 +198,7 @@ export function GuildVtt({
     <section className="guild-vtt">
       <header className="vtt-heading">
         <button type="button" className="small-action" onClick={onExit}>
-          ← Contrato
+          ← Sair da mesa
         </button>
         <div>
           <span className="kicker">

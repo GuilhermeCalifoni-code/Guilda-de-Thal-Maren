@@ -1,0 +1,36 @@
+:root {
+  --ln-bg: #140f0b;
+  --ln-surface: #1f1712;
+  --ln-surface-2: #2a2018;
+  --ln-line: #3a2d21;
+  --ln-line-strong: #6b5438;
+  --ln-brass: #c9a15b;
+  --ln-brass-hi: #e2be78;
+  --ln-text: #f1e6d2;
+  --ln-text-2: #d9c9ae;
+  --ln-muted: #b9a88e;
+  --ln-on-brass: #1a120c;
+  --ln-ok: #2f6b45;
+  --ln-warn: #e79a6b;
+  --ln-danger: #ef8a80;
+  --ln-alert: #d2693a;
+  --ln-control-radius: 4px;
+  --ln-panel-radius: 8px;
+  --ln-display: "Cinzel", Georgia, serif;
+  --ln-body: "Alegreya Sans", system-ui, sans-serif;
+}
+.ln-shell,
+.ln-login {
+  font-family: var(--ln-body);
+  color: var(--ln-text);
+  font-size: 17px;
+  --serif: var(--ln-display);
+  color-scheme: dark;
+}
+.ln-shell
+  :is(button, a, input, select, textarea, summary, [tabindex]):focus-visible,
+.ln-login
+  :is(button, a, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--ln-brass);
+  outline-offset: 2px;
+}

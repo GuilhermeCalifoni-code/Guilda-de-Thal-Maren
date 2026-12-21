@@ -391,7 +391,7 @@ export function SheetDialog({
       </div>
       <footer>
         <small>
-          Consulta da ficha registrada nos Alojamentos. Edite os dados
+          Consulta da ficha registrada em Personagens. Edite os dados
           permanentes lá; a vida pode ser controlada no card rápido.
         </small>
         <button type="button" onClick={onClose}>

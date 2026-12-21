@@ -85,7 +85,7 @@ export function CharactersScreen({
     return (
       <>
         <Banner
-          title="Meus personagens"
+          title="Personagens"
           sub="Crie seu personagem, preencha a ficha e acompanhe sua evolução. Cada aventureiro começa no nível 1."
           art={0}
         >

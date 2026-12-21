@@ -177,14 +177,14 @@ export function MissionsScreen({
     return (
       <>
         {feedback}
-        <section className="contract-hall" aria-label="Mural de contratos">
+        <section className="contract-hall" aria-label="Contratos">
           <header className="contract-hall-heading">
             <div className="contract-banner-mark" aria-hidden="true">
               <img src="/assets/guild-mark.webp" alt="" />
             </div>
             <div className="contract-hall-title">
               <span className="kicker">GUILDA DE THAL’MAREN</span>
-              <h1>Mural de Contratos</h1>
+              <h1>Contratos</h1>
               <p>Encontre missões, gerencie reservas e entre na sua mesa.</p>
             </div>
             <div className="contract-hall-stats">

@@ -106,7 +106,7 @@ export function RumorsScreen({
     return (
       <>
         <Banner
-          title="Quadro de Boatos"
+          title="Boatos"
           sub="Publique uma descoberta ou abra um selo para ler relatos. Rumores só se tornam oficiais após validação do Super ADM."
           art={7}
         />

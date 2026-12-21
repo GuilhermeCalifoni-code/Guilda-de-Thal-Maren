@@ -1,301 +1,277 @@
+import { Link } from "react-router";
+import { useQuery } from "@tanstack/react-query";
 import type { Profile } from "../../app/roles";
-import { usePortalFeature } from "../usePortalFeature";
+import { ShellIcon } from "../../app/shell/Icon";
 import {
-  Art,
-  Banner,
-  Empty,
-  Select,
-  FormBox,
-  Stats,
-  Dialog,
-  Inscription,
-  ItemGlyph,
-  BoardSymbol,
-  BoardTree,
-  BoardNode,
-  MissionCard,
-  type BoardBranch,
-} from "../../components/portal";
-import {
-  peg,
-  difficulty,
-  bands,
-  bandNames,
-  categories,
-  loreCats,
-  sheetFields,
-  sheetSections,
-  reviewLabel,
-  price,
-  cycle,
-} from "../../lib/rules";
-import { fmt, money, field, n, localDate } from "../../lib/format";
+  useCharacters,
+  useMissions,
+  useReservations,
+  useReports,
+  useRumors,
+  useCredits,
+} from "../../lib/queries";
+import { fmt, money } from "../../lib/format";
+import { peg } from "../../lib/rules";
+import { supabase } from "../../lib/supabase";
 import type {
   Char,
   Mission,
   Reservation,
-  Item,
-  Lore,
-  Rumor,
   Report,
+  Rumor,
   Credit,
-  Inventory,
-  Member,
-  Wait,
-  Notice,
-  Purchase,
-  Event,
-  Data,
 } from "../../lib/types";
+
 export function HomeScreen({
   uid,
   profile,
-  navigate,
 }: {
   uid: string;
   profile: Profile;
   navigate: (id: string) => void;
 }) {
-  const page: string = "home";
-  const {
-    data,
-    loading,
-    error,
-    filter,
-    admin,
-    staff,
-    refresh,
-    char,
-    open,
-    wallet,
-    balance,
-    eligible,
-    myMissions,
-  } = usePortalFeature({ page, uid, profile, navigate });
-  if (page === "home")
-    return (
-      <>
-        <section className="hall-scene" aria-label="Salão interativo da Guilda">
-          <div className="hall-welcome">
-            <span className="kicker">O REFÚGIO DOS AVENTUREIROS</span>
-            <h1>Bem-vindo à Guilda.</h1>
-            <p>
-              {profile.display_name}, escolha um local do salão para explorar.
+  const scope = { uid, role: profile.role };
+  const characters = useCharacters(scope),
+    missions = useMissions(scope),
+    reservations = useReservations(scope),
+    reports = useReports(scope),
+    rumors = useRumors(scope),
+    credits = useCredits(scope);
+  const chars = ((characters.data || []) as Char[]).filter(
+    (c) => c.owner_id === uid,
+  );
+  const char = chars[0];
+  const activeReservations = (
+    (reservations.data || []) as Reservation[]
+  ).filter((r) => r.owner_id === uid && r.status === "reserved");
+  const reserved = new Set(activeReservations.map((r) => r.mission_id));
+  const now = Date.now();
+  const future = ((missions.data || []) as Mission[]).filter(
+    (m) => m.status === "open" && new Date(m.starts_at).getTime() > now,
+  );
+  const next = future
+    .filter((m) => reserved.has(m.id))
+    .sort((a, b) => Date.parse(a.starts_at) - Date.parse(b.starts_at))[0];
+  const room = useQuery({
+    queryKey: ["guild-room-state", uid, next?.id],
+    enabled: !!supabase && !!next,
+    queryFn: async () => {
+      if (!supabase || !next) return null;
+      const result = await supabase.rpc("guild_vtt", {
+        a: "state",
+        b: { mission_id: next.id, mode: "player" },
+      });
+      if (result.error) throw new Error(result.error.message);
+      return result.data as { open: boolean };
+    },
+    staleTime: 30000,
+    refetchInterval: 30000,
+    retry: false,
+  });
+  const master = useQuery({
+    queryKey: ["guild-master-name", uid, next?.gm_id],
+    enabled: !!supabase && !!next && next.gm_id !== uid,
+    queryFn: async () => {
+      if (!supabase || !next) return null;
+      const result = await supabase
+        .from("profiles")
+        .select("display_name")
+        .eq("id", next.gm_id)
+        .single();
+      return result.error
+        ? null
+        : (result.data?.display_name as string | undefined);
+    },
+    staleTime: 30000,
+    retry: false,
+  });
+  const upcomingHours = next
+    ? Math.max(0, Math.floor((Date.parse(next.starts_at) - now) / 3600000))
+    : 0;
+  const openCount = future.filter(
+    (m) =>
+      !!char &&
+      char.level >= m.band &&
+      char.level <= m.band + 3 &&
+      m.booked < m.capacity &&
+      !reserved.has(m.id),
+  ).length;
+  const wallet = ((credits.data || []) as Credit[]).find(
+    (c) => c.owner_id === uid,
+  );
+  const balance = wallet?.unlimited ? "Ilimitados" : (wallet?.balance ?? 0);
+  const nextPeg = char ? (peg[char.level] ?? peg.at(-1) ?? 0) : 0;
+  const priorPeg = char ? (peg[Math.max(0, char.level - 1)] ?? 0) : 0;
+  const progress = char
+    ? Math.min(
+        1,
+        Math.max(0, (char.peg - priorPeg) / Math.max(1, nextPeg - priorPeg)),
+      )
+    : 0;
+  const dataQueries = [
+    characters,
+    missions,
+    reservations,
+    reports,
+    rumors,
+    credits,
+  ];
+  const loading = dataQueries.some((q) => q.isPending);
+  const error = dataQueries.some((q) => q.isError);
+  const destinations = [
+    {
+      id: "characters",
+      name: "Personagens",
+      url: "/personagens",
+      live: char ? char.name + " · Nível " + char.level : "Crie seu personagem",
+    },
+    {
+      id: "missions",
+      name: "Contratos",
+      url: "/contratos",
+      live: loading ? "Consultando…" : openCount + " abertos para você",
+    },
+    {
+      id: "archive",
+      name: "Crônicas",
+      url: "/cronicas",
+      live:
+        ((reports.data || []) as Report[]).length + " aventuras registradas",
+    },
+    {
+      id: "market",
+      name: "Mercado",
+      url: "/mercado",
+      live: "Sua bolsa: " + (char ? money(char.gold_cp) : "0 PO"),
+    },
+    {
+      id: "rumors",
+      name: "Boatos",
+      url: "/boatos",
+      live:
+        ((rumors.data || []) as Rumor[]).filter((r) => r.status === "Rumor")
+          .length + " novos",
+    },
+    {
+      id: "library",
+      name: "Biblioteca",
+      url: "/biblioteca",
+      live: "Lugares, NPCs e história",
+    },
+  ];
+  return (
+    <section className="ln-hall" aria-label="Salão interativo da Guilda">
+      <div className="ln-hall-scene" aria-hidden="true" />
+      <aside className="ln-next-table" aria-label="Sua próxima mesa">
+        {error && (
+          <p role="alert" className="ln-hall-error">
+            Não foi possível carregar todos os registros.{" "}
+            <button
+              className="ln-text-button"
+              onClick={() => dataQueries.forEach((q) => void q.refetch())}
+            >
+              Tentar novamente
+            </button>
+          </p>
+        )}
+        {loading && !next ? (
+          <p role="status">Consultando registros…</p>
+        ) : next ? (
+          <>
+            <p className="ln-panel-kicker">
+              <ShellIcon name="clock" size={16} /> Sua próxima mesa · em{" "}
+              {Math.floor(upcomingHours / 24)}d {upcomingHours % 24}h
             </p>
-          </div>
-          <aside className="hall-journal">
-            <div className="journal-top">
-              <span className="kicker">SEU AVENTUREIRO</span>
-              <BoardSymbol name="shield" />
-            </div>
-            {char ? (
-              <>
-                <h2>{char.name}</h2>
-                <p>
-                  {char.ancestry} · {char.class_name}
-                </p>
-                <div className="journal-level">
-                  Nível {char.level} <span>{char.peg} PEG</span>
-                </div>
-                <div className="journal-money">
-                  <span>Ouro</span>
-                  <strong>{money(char.gold_cp)}</strong>
-                </div>
-              </>
-            ) : (
-              <>
-                <h2>Uma história por escrever</h2>
-                <p>Registre seu primeiro aventureiro nos alojamentos.</p>
-              </>
-            )}
-            <div className="journal-money">
-              <span>Créditos</span>
-              <strong>{loading ? "—" : balance}</strong>
-            </div>
-            {!loading && !error && (
-              <div className="journal-next">
-                <span className="kicker">PRÓXIMO PASSO</span>
-                {!char ? (
-                  <>
-                    <p>
-                      1. Crie seu personagem. Depois, escolha uma missão no
-                      mural.
-                    </p>
-                    <button
-                      className="journal-next-action"
-                      onClick={() => navigate("characters")}
-                    >
-                      Criar meu personagem →
-                    </button>
-                  </>
-                ) : eligible.length ? (
-                  <>
-                    <p>Seu personagem pode subir de nível.</p>
-                    <button
-                      className="journal-next-action"
-                      onClick={() => navigate("characters")}
-                    >
-                      Evoluir personagem →
-                    </button>
-                  </>
-                ) : myMissions.length ? (
-                  <>
-                    <p>Você tem {myMissions.length} reserva(s) ativa(s).</p>
-                    <button
-                      className="journal-next-action"
-                      onClick={() => navigate("missions")}
-                    >
-                      Consultar contratos →
-                    </button>
-                  </>
-                ) : (
-                  <>
-                    <p>
-                      {wallet?.unlimited || Number(balance) > 0
-                        ? "Escolha um contrato compatível com seu nível."
-                        : "Explore os contratos. Para reservar, é necessário ter créditos liberados pela administração."}
-                    </p>
-                    <button
-                      className="journal-next-action"
-                      onClick={() => navigate("missions")}
-                    >
-                      Explorar missões →
-                    </button>
-                  </>
-                )}
-                {char && (
-                  <button
-                    className="journal-link"
-                    onClick={() => navigate("characters")}
-                  >
-                    Consultar minha ficha →
-                  </button>
-                )}
-              </div>
-            )}
-          </aside>
-          <div
-            className="hall-map-viewport"
-            tabIndex={0}
-            aria-label="Mapa do salão. Em telas pequenas, deslize horizontalmente para explorar todos os ambientes."
-          >
-            <div className="hall-locations" aria-label="Explorar ambientes">
-              <div className="hall-atmosphere" aria-hidden="true" />
-              {[
-                {
-                  id: "library",
-                  name: "Biblioteca",
-                  symbol: "scroll",
-                  hint: "Consultar história e NPCs",
-                },
-                {
-                  id: "characters",
-                  name: "Alojamentos",
-                  symbol: "shield",
-                  hint: "Criar e editar personagens",
-                },
-                {
-                  id: "missions",
-                  name: "Mural de Missões",
-                  symbol: "swords",
-                  hint: loading
-                    ? "Consultando…"
-                    : open.length + " missão(ões) · reservar",
-                },
-                {
-                  id: "archive",
-                  name: "Arquivo",
-                  symbol: "scroll",
-                  hint: "Ler aventuras concluídas",
-                },
-                {
-                  id: "market",
-                  name: "Mercado",
-                  symbol: "compass",
-                  hint: "Comprar equipamentos",
-                },
-                {
-                  id: "rumors",
-                  name: "Taverna",
-                  symbol: "rumor",
-                  hint: "Ler e publicar boatos",
-                },
-              ].map((loc) => (
-                <button
-                  key={loc.id}
-                  className={"hall-location location-" + loc.id}
-                  onClick={() => navigate(loc.id)}
-                >
-                  <span className="location-emblem">
-                    <BoardSymbol name={loc.symbol} />
-                  </span>
-                  <span className="location-label">
-                    <strong>{loc.name}</strong>
-                    <small>{loc.hint}</small>
-                  </span>
-                </button>
-              ))}
-            </div>
-          </div>
-          <div className="hall-map-hint">
-            Deslize o cenário para explorar os ambientes →
-          </div>
-          <div className="hall-bottom">
-            <div className="hall-dispatch">
-              <span className="kicker">NOTÍCIAS DA GUILDA</span>
-              {loading ? (
-                <p>Consultando os registros…</p>
-              ) : error ? (
-                <p role="alert">
-                  Não foi possível consultar os registros.{" "}
-                  <button
-                    className="journal-link"
-                    onClick={() => void refresh()}
-                  >
-                    Tentar novamente
-                  </button>
-                </p>
-              ) : data.notifications.some((n) => !n.read_at) ? (
-                <button onClick={() => navigate("notifications")}>
-                  {data.notifications.filter((n) => !n.read_at).length} nova(s)
-                  mensagem(ns) →
-                </button>
-              ) : eligible.length ? (
-                <button onClick={() => navigate("characters")}>
-                  Um aventureiro está pronto para evoluir →
-                </button>
-              ) : open.length ? (
-                <button onClick={() => navigate("missions")}>
-                  Próximo contrato: {open[0].title} →
-                </button>
-              ) : data.rumors.length ? (
-                <button onClick={() => navigate("rumors")}>
-                  {data.rumors[0].title} →
-                </button>
-              ) : (
-                <p>Nenhum novo contrato no mural. Explore os ambientes.</p>
-              )}
-            </div>
-            {staff && (
-              <div className="hall-staff">
-                <button onClick={() => navigate("master")}>
-                  Sala dos Mestres
-                </button>
-                {admin && (
-                  <button onClick={() => navigate("admin")}>
-                    Administração
-                  </button>
-                )}
-                {profile.role === "super_admin" && (
-                  <button onClick={() => navigate("accounts")}>
-                    Gestão de acessos
-                  </button>
-                )}
-              </div>
-            )}
-          </div>
-        </section>
-      </>
-    );
-  return <Empty>Área restrita ou indisponível.</Empty>;
+            <h2>{next.title}</h2>
+            <p className="ln-next-meta">
+              <ShellIcon name="calendar" size={17} />
+              {fmt(next.starts_at)}
+            </p>
+            <p className="ln-next-meta">
+              <ShellIcon name="characters" size={17} />
+              {next.gm_id === uid
+                ? profile.display_name
+                : master.data || "Mestre da Guilda"}
+            </p>
+            <Link
+              className="ln-primary-link"
+              to={
+                room.data?.open
+                  ? "/mesa/" + encodeURIComponent(next.id)
+                  : "/contratos/" + encodeURIComponent(next.id)
+              }
+            >
+              {room.data?.open ? "Entrar na mesa" : "Ver contrato"}{" "}
+              <ShellIcon name="arrow" size={18} />
+            </Link>
+          </>
+        ) : (
+          <>
+            <p className="ln-panel-kicker">
+              <ShellIcon name="clock" size={16} /> Sua próxima mesa
+            </p>
+            <h2>Nenhuma mesa marcada</h2>
+            <Link className="ln-primary-link" to="/contratos">
+              Ver contratos <ShellIcon name="arrow" size={18} />
+            </Link>
+          </>
+        )}
+      </aside>
+      <div className="ln-hall-places" aria-label="Locais da Guilda">
+        {destinations.map((d) => (
+          <Link key={d.id} to={d.url} className={"ln-place ln-place-" + d.id}>
+            <span className="ln-emblem">
+              <ShellIcon name={d.id} size={24} />
+            </span>
+            <span className="ln-place-plaque">
+              <strong>{d.name}</strong>
+              <small>{d.live}</small>
+            </span>
+          </Link>
+        ))}
+      </div>
+      <Link
+        className="ln-character-pill"
+        to={
+          char ? "/personagens/" + encodeURIComponent(char.id) : "/personagens"
+        }
+      >
+        <span className="ln-peg-ring">
+          <svg width="48" height="48" viewBox="0 0 48 48" aria-hidden="true">
+            <circle
+              cx="24"
+              cy="24"
+              r="20"
+              stroke="var(--ln-line-strong)"
+              fill="none"
+              strokeWidth="3"
+            />
+            <circle
+              cx="24"
+              cy="24"
+              r="20"
+              stroke="var(--ln-brass)"
+              fill="none"
+              strokeWidth="3"
+              pathLength="100"
+              strokeDasharray={progress * 100 + " 100"}
+              transform="rotate(-90 24 24)"
+              strokeLinecap="round"
+            />
+          </svg>
+          <span>{char ? char.level : "+"}</span>
+        </span>
+        <span>
+          <strong>{char ? char.name : "Crie seu primeiro personagem"}</strong>
+          {char && (
+            <small>
+              {char.peg}/{nextPeg} PEG · {money(char.gold_cp)} · {balance}{" "}
+              créditos
+            </small>
+          )}
+        </span>
+        <ShellIcon name="arrow" size={18} />
+      </Link>
+    </section>
+  );
 }

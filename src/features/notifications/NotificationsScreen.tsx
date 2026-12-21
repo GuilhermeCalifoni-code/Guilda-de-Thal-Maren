@@ -63,7 +63,7 @@ export function NotificationsScreen({
     return (
       <>
         <Banner
-          title="Mensageiros da Guilda"
+          title="Mensagens"
           sub="Contratos, recompensas, vagas abertas e evolução do seu aventureiro."
           art={7}
         />
@@ -123,7 +123,7 @@ export function NotificationsScreen({
             </div>
           ))}
           {!data.notifications.length && !loading && (
-            <Empty>Nenhum mensageiro trouxe notícias ainda.</Empty>
+            <Empty>Nenhuma mensagem recebida ainda.</Empty>
           )}
         </section>
       </>

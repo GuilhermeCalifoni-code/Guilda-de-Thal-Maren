@@ -82,7 +82,7 @@ export function LibraryScreen({
     return (
       <>
         <Banner
-          title="Biblioteca do Mundo"
+          title="Biblioteca"
           sub="Escolha uma categoria e um registro no índice para conhecer locais, NPCs, facções, criaturas e a história do mundo."
           art={3}
         />
@@ -207,7 +207,7 @@ export function LibraryScreen({
                     "Mercado",
                     "Aventureiro",
                     "Equipamento",
-                    "Arquivo",
+                    "Crônicas",
                   ].map((x, i) => [String(i), x])}
                   defaultValue="3"
                 />

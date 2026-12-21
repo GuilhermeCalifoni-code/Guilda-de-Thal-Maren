@@ -63,14 +63,14 @@ export function ArchiveScreen({
     return (
       <>
         <Banner
-          title="Arquivo da Guilda"
+          title="Crônicas"
           sub="Pesquise uma expedição concluída para ler seu relatório e conhecer os acontecimentos da Guilda."
           art={7}
         />
         {feedback}
         {searchbox("Pesquisar registros…", [])}
         <section className="chronicle-shelf">
-          <Inscription title="Crônicas da Guilda">
+          <Inscription title="Crônicas">
             Memórias das expedições concluídas
           </Inscription>
           <div className="portal-grid chronicle-grid">
