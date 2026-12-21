@@ -3,7 +3,7 @@ import { spawn } from 'node:child_process';
 import { mkdir } from 'node:fs/promises';
 const stage=process.env.SHOTS_STAGE || 'a-antes';
 const baseline=stage==='a-antes';
-const viaMenu=stage==='a-antes'||stage==='a-depois';
+const viaMenu=baseline;
 const port=process.env.SHOTS_PORT || '4174';
 const server=spawn(process.execPath,['node_modules/vite/bin/vite.js','--host','127.0.0.1','--port',port,'--strictPort'],{env:{...process.env,VITE_MOCK:'1'},stdio:'ignore'});
 const base='http://127.0.0.1:'+port;
