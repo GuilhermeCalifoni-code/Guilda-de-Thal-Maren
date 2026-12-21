@@ -1,0 +1,244 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { createMockSupabase } from "../src/dev/mockSupabase.ts";
+
+const own = "Você mestra este contrato";
+const inactive = "Assinatura inativa: regularize para fazer novas reservas";
+const review = "Você não pode revisar a ficha do próprio personagem";
+const reward = "Você não pode registrar recompensa do próprio personagem";
+
+function mock(scenario) {
+  globalThis.location = { search: "?mock=" + scenario };
+  const data = new Map();
+  globalThis.sessionStorage = {
+    getItem: (key) => data.get(key) ?? null,
+    setItem: (key, value) => data.set(key, value),
+  };
+  globalThis.window = {};
+  return createMockSupabase();
+}
+
+const table = async (db, name) => (await db.from(name).select("*")).data;
+const rpc = (db, a, b, name = "guild_action") => db.rpc(name, { a, b });
+const reject = async (promise, message) => {
+  const result = await promise;
+  assert.equal(result.data, null);
+  assert.equal(result.error?.message, message);
+};
+const reservation = (mission_id) => ({
+  mission_id,
+  character_id: "mock-char-1",
+});
+
+test("r4_gm: dois personagens, contrato próprio e bloqueio de reserva/fila sem mutação", async () => {
+  const db = mock("r4_gm");
+  const user = (await db.auth.getUser()).data.user;
+  assert.equal((await table(db, "guild_characters")).length, 2);
+  const missions = await table(db, "guild_missions");
+  const owned = missions.filter((m) => m.gm_id === user.id);
+  assert.equal(owned.length, 1);
+  const before = await table(db, "guild_reservations");
+  const credits = await table(db, "guild_credits");
+  await reject(rpc(db, "reserve", reservation(owned[0].id)), own);
+  await reject(
+    rpc(db, "wait_join", reservation(owned[0].id), "guild_extra"),
+    own,
+  );
+  assert.deepEqual(await table(db, "guild_reservations"), before);
+  assert.deepEqual(await table(db, "guild_missions"), missions);
+  assert.deepEqual(await table(db, "guild_credits"), credits);
+  assert.equal((await table(db, "guild_waitlist")).length, 0);
+});
+
+test("r4_gm: reserva de outro mestre permanece liberada", async () => {
+  const db = mock("r4_gm");
+  assert.equal(
+    (await rpc(db, "reserve", reservation("mock-mission-2"))).error,
+    null,
+  );
+  const valid = (await table(db, "guild_reservations")).find(
+    (r) => r.mission_id === "mock-mission-2",
+  );
+  assert.equal(valid?.status, "reserved");
+  assert.equal((await table(db, "guild_credits"))[0].balance, 2);
+});
+
+test("GM, ADM e Super ADM não revisam a ficha própria", async () => {
+  for (const scenario of ["r4_gm", "admin", "super_admin"]) {
+    const db = mock(scenario);
+    const before = await table(db, "guild_characters");
+    await reject(
+      rpc(
+        db,
+        "sheet_review",
+        { id: "mock-char-1", status: "approved" },
+        "guild_extra",
+      ),
+      review,
+    );
+    assert.deepEqual(await table(db, "guild_characters"), before);
+  }
+});
+
+test("mestre não encerra contrato com sua reserva antiga", async () => {
+  const db = mock("r4_gm_reward");
+  const names = [
+    "guild_characters",
+    "guild_missions",
+    "guild_reservations",
+    "guild_reports",
+  ];
+  const before = await Promise.all(names.map((name) => table(db, name)));
+  await reject(
+    rpc(db, "mission_close", {
+      mission_id: "mock-mission-4",
+      result: "Sucesso",
+      narrative: "Relato de teste",
+      rewards: { "mock-r4-own-old": { peg: 1, gold_cp: 100 } },
+    }),
+    reward,
+  );
+  assert.deepEqual(
+    await Promise.all(names.map((name) => table(db, name))),
+    before,
+  );
+});
+
+test("r4_past_due: plano, reserva existente, novas reservas/filas bloqueadas; cancelamento preservado", async () => {
+  const db = mock("r4_past_due");
+  const subscriptions = await table(db, "guild_subscriptions");
+  assert.equal(subscriptions.length, 1);
+  assert.equal(subscriptions[0].plan, "explorador");
+  assert.equal(subscriptions[0].status, "past_due");
+  const before = await table(db, "guild_reservations");
+  assert.equal(before[0].status, "reserved");
+  await reject(rpc(db, "reserve", reservation("mock-mission-2")), inactive);
+  await reject(
+    rpc(db, "wait_join", reservation("mock-mission-3"), "guild_extra"),
+    inactive,
+  );
+  assert.deepEqual(await table(db, "guild_reservations"), before);
+  assert.equal((await table(db, "guild_credits"))[0].balance, 3);
+  assert.equal(
+    (await rpc(db, "cancel", { reservation_id: before[0].id })).error,
+    null,
+  );
+  assert.equal((await table(db, "guild_reservations"))[0].status, "canceled");
+  assert.equal((await table(db, "guild_credits"))[0].balance, 4);
+});
+
+test("status canceled e ausência de assinatura bloqueiam reserva e fila", async () => {
+  for (const scenario of ["r4_canceled", "r4_missing_subscription"]) {
+    const db = mock(scenario);
+    await reject(rpc(db, "reserve", reservation("mock-mission-2")), inactive);
+    await reject(
+      rpc(db, "wait_join", reservation("mock-mission-3"), "guild_extra"),
+      inactive,
+    );
+  }
+});
+
+test("RLS simulada: jogador lê só a própria assinatura e não escreve diretamente", async () => {
+  const db = mock("r4_past_due");
+  assert.deepEqual(
+    (await table(db, "guild_subscriptions")).map((r) => r.owner_id),
+    ["mock-player"],
+  );
+  const other = await db
+    .from("guild_subscriptions")
+    .select("*")
+    .eq("owner_id", "mock-gm");
+  assert.deepEqual(other.data, []);
+  for (const result of [
+    await db
+      .from("guild_subscriptions")
+      .update({ status: "active" })
+      .eq("owner_id", "mock-player"),
+    await db.from("guild_subscriptions").insert({ owner_id: "mock-player" }),
+    await db.from("guild_subscriptions").delete().eq("owner_id", "mock-player"),
+  ]) {
+    assert.equal(result.error?.code, "42501");
+  }
+  assert.equal((await table(db, "guild_subscriptions"))[0].status, "past_due");
+});
+
+test("guild_master_names retorna apenas responsáveis por contratos, sem papéis ou e-mail", async () => {
+  const p = mock("r4_past_due");
+  assert.deepEqual((await p.rpc("guild_master_names")).data, [
+    { id: "mock-gm", display_name: "Mestre Eridan" },
+  ]);
+  const gm = mock("r4_gm");
+  assert.deepEqual((await gm.rpc("guild_master_names")).data, [
+    { id: "mock-player", display_name: "Gus Califoni" },
+    { id: "mock-gm", display_name: "Mestre Eridan" },
+  ]);
+  const noSession = mock("login");
+  assert.equal(
+    (await noSession.rpc("guild_master_names")).error?.code,
+    "42501",
+  );
+});
+
+test("subscription_set: jogador recusado; ADM e Super ADM gravam, leem e auditam", async () => {
+  const args = {
+    owner_id: "mock-gm",
+    plan: "veterano",
+    status: "canceled",
+    current_period_end: null,
+  };
+  const player = mock("player");
+  await reject(
+    rpc(player, "subscription_set", args),
+    "Acesso administrativo necessário",
+  );
+  assert.equal((await table(player, "guild_events")).length, 0);
+  for (const scenario of ["admin", "super_admin"]) {
+    const db = mock(scenario);
+    assert.equal((await rpc(db, "subscription_set", args)).error, null);
+    const sub = (await table(db, "guild_subscriptions")).find(
+      (r) => r.owner_id === args.owner_id,
+    );
+    assert.equal(sub.plan, "veterano");
+    assert.equal(sub.status, "canceled");
+    assert.equal(sub.provider, null);
+    assert.equal(sub.provider_ref, null);
+    assert.equal((await table(db, "guild_events"))[0].target_id, args.owner_id);
+    assert.equal(
+      (await table(db, "guild_events"))[0].action,
+      "subscription_set",
+    );
+    assert.equal(
+      (await rpc(db, "subscription_set", { ...args, plan: "inválido" })).error
+        ?.code,
+      "23514",
+    );
+    assert.equal(
+      (await db.from("guild_subscriptions").update({ status: "active" })).error
+        ?.code,
+      "42501",
+    );
+  }
+});
+
+test("conta provisionada pela Gestão de acessos nasce com assinatura ativa sem plano", async () => {
+  const db = mock("super_admin");
+  const reply = await db.functions.invoke("guild-accounts", {
+    body: {
+      action: "create",
+      display_name: "Novo membro",
+      role: "player",
+      email: "novo@example.test",
+      password: "mock-only",
+    },
+  });
+  assert.equal(reply.error, null);
+  const profile = (await table(db, "profiles")).find(
+    (p) => p.display_name === "Novo membro",
+  );
+  const subscription = (await table(db, "guild_subscriptions")).find(
+    (s) => s.owner_id === profile.id,
+  );
+  assert.equal(subscription.status, "active");
+  assert.equal(subscription.plan, null);
+  assert.equal(subscription.current_period_end, null);
+});
