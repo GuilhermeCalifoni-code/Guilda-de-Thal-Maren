@@ -703,7 +703,7 @@
 .ln-finish-sheet-mobile[open] {
   display: flex;
   flex-direction: column;
-  animation: ln-finish-sheet-in var(--ln-dur-3) var(--ln-ease) both;
+  animation: ln-finish-sheet-in var(--ln-dur-3) var(--ln-ease);
 }
 .ln-finish-sheet-mobile::backdrop {
   background: color-mix(in srgb, var(--ln-bg) 80%, transparent);

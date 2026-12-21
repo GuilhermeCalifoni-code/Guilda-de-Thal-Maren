@@ -184,6 +184,15 @@ export function ToastRegion({ children }: { children: ReactNode }) {
     null,
   );
   const id = useRef(0);
+  const [host] = useState(() => {
+    const element = document.createElement("div");
+    element.className = "ln-toast-host";
+    return element;
+  });
+  useLayoutEffect(() => {
+    document.body.appendChild(host);
+    return () => host.remove();
+  }, [host]);
   const show = useCallback(
     (message: ToastMessage) => setToast({ ...message, id: ++id.current }),
     [],
@@ -214,7 +223,7 @@ export function ToastRegion({ children }: { children: ReactNode }) {
             </div>
           ))}
         </div>,
-        document.body,
+        host,
       )}
     </ToastContext.Provider>
   );
@@ -356,14 +365,37 @@ export function Sheet({
     }
     if (!modal) return;
     modal.showModal();
+    // Keep the existing live regions in the active modal's top layer.
+    const toastHost = document.querySelector<HTMLElement>(".ln-toast-host");
+    if (toastHost) modal.appendChild(toastHost);
     heading.current?.focus();
     const overflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     return () => {
+      if (toastHost?.parentElement === modal)
+        document.body.appendChild(toastHost);
       modal.close();
       document.body.style.overflow = overflow;
     };
   }, [desktop]);
+
+  // Switching a desktop detail keeps the sheet mounted. Treat the new
+  // selection as a fresh opening for keyboard focus and focus restoration.
+  const previousTitle = useRef(title);
+  useLayoutEffect(() => {
+    if (previousTitle.current === title) return;
+    previousTitle.current = title;
+    const active = document.activeElement;
+    const sheet = heading.current?.closest(".ln-finish-sheet");
+    if (
+      active instanceof HTMLElement &&
+      active !== document.body &&
+      !sheet?.contains(active)
+    ) {
+      trigger.current = active;
+    }
+    heading.current?.focus();
+  }, [title]);
 
   const content = (
     <>
