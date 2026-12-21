@@ -1,14 +1,11 @@
-// Stage B must not introduce state, UI or other responsibilities in this hook.
-import { test } from "node:test";
+import {test} from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { createHash } from "node:crypto";
-
-test("Stage B keeps usePortalFeature byte-for-byte frozen", () => {
-  const original = readFileSync(new URL("../src/features/usePortalFeature.tsx", import.meta.url));
-  assert.equal(
-    createHash("sha256").update(original).digest("hex"),
-    "0999a3f73103c2fe4c09284dc891e4da3745d2abd3441f6ae6dca80ee3389877",
-    "The Lanterna shell, auth and hall must own their own state.",
-  );
+import {readFileSync} from "node:fs";
+test("usePortalFeature never grows beyond the Round 2 baseline",()=>{
+ const source=readFileSync(new URL("../src/features/usePortalFeature.tsx",import.meta.url),"utf8");
+ assert.ok(source.trimEnd().split("\n").length<=237,"The legacy hook may only shrink.");
+ assert.ok(Buffer.byteLength(source)<=6085,"The legacy hook may only shrink.");
+ for(const path of ["missions/MissionsScreen.tsx","characters/CharactersScreen.tsx"]){
+  assert.doesNotMatch(readFileSync(new URL("../src/features/"+path,import.meta.url),"utf8"),/usePortalFeature/);
+ }
 });

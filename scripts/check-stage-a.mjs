@@ -10,34 +10,35 @@ try {
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  const ready=async()=>{await page.locator('.ln-header,.vtt-grid').first().waitFor();await page.locator('.portal-loading').waitFor({state:'hidden'});};
  for(const [url,scenario,selector] of [
- ['/', 'player','.ln-hall'],['/mensagens','player','.notice-letter'],['/contratos','player','.contract-hall'],['/contratos/mock-mission-2','player','.dossier-paper'],['/personagens','player','.character-layout'],['/personagens/mock-char-2','player','.character-layout'],['/mercado','player','.shop-scene'],['/biblioteca','player','.library-book'],['/biblioteca/mock-lore-1','player','.lore-entry'],['/boatos','player','.branch-tree'],['/cronicas','player','.portal-banner'],['/mestres','gm','.portal-banner'],['/admin','admin','.portal-banner'],['/acessos','super_admin','.account-page'],['/mesa/mock-mission-1','player','.vtt-grid']]){
+ ['/', 'player','.ln-hall'],['/mensagens','player','.notice-letter'],['/contratos','player','.ln-contracts'],['/contratos/mock-mission-2','player','.ln-contract-detail'],['/personagens','player','.ln-character-layout'],['/personagens/mock-char-2','player','.ln-character-layout'],['/mercado','player','.shop-scene'],['/biblioteca','player','.library-book'],['/biblioteca/mock-lore-1','player','.lore-entry'],['/boatos','player','.branch-tree'],['/cronicas','player','.portal-banner'],['/mestres','gm','.portal-banner'],['/admin','admin','.portal-banner'],['/acessos','super_admin','.account-page'],['/mesa/mock-mission-1','player','.vtt-grid']]){
   await page.goto(base+url+'?mock='+scenario);await ready();await expect(page.locator(selector).first()).toBeVisible();
   await page.reload();await ready();await expect(page.locator(selector).first()).toBeVisible();
-  if(url.includes('mock-mission-2'))await expect(page.locator('.dossier-paper')).toContainText('Ecos da Floresta');
-  if(url.includes('mock-char-2'))await expect(page.locator('.sheet-heading h2')).toHaveText('Lyra Brumavento');
+  if(url.includes('mock-mission-2'))await expect(page.locator('.ln-contract-detail')).toContainText('Ecos da Floresta');
+  if(url.includes('mock-char-2'))await expect(page.locator('.ln-sheet-heading h1')).toHaveText('Lyra Brumavento');
   if(url.includes('mock-lore-1'))await expect(page.locator('.lore-entry')).toContainText('Eridan, o Vigia');
   console.log('URL e F5:',url);
  }
  for(const path of ['/mestres','/admin','/acessos']){await page.goto(base+path+'?mock=player');await expect(page).toHaveURL(base+'/');await expect(page.locator('.ln-hall')).toBeVisible();}
  console.log('guarda de cargos: OK');
  await page.goto(base+'/contratos?mock=player');await ready();
- await expect(page.locator('.pinned-contract').first()).toBeVisible();
+ await expect(page.locator('.ln-contract-card').first()).toBeVisible();
  await page.locator('.ln-nav').getByRole('link',{name:'Personagens'}).click();
  await expect(page).toHaveURL(base+'/personagens');
- await expect(page.locator('.character-layout')).toBeVisible();await ready();
+ await expect(page.locator('.ln-character-layout')).toBeVisible();await ready();
  // Observe the destination's settled fixture requests, not the previous screen's header.
  await expect.poll(()=>page.evaluate(()=>window.__guildMockRequests.includes('guild_inventory')&&window.__guildMockRequests.includes('guild_items'))).toBe(true);
  const count=async()=>page.evaluate(()=>window.__guildMockRequests.filter(n=>n.startsWith('guild_')).length);
  const before=await count();
  await page.goBack();await ready();await expect(page).toHaveURL(base+'/contratos?mock=player');
- await expect(page.locator('.contract-hall')).toBeVisible();await page.waitForTimeout(200);
+ await expect(page.locator('.ln-contracts')).toBeVisible();await page.waitForTimeout(200);
  if(await count()!==before)throw Error('Cache refetched: '+before+' -> '+await count());
  console.log('Voltar e cache sem novas consultas: OK');
- await page.locator('.pinned-contract').filter({hasText:'Ecos da Floresta'}).click();
+ await page.locator('.ln-contract-card').filter({hasText:'Ecos da Floresta'}).click();
  await expect(page).toHaveURL(base+'/contratos/mock-mission-2');
  await page.goBack();await expect(page).toHaveURL(base+'/contratos?mock=player');
- await page.getByRole('button',{name:/Reservadas/}).click();
- await page.getByRole('button',{name:/Entrar na mesa/}).click();
+ await page.getByRole('button',{name:'Minhas reservas'}).click();
+ await page.locator('.ln-contract-card').filter({hasText:'A Ponte das Sombras'}).click();
+ await page.getByRole('link',{name:'Entrar na mesa',exact:true}).click();
  await expect(page).toHaveURL(base+'/mesa/mock-mission-1');
  await expect(page.locator('.vtt-grid')).toBeVisible();console.log('VTT: reserva confirmada OK');
  await page.getByRole('button',{name:'Casa 5, 5',exact:true}).click();

@@ -38,6 +38,11 @@ export function createMockSupabase() {
       ),
     ).toISOString();
   const mockRequests: string[] = [];
+  const mockActions: Row[] = [];
+  Object.defineProperty(window, "__guildMockActions", {
+    value: mockActions,
+    configurable: true,
+  });
   Object.defineProperty(window, "__guildMockRequests", {
     value: mockRequests,
     configurable: true,
@@ -112,6 +117,50 @@ export function createMockSupabase() {
     mission("mock-mission-5", "A Patrulha Perdida", 1, -4, 3, "closed"),
     mission("mock-mission-6", "O Farol Esquecido", 2, -1, 0),
   ];
+  if (scenario.startsWith("r2")) {
+    characters.push({
+      ...character("mock-char-3", "Serena da Névoa", 5, "changes_requested"),
+      ancestry: "Elfa",
+      class_name: "Patrulheira",
+      sheet_details: {
+        ...details,
+        skills:
+          "ACROBACIA; Furtividade (especialista); trilha antiga +4, vantagem em ruínas",
+        saving_throws: "DESTREZA, SAB; resistência a gelo",
+        features: "Visão no escuro. Conhecimento das trilhas.",
+      },
+    });
+    missions[0].starts_at = new Date(
+      today.getTime() + (scenario === "r2_ongoing" ? -3600000 : 24 * 3600000),
+    ).toISOString();
+    missions.push(
+      mission("mock-mission-7", "Guardas do Portão", 2, 5, 4),
+      mission("mock-mission-8", "A Torre Vigia", 1, 6, 1),
+      {
+        ...mission("mock-mission-9", "O Último Fôlego", 3, 1, 1),
+        starts_at: new Date(today.getTime() + 24 * 3600000).toISOString(),
+      },
+      {
+        ...mission("mock-mission-10", "O Vale Silencioso", 2, 3, 0, "canceled"),
+        cancel_reason: "O mestre precisou remarcar a expedição.",
+      },
+      {
+        ...mission("mock-mission-11", "O Santuário de Cristal", 3, 5, 2),
+        band: 5,
+      },
+      mission("mock-mission-12", "As Cinzas do Forte", 2, -1, 2),
+    );
+    characters[0].sheet_details = {
+      ...details,
+      saving_throws: "Força, Constituição",
+      skills: "Percepção, Atletismo, Furtividade (especialista), História",
+      features: "Segundo Fôlego, estilo de luta: defesa.",
+      languages: "Comum, Élfico",
+      proficiencies: "Armas marciais, armaduras pesadas",
+      spells: "",
+      personality: "Leal à sua companhia.",
+    };
+  }
   const items = [
     "Espada longa",
     "Escudo de carvalho",
@@ -240,6 +289,37 @@ export function createMockSupabase() {
     ],
     account_admin_audit: [],
   };
+  if (scenario.startsWith("r2")) {
+    for (const [id, status, peg_awarded] of [
+      ["5", "attended", 1],
+      ["8", "reserved", 0],
+      ["9", "reserved", 0],
+      ["12", "reserved", 0],
+    ] as const) {
+      rows.guild_reservations.push({
+        id: "mock-res-" + id,
+        mission_id: "mock-mission-" + id,
+        owner_id: uid,
+        character_id: characters[0].id,
+        status,
+        peg_awarded,
+        gold_awarded_cp: status === "attended" ? 5000 : 0,
+      });
+    }
+    rows.guild_waitlist.push({
+      id: "mock-wait-7",
+      owner_id: uid,
+      mission_id: "mock-mission-7",
+      character_id: characters[0].id,
+      status: "waiting",
+    });
+    if (scenario === "r2_no_credits") rows.guild_credits[0].balance = 0;
+    if (scenario === "r2_no_character") {
+      rows.guild_characters = [];
+      rows.guild_reservations = [];
+      rows.guild_waitlist = [];
+    }
+  }
   if (scenario === "empty") {
     rows.guild_characters = [];
     rows.guild_reservations = [];
@@ -419,6 +499,16 @@ export function createMockSupabase() {
           return q;
         },
         single: () => {
+          if (
+            table === "guild_characters" &&
+            (scenario === "r2_conflict" || scenario === "r2_merge")
+          ) {
+            const c = rows.guild_characters.find((x) => x.id === result[0]?.id);
+            if (c) {
+              c.sheet_details.hp_current = "15";
+              result = [clone(c)];
+            }
+          }
           single = true;
           return q;
         },
@@ -434,7 +524,17 @@ export function createMockSupabase() {
       if (name === "guild_member_list") return ok(clone(members));
       const a = args?.a,
         b = args?.b || {};
+      mockActions.push({ name, a, b: clone(b) });
       if (name === "guild_vtt") {
+        if (a === "state" && b.mission_id !== missions[0].id)
+          return ok({
+            open: false,
+            title: "Mesa não aberta",
+            tokens: [],
+            rolls: [],
+            chat: [],
+            characters: [],
+          });
         const c = characters.find((x) => x.id === b.character_id),
           t = room.tokens.find((x) => x.id === b.character_id);
         switch (a) {
@@ -521,9 +621,62 @@ export function createMockSupabase() {
       }
       if (a === "notifications_read")
         rows.guild_notifications.forEach((n) => (n.read_at = date(0)));
-      if (a === "reserve")
+      if (a === "character_create") {
+        rows.guild_characters.push({
+          ...character("mock-char-new-" + ++sequence, b.name, 1, "pending"),
+          ancestry: b.ancestry,
+          class_name: b.class_name,
+          bio: b.bio,
+          abilities: b.abilities,
+          sheet_details: {},
+        });
+      }
+      if (a === "character_edit") {
+        const c = rows.guild_characters.find((x) => x.id === b.id);
+        if (c)
+          for (const key of [
+            "name",
+            "background",
+            "subclass",
+            "bio",
+            "sheet_notes",
+          ])
+            c[key] = b[key];
+      }
+      if (a === "sheet_save") {
+        if (scenario === "r2_sheet_failure")
+          return {
+            data: null,
+            error: { code: "P0001", message: "Falha de salvamento simulada." },
+          };
+        const c = rows.guild_characters.find((x) => x.id === b.id);
+        if (c) {
+          c.sheet_details = clone(b.details);
+          c.sheet_review = "pending";
+        }
+      }
+      if (a === "level_up") {
+        const c = rows.guild_characters.find((x) => x.id === b.character_id);
+        if (c) c.level++;
+      }
+      if (a === "wait_join")
+        rows.guild_waitlist.push({
+          id: "mock-wait-new-" + ++sequence,
+          owner_id: uid,
+          mission_id: b.mission_id,
+          character_id: b.character_id,
+          status: "waiting",
+        });
+      if (a === "wait_leave") {
+        const w = rows.guild_waitlist.find((x) => x.id === b.id);
+        if (w) w.status = "left";
+      }
+      if (a === "reserve") {
+        const m = missions.find((x) => x.id === b.mission_id);
+        if (m) m.booked++;
+        if (!rows.guild_credits[0].unlimited) rows.guild_credits[0].balance--;
         rows.guild_reservations.push({
-          id: "mock-res-" + ++sequence,
+          id: "mock-res-new-" + ++sequence,
           owner_id: uid,
           mission_id: b.mission_id,
           character_id: b.character_id,
@@ -531,11 +684,17 @@ export function createMockSupabase() {
           peg_awarded: 0,
           gold_awarded_cp: 0,
         });
+      }
       if (a === "cancel") {
         const r = rows.guild_reservations.find(
           (x) => x.id === b.reservation_id,
         );
-        if (r) r.status = "canceled";
+        if (r) {
+          r.status = "canceled";
+          const m = missions.find((x) => x.id === r.mission_id);
+          if (m) m.booked--;
+          if (!rows.guild_credits[0].unlimited) rows.guild_credits[0].balance++;
+        }
       }
       return ok();
     },
