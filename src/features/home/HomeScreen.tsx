@@ -19,6 +19,8 @@ import {
   subscriptionStatus,
 } from "../../lib/account";
 import { SubscriptionNotice } from "../profile/SubscriptionNotice";
+import { useActiveCharacter } from "../../lib/activeCharacter";
+import { nextTable } from "../../lib/nextTable";
 import { peg } from "../../lib/rules";
 import { supabase } from "../../lib/supabase";
 import type {
@@ -48,7 +50,7 @@ export function HomeScreen({
   const chars = ((characters.data || []) as Char[]).filter(
     (c) => c.owner_id === uid,
   );
-  const char = chars[0];
+  const { char } = useActiveCharacter(uid, chars);
   const activeReservations = (
     (reservations.data || []) as Reservation[]
   ).filter((r) => r.owner_id === uid && r.status === "reserved");
@@ -57,9 +59,8 @@ export function HomeScreen({
   const future = ((missions.data || []) as Mission[]).filter(
     (m) => m.status === "open" && new Date(m.starts_at).getTime() > now,
   );
-  const next = future
-    .filter((m) => reserved.has(m.id))
-    .sort((a, b) => Date.parse(a.starts_at) - Date.parse(b.starts_at))[0];
+  const table = nextTable((missions.data || []) as Mission[], reserved, now),
+    next = table?.mission;
   const room = useQuery({
     queryKey: ["guild-room-state", uid, next?.id],
     enabled: !!supabase && !!next,
@@ -195,8 +196,12 @@ export function HomeScreen({
           ) : next ? (
             <>
               <p className="ln-panel-kicker">
-                <ShellIcon name="clock" size={16} /> Sua próxima mesa · em{" "}
-                {Math.floor(upcomingHours / 24)}d {upcomingHours % 24}h
+                <ShellIcon name="clock" size={16} />{" "}
+                {table?.phase === "ongoing"
+                  ? "Sua mesa · em andamento"
+                  : table?.phase === "awaiting"
+                    ? "Sua última mesa · aguardando encerramento"
+                    : `Sua próxima mesa · em ${Math.floor(upcomingHours / 24)}d ${upcomingHours % 24}h`}
               </p>
               <h2>{next.title}</h2>
               <p className="ln-next-meta">

@@ -1,4 +1,12 @@
-import { useEffect, useRef, type ReactNode, type FormEvent } from "react";
+import {
+  useEffect,
+  useId,
+  useRef,
+  type ReactNode,
+  type FormEvent,
+} from "react";
+import { usePortalData } from "../lib/queries";
+import { useToast } from "./ui";
 import type { Item, Mission } from "../lib/types";
 import { difficulty, bandNames, bands } from "../lib/rules";
 import { formatContractDate, plural } from "../lib/format";
@@ -48,17 +56,24 @@ export function Select({
   name,
   options,
   defaultValue,
+  value,
+  onChange,
   required = true,
 }: {
   name: string;
   options: [string, string][];
   defaultValue?: string;
+  value?: string;
+  onChange?: (value: string) => void;
   required?: boolean;
 }) {
   return (
     <select
       name={name}
-      defaultValue={defaultValue ?? options[0]?.[0] ?? ""}
+      {...(value === undefined
+        ? { defaultValue: defaultValue ?? options[0]?.[0] ?? "" }
+        : { value })}
+      onChange={onChange && ((e) => onChange(e.target.value))}
       required={required}
     >
       {options.length ? (
@@ -78,22 +93,37 @@ export function FormBox({
   children,
   submit,
   busy,
+  blocked,
   onSubmit,
 }: {
   title: string;
   children: ReactNode;
   submit: string;
+  /** Operação em andamento: troca o rótulo do botão. */
   busy: boolean;
+  /** Motivo do bloqueio: desativa o botão sem fingir que algo está em andamento. */
+  blocked?: string;
   onSubmit: (e: FormEvent<HTMLFormElement>) => void;
 }) {
+  const reasonId = useId();
   return (
     <section className="dash-card portal-form">
       <h3>{title}</h3>
       <form onSubmit={onSubmit}>
         {children}
-        <button type="submit" className="dash-action" disabled={busy}>
+        <button
+          type="submit"
+          className="dash-action"
+          disabled={busy || !!blocked}
+          aria-describedby={blocked ? reasonId : undefined}
+        >
           {busy ? "Processando…" : submit}
         </button>
+        {blocked && (
+          <small className="ln-ui-reason" id={reasonId}>
+            {blocked}
+          </small>
+        )}
       </form>
     </section>
   );
@@ -167,6 +197,69 @@ export function Dialog({
         )}
       </div>
     </dialog>
+  );
+}
+/**
+ * Avisos das telas de staff. O resultado das ações vai para o Toast, visível em
+ * qualquer ponto da rolagem; falha de consulta e carregamento ficam na página.
+ */
+export function StaffFeedback({
+  page,
+  uid,
+  role,
+  feature,
+}: {
+  page: string;
+  uid: string;
+  role: string;
+  feature: {
+    dialog: { title: string; content: ReactNode; action?: () => void } | null;
+    setDialog: (dialog: null) => void;
+    error: string;
+    notice: string;
+    loading: boolean;
+  };
+}) {
+  const { dialog, setDialog, error, notice, loading } = feature;
+  // Mesmas consultas em cache; serve para separar o erro de consulta do de ação.
+  const { error: queryError } = usePortalData(page, uid, role);
+  const actionError = error === queryError ? "" : error;
+  const toast = useToast();
+  useEffect(() => {
+    if (notice) toast({ message: notice });
+  }, [notice, toast]);
+  useEffect(() => {
+    if (actionError) toast({ message: actionError, kind: "error" });
+  }, [actionError, toast]);
+  const action = dialog?.action;
+  return (
+    <>
+      {dialog && (
+        <Dialog
+          title={dialog.title}
+          onClose={() => setDialog(null)}
+          action={
+            action &&
+            (() => {
+              setDialog(null);
+              action();
+            })
+          }
+        >
+          {dialog.content}
+        </Dialog>
+      )}
+      {queryError && (
+        <p role="alert" className="notice error">
+          {queryError}
+        </p>
+      )}
+      {loading && (
+        <p className="portal-loading" role="status">
+          Consultando registros da Guilda…
+        </p>
+      )}
+    </>
   );
 }
 export function Inscription({

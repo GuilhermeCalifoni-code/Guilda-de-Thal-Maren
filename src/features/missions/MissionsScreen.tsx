@@ -34,6 +34,7 @@ import {
   StickyActionBar,
   Monogram,
 } from "../../components/ui";
+import { RecordError } from "../../components/ui/LanternaRecords";
 import { ActiveCharacter } from "../../components/ui/ActiveCharacter";
 import {
   effectiveWallet,
@@ -77,6 +78,7 @@ export function MissionsScreen({
     data,
     loading,
     error: queryError,
+    refresh,
   } = usePortalData("missions", uid, profile.role);
   const reports = useReports(scope);
   const chars = data.characters.filter((c) => c.owner_id === uid);
@@ -127,6 +129,18 @@ export function MissionsScreen({
     if (window.matchMedia("(max-width: 959px)").matches)
       window.scrollTo({ top: 0, behavior: "instant" });
   }, [location.pathname]);
+  const missing =
+    current || loading || !selectedRouteId(location.pathname)
+      ? null
+      : queryError
+        ? {
+            title: "Contrato indisponível no momento",
+            text: "Não conseguimos consultar o mural. Tente novamente em instantes.",
+          }
+        : {
+            title: "Contrato não encontrado",
+            text: "Este contrato saiu do mural ou o endereço está incorreto.",
+          };
   const reservation = current ? resFor(current.id) : undefined,
     waiting = current ? waitFor(current.id) : undefined;
   const room = useQuery({
@@ -190,6 +204,8 @@ export function MissionsScreen({
       setNotice(message);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Não foi possível concluir.");
+      // A recusa costuma indicar dados velhos na tela (vaga, crédito, fila).
+      await invalidateAction(client, uid, profile.role, action);
     } finally {
       setBusy(false);
     }
@@ -290,6 +306,16 @@ export function MissionsScreen({
           </Button>
         )
       )}
+      {a.canLeaveWait && (
+        <Button
+          disabled={busy}
+          onClick={() =>
+            perform({ ...a, kind: "wait_leave" }, m, reservation, waiting)
+          }
+        >
+          Sair da lista de espera
+        </Button>
+      )}
       {a.legend && a.kind !== "disabled" && !busy && <small>{a.legend}</small>}
       {a.status === "own" && staff && (
         <Link className="ln-r3-link ln-own-link" to="/mestres">
@@ -336,7 +362,10 @@ export function MissionsScreen({
           />
         </header>
       </div>
-      {(error || queryError) && <Notice alert>{error || queryError}</Notice>}
+      {error && <Notice alert>{error}</Notice>}
+      {queryError && (
+        <RecordError error={queryError} retry={() => void refresh()} />
+      )}
       {notice && <Notice>{notice}</Notice>}
       {loading && (
         <p className="portal-loading" role="status">
@@ -406,7 +435,7 @@ export function MissionsScreen({
               ? visible.length +
                 " " +
                 plural(visible.length, "contrato", "contratos")
-              : "Nenhum contrato"}
+              : !loading && !queryError && "Nenhum contrato"}
           </p>
           <div className="ln-contract-grid">
             {visible.map((m) => {
@@ -455,7 +484,7 @@ export function MissionsScreen({
               );
             })}
           </div>
-          {!visible.length && !loading && (
+          {!visible.length && !loading && !queryError && (
             <EmptyState title="Nenhum contrato nesta seleção">
               <p>
                 {!char && filter === "Para mim"
@@ -604,15 +633,14 @@ export function MissionsScreen({
             </article>
           ) : (
             <EmptyState
-              title={
-                selectedRouteId(location.pathname) && !loading
-                  ? "Contrato não encontrado"
-                  : "Selecione um contrato"
-              }
+              title={missing ? missing.title : "Selecione um contrato"}
             >
               <p>
-                Consulte a sinopse, as vagas e os detalhes da próxima aventura.
+                {missing
+                  ? missing.text
+                  : "Consulte a sinopse, as vagas e os detalhes da próxima aventura."}
               </p>
+              {missing && <Link to="/contratos">Voltar ao mural</Link>}
             </EmptyState>
           )}
         </aside>

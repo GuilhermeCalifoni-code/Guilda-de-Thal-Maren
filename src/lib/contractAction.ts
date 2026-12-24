@@ -32,20 +32,9 @@ export type ContractAction = {
   to?: string;
   roomLink?: string;
   variant?: "primary" | "secondary";
+  /** Abriu vaga para quem espera: além de reservar, ainda pode sair da fila. */
+  canLeaveWait?: boolean;
 };
-export function nextCycleDate(now: number): string {
-  const parts = new Intl.DateTimeFormat("en-CA", {
-    year: "numeric",
-    month: "numeric",
-    timeZone: "America/Sao_Paulo",
-  }).formatToParts(new Date(now));
-  const y = Number(parts.find((p) => p.type === "year")?.value),
-    m = Number(parts.find((p) => p.type === "month")?.value);
-  return new Intl.DateTimeFormat("pt-BR", {
-    dateStyle: "long",
-    timeZone: "America/Sao_Paulo",
-  }).format(new Date(Date.UTC(y, m, 1, 12)));
-}
 export function compatible(m: Mission, c?: Char) {
   return !!c && c.level >= m.band && c.level <= m.band + 3;
 }
@@ -62,19 +51,7 @@ export function contractStatus(
   if (wait?.status === "waiting") return "waiting";
   return m.booked >= m.capacity ? "full" : "open";
 }
-export function getContractAction({
-  mission: m,
-  character: c,
-  wallet,
-  reservation,
-  wait,
-  roomOpen = false,
-  now,
-  uid,
-  staff = false,
-  subscription = "active",
-  subscriptionReady = true,
-}: {
+type ContractInput = {
   mission: Mission;
   uid?: string;
   staff?: boolean;
@@ -86,7 +63,21 @@ export function getContractAction({
   wait?: Wait;
   roomOpen?: boolean;
   now: number;
-}): ContractAction {
+};
+export function getContractAction(input: ContractInput): ContractAction {
+  const {
+    mission: m,
+    character: c,
+    wallet,
+    reservation,
+    wait,
+    roomOpen = false,
+    now,
+    uid,
+    staff = false,
+    subscription = "active",
+    subscriptionReady = true,
+  } = input;
   const status = contractStatus(m, reservation, wait, now),
     base = { status };
   // Existing VTT access persists while the GM keeps the room open, including after start.
@@ -144,13 +135,30 @@ export function getContractAction({
       };
     return { ...base, kind: "none", legend: "Prazo de cancelamento encerrado" };
   }
-  if (status === "waiting")
-    return {
+  if (status === "waiting") {
+    const leave: ContractAction = {
       ...base,
       kind: "wait_leave",
       label: "Sair da lista de espera",
       variant: "secondary",
     };
+    if (m.booked >= m.capacity) return leave;
+    // O servidor aceita a reserva de quem espera e encerra a fila sozinho.
+    const direct = getContractAction({ ...input, wait: undefined });
+    if (direct.kind === "reserve")
+      return {
+        ...direct,
+        status,
+        canLeaveWait: true,
+        legend: "Abriu uma vaga! " + direct.legend,
+      };
+    return {
+      ...leave,
+      legend:
+        "Abriu uma vaga, mas a reserva está bloqueada: " +
+        [direct.label, direct.legend].filter(Boolean).join(". "),
+    };
+  }
   if (uid && m.gm_id === uid)
     return {
       status: "own",
@@ -209,7 +217,7 @@ export function getContractAction({
       ...base,
       kind: "disabled",
       label: "Sem créditos neste mês",
-      legend: "Renovação em " + nextCycleDate(now),
+      legend: "Os créditos de cada mês são lançados pela administração.",
     };
   const balance = wallet?.balance ?? 0;
   return {

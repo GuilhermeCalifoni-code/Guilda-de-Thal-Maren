@@ -626,7 +626,7 @@
   display: flex;
   flex-direction: column;
   gap: 3px;
-  color: #6d472c;
+  color: var(--ln-muted);
 }
 .contract-letterhead strong {
   font-size: 15px;
@@ -673,7 +673,7 @@
   border-top: 1px solid #9d7a494d;
   border-bottom: 1px solid #9d7a494d;
   font-size: 11px;
-  color: #503925;
+  color: var(--ln-text-2);
   padding: 9px 0;
 }
 .contract-seats {
@@ -683,7 +683,7 @@
   gap: 6px;
   flex-wrap: wrap;
   font-size: 11px;
-  color: #62452b;
+  color: var(--ln-muted);
 }
 .contract-seats > div {
   display: flex;

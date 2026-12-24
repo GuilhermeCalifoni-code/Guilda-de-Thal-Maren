@@ -119,11 +119,7 @@ function SubscriptionCard({
         {!staff && plan && (
           <p>
             {subscription?.current_period_end &&
-              (status === "past_due"
-                ? "Vencimento em "
-                : status === "canceled"
-                  ? "Ciclo até "
-                  : "Renova em ") +
+              (status === "past_due" ? "Vencimento em " : "Ciclo até ") +
                 formatContractDate(subscription.current_period_end) +
                 " · "}
             {price(plan.price)} por mês
@@ -137,7 +133,9 @@ function SubscriptionCard({
           <>
             <p className="ln-plan-credits">
               {blocked ? (
-                <strong>Créditos bloqueados até regularizar a assinatura</strong>
+                <strong>
+                  Créditos bloqueados até regularizar a assinatura
+                </strong>
               ) : (
                 <>
                   Créditos deste ciclo:{" "}

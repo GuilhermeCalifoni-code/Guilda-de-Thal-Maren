@@ -21,16 +21,22 @@ export const categories = [
     "Materiais",
   ],
   loreCats = ["Locais", "NPCs", "Facções", "Bestiário", "História"];
-export const parts = new Intl.DateTimeFormat("en-CA", {
-  year: "numeric",
-  month: "2-digit",
-  timeZone: "America/Sao_Paulo",
-}).formatToParts(new Date());
-export const cycle =
-  parts.find((p) => p.type === "year")?.value +
-  "-" +
-  parts.find((p) => p.type === "month")?.value +
-  "-01";
+/** Primeiro dia do ciclo mensal de créditos, no fuso da Guilda. */
+export function currentCycle(now: Date | number = Date.now()) {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    year: "numeric",
+    month: "2-digit",
+    timeZone: "America/Sao_Paulo",
+  }).formatToParts(now);
+  return (
+    parts.find((p) => p.type === "year")?.value +
+    "-" +
+    parts.find((p) => p.type === "month")?.value +
+    "-01"
+  );
+}
+/** Ciclo do carregamento da página; em consultas, prefira currentCycle(). */
+export const cycle = currentCycle();
 export const sheetFields: [string, string, string][] = [
   ["hp_current", "PV atuais", "combat"],
   ["hp_max", "PV máximos", "combat"],

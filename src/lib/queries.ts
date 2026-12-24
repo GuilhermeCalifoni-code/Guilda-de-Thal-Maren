@@ -1,6 +1,6 @@
 import { useQuery, type QueryClient } from "@tanstack/react-query";
 import { supabase } from "./supabase";
-import { cycle } from "./rules";
+import { currentCycle } from "./rules";
 import type { Data } from "./types";
 type Resource = keyof Data;
 type Scope = { uid: string; role: string };
@@ -11,12 +11,15 @@ const query = (
   scope: Scope,
   enabled: boolean,
   characterId?: string,
-) =>
-  useQuery({
+) => {
+  const cycle = currentCycle();
+  return useQuery({
     queryKey:
       characterId && key === "purchases"
         ? [...resourceKey(scope, key), characterId]
-        : resourceKey(scope, key),
+        : key === "credits"
+          ? [...resourceKey(scope, key), cycle]
+          : resourceKey(scope, key),
     enabled: enabled && !!supabase,
     queryFn: async () => {
       if (!supabase) throw new Error("Banco indisponível.");
@@ -74,6 +77,7 @@ const query = (
       return result.data || [];
     },
   });
+};
 export const useCharacters = (scope: Scope, enabled = true) =>
   query("characters", scope, enabled);
 export const useMissions = (scope: Scope, enabled = true) =>
