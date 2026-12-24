@@ -1,6 +1,7 @@
 import { useState, useEffect, type FormEvent } from "react";
 import { supabase } from "../../lib/supabase";
 import { passwordProblem } from "../../auth-utils.mjs";
+import { isExpiredLogin } from "../../lib/sessionClock";
 import { Button } from "../../components/ui";
 export function AccountSecurity() {
   const [passwordOpen, setPasswordOpen] = useState(false);
@@ -20,8 +21,11 @@ export function AccountSecurity() {
     [show, setShow] = useState(false);
   async function load() {
     if (!supabase) return;
-    const { data, error } = await supabase.auth.mfa.listFactors();
-    if (error) {
+    let { data, error } = await supabase.auth.mfa.listFactors();
+    // Anotada a recusa por vencimento, a segunda consulta renova o login.
+    if (isExpiredLogin(error))
+      ({ data, error } = await supabase.auth.mfa.listFactors());
+    if (error || !data) {
       setError("Não foi possível consultar o segundo fator.");
       return;
     }

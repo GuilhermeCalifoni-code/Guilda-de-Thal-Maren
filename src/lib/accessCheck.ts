@@ -40,8 +40,8 @@ export const tokenExpired = (expiresAt: number | undefined, now: number) =>
 export type HeldToken = { token: string; fresh: boolean };
 /**
  * Lembra se o token chegou dentro da validade. Um que já chega "vencido" indica
- * relógio local errado: não o renovamos aqui, porque viria outro igual. O SDK
- * ainda pode renovar por conta própria (ver o backlog, "Relógio adiantado").
+ * relógio local errado: não o renovamos aqui, porque viria outro igual. Em
+ * `sessionClock.ts`, o vencimento já é convertido para a hora do aparelho.
  */
 export const holdToken = (
   held: HeldToken | null,
