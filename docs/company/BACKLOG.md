@@ -1,13 +1,14 @@
 # Backlog — Guilda de Thal'Maren
 
-Atualizado em 24/12/2026, no fim do ciclo 2. Banco de produção, Vercel e painel do Supabase não foram consultados.
+Atualizado em 24/12/2026, no fim do ciclo 3. Banco de produção, Vercel e painel do Supabase não foram consultados.
 
 Legenda: esforço P/M/G · prioridade P0 (mais urgente) a P3. "Migração" significa arquivo no repositório; aplicar só com o ok do Guilherme.
 
 ## 1. Entregue, aguardando merge
 
-- **Ciclo 1 (V0.13.1)** e **ciclo 2 (V0.13.2)**: detalhes no `CHANGELOG.md`.
-- Duas migrações escritas e **não aplicadas**: `20261224150000` e `20261224180000`.
+- **Ciclos 1 a 3 (V0.13.1 a V0.13.3)**: detalhes no `CHANGELOG.md`.
+- Três migrações escritas e **não aplicadas**: `20261224150000`, `20261224180000` e `20261224210000`.
+- Edge Function `guild-accounts` alterada no ciclo 3 e **não publicada**.
 
 ## 2. Decisões do Guilherme
 
@@ -79,20 +80,15 @@ Legenda: esforço P/M/G · prioridade P0 (mais urgente) a P3. "Migração" signi
 
 ## 3. Próximos ciclos, sem decisão
 
-### Auditoria de cargo e último Super ADM · P1
-- **Problema:** a auditoria não guarda cargo antigo nem novo; a trava atual só impede mudar o próprio cargo, sem garantir um Super ADM em trocas simultâneas.
-- Valor: rastrear e não perder a administração. · Esforço M (migração e Edge) · Risco médio.
-- **Aceite:** o registro mostra antigo e novo; rebaixar o último Super ADM falha, inclusive em duas chamadas ao mesmo tempo.
-
 ### `detectSessionInUrl` (login CSRF) · P1
 - **Problema:** com fluxo `implicit`, um link pode abrir sessão da conta de outra pessoa.
 - Valor: ninguém usa o site na conta errada sem perceber. · Esforço P · Risco: quebrar links do painel. **Confirmar antes se são usados.**
 - **Aceite:** abrir URL com tokens no fragmento não cria sessão; login e persistência continuam.
 
-### Relógio do aparelho adiantado trava o login · P1
-- **Problema:** com o relógio adiantado além da validade do login, o portal nunca abre e repete chamadas ao servidor (662 em 12 s no teste com o SDK real).
-- Valor: jogador com relógio errado consegue entrar; servidor sem carga inútil. · Esforço M · Risco médio (autenticação).
-- **Aceite:** com relógio 2 h adiantado, o portal abre ou explica o problema, com no máximo 10 chamadas em 12 s.
+### Primeira troca de senha falha com login recém-vencido · P3
+- **Problema:** se o login venceu só na hora do servidor, trocar a senha falha na primeira tentativa e funciona na segunda. MFA deve se comportar igual (hipótese).
+- Valor: menos erro sem explicação. · Esforço P · Risco baixo.
+- **Aceite:** a primeira tentativa funciona, sem repetir a troca.
 
 ### Desconto alterado por dois ADMs ao mesmo tempo · P3
 - **Problema:** a oferta confere só o estoque; o último desconto salvo prevalece sem aviso.

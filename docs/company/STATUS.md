@@ -7,7 +7,9 @@ Leia este arquivo depois do `CLAUDE.md` ao começar uma sessão. Atualizado em 2
 - **Em produção:** V0.12.0, segundo o `CLAUDE.md`.
 - **Rodada 4 (V0.13.0):** branch `redesign/rodada-4`, PR #3, aguardando teste e merge do Guilherme.
 - **Ciclo 1 (V0.13.1):** branch `claude/beautiful-galileo-ucxc9d`, PR #4, criada em cima da Rodada 4. O merge do PR #3 vem antes.
-- **Ciclo 2 (V0.13.2):** branch `claude/ciclo-2`, em cima do ciclo 1. Ordem de merge: #3, #4 e depois o do ciclo 2.
+- **Ciclo 2 (V0.13.2):** branch `claude/ciclo-2`, PR #5, em cima do ciclo 1. Ordem de merge: #3, #4, #5 e depois o do ciclo 3.
+- **Ciclo 3 (V0.13.3):** branch `claude/ciclo-3`, em cima do ciclo 2.
+- **Publicação do ciclo 3, em três partes:** migração `20261224210000_guild_ciclo3_auditoria_cargo` (depois das dos ciclos 1 e 2), Edge Function `guild-accounts` e site. Funciona em qualquer ordem; esta é a recomendada. **Nada aplicado nem publicado.**
 - **Migração `20261224180000_guild_ciclo2_gravacao_concorrente`:** testada em Postgres 16 descartável, com duas sessões simultâneas. **Não aplicada.** O front funciona com e sem ela.
 - **Migração `20261224150000_guild_ciclo1_mensagem_ouro_indices`:** escrita e testada em Postgres 16 descartável. **Não aplicada.** O front não depende dela.
 

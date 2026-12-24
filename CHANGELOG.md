@@ -2,6 +2,13 @@
 
 Versões anteriores estão no `README.md` e nos relatórios em `docs/`.
 
+## V0.13.3 — Ciclo 3 (aguardando merge)
+
+- Quem está com o relógio do aparelho muito adiantado consegue entrar. Antes, o portal não abria e repetia chamadas ao servidor sem parar.
+- O registro de acessos mostra o cargo antigo e o novo.
+- O último Super ADM não pode ser rebaixado, nem em trocas simultâneas.
+- As duas últimas dependem da migração `20261224210000`; o cargo antigo e o novo dependem também da Edge Function `guild-accounts`, publicada à parte.
+
 ## V0.13.2 — Ciclo 2 (aguardando merge)
 
 ### Jogador
