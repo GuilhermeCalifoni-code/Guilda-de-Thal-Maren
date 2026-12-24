@@ -6,7 +6,9 @@ Leia este arquivo depois do `CLAUDE.md` ao começar uma sessão. Atualizado em 2
 
 - **Em produção:** V0.12.0, segundo o `CLAUDE.md`.
 - **Rodada 4 (V0.13.0):** branch `redesign/rodada-4`, PR #3, aguardando teste e merge do Guilherme.
-- **Ciclo 1 (V0.13.1):** branch `claude/beautiful-galileo-ucxc9d`, criada em cima da Rodada 4. O merge do PR #3 vem antes.
+- **Ciclo 1 (V0.13.1):** branch `claude/beautiful-galileo-ucxc9d`, PR #4, criada em cima da Rodada 4. O merge do PR #3 vem antes.
+- **Ciclo 2 (V0.13.2):** branch `claude/ciclo-2`, em cima do ciclo 1. Ordem de merge: #3, #4 e depois o do ciclo 2.
+- **Migração `20261224180000_guild_ciclo2_gravacao_concorrente`:** testada em Postgres 16 descartável, com duas sessões simultâneas. **Não aplicada.** O front funciona com e sem ela.
 - **Migração `20261224150000_guild_ciclo1_mensagem_ouro_indices`:** escrita e testada em Postgres 16 descartável. **Não aplicada.** O front não depende dela.
 
 ## Quem faz o quê
@@ -15,7 +17,7 @@ Os perfis dos dez agentes estão em `.claude/agents/`. A sessão principal coord
 
 ## Limites
 
-Valem as regras do `CLAUDE.md`: merge e banco de produção são do Guilherme, sem dependência ou serviço novo, VTT intocado.
+Valem as regras do `CLAUDE.md`: merge e banco de produção são do Guilherme, sem dependência ou serviço novo, VTT intocado. O Guilherme dispensou a pausa entre rodadas em 24/12/2026.
 
 ## Riscos abertos
 
