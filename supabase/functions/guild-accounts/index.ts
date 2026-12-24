@@ -66,8 +66,13 @@ Deno.serve(async(req)=>{
  return reply(200,{ok:true,audit:await audit('password_reset',b.id)});
  }
  if(!roles.includes(b.role)||b.id===user.id)return reply(400,{error:'Cargo inválido ou alteração do próprio cargo não permitida.'});
+ const refused=(e:{code?:string;message:string})=>reply(400,{error:e.code==='P0001'?e.message:'Não foi possível alterar o cargo.'});
+ const {error:re}=await db.rpc('guild_role_change',{actor:user.id,target:b.id,new_role:b.role});
+ if(!re)return reply(200,{ok:true,audit:true});
+ // PGRST202: o banco ainda não tem a função (migração do ciclo 3). Só nesse caso usa o caminho antigo.
+ if(re.code!=='PGRST202')return refused(re);
  const {error}=await db.from('profiles').update({role:b.role}).eq('id',b.id);
- if(error)return reply(400,{error:'Não foi possível alterar o cargo.'});
+ if(error)return refused(error);
  return reply(200,{ok:true,audit:await audit('role_change',b.id)});
  }
  return reply(400,{error:'Ação inválida.'});

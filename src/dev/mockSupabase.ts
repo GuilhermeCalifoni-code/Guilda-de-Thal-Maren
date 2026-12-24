@@ -1622,6 +1622,45 @@ export function createMockSupabase() {
           );
           return ok({ ok: true, audit: true });
         }
+        if (request?.action === "role_change") {
+          // Espelha a Edge Function: a tela lê a mensagem em error.context.
+          const refuse = (message: string) => ({
+            data: null,
+            error: {
+              message,
+              context: new Response(JSON.stringify({ error: message })),
+            },
+          });
+          if (!authorized() || role !== "super_admin")
+            return refuse("Acesso exclusivo do Super ADM.");
+          const target = rows.profiles.find((p) => p.id === request.id);
+          if (!target) return refuse("Conta não encontrada.");
+          if (!staffRole(request.role) && request.role !== "player")
+            return refuse(
+              "Cargo inválido ou alteração do próprio cargo não permitida.",
+            );
+          // Com uma sessão só, quem age é sempre um Super ADM que permanece: o
+          // próprio cargo é o único jeito de tentar rebaixar o último.
+          if (target.id === uid)
+            return refuse(
+              "Cargo inválido ou alteração do próprio cargo não permitida.",
+            );
+          if (target.role === request.role)
+            return refuse("A conta já tem esse cargo");
+          rows.account_admin_audit.push({
+            id: ++sequence,
+            actor_id: uid,
+            target_id: target.id,
+            action: "role_change",
+            old_role: target.role,
+            new_role: request.role,
+            created_at: new Date().toISOString(),
+          });
+          target.role = request.role;
+          const member = members.find((m) => m.id === target.id);
+          if (member) member.role = request.role;
+          return ok({ ok: true, audit: true });
+        }
         return ok({
           accounts: members.map((m) => ({
             ...m,
