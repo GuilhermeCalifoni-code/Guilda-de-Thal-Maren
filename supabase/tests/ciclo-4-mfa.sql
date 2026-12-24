@@ -1,5 +1,5 @@
 -- Ciclo 4, segundo fator obrigatório: executar em banco local/de teste com a migração
--- 20261224233000 aplicada (psql -v ON_ERROR_STOP=1 -f ...). Não executar em produção.
+-- 20261225120000 aplicada (psql -v ON_ERROR_STOP=1 -f ...). Não executar em produção.
 -- Ela só se aplica com um Super ADM ativo de fator confirmado: crie um antes.
 -- rodada-4.sql usa um Super ADM sem fator; rode-o antes desta migração.
 -- Contas fictícias; tudo é revertido no fim.

@@ -4,12 +4,11 @@ Atualizado em 24/12/2026, no ciclo 4. Banco de produção, Vercel e painel do Su
 
 Legenda: esforço P/M/G · prioridade P0 (mais urgente) a P3. "Migração" significa arquivo no repositório; aplicar só com o ok do Guilherme.
 
-## 1. Entregue, falta aplicar no banco
+## 1. Entregue, falta concluir
 
-- Rodada 4 e ciclos 1 a 3 estão em produção (V0.13.3). Detalhes no `CHANGELOG.md`.
-- Migrações **não aplicadas**, nesta ordem: `20261224180000`, `20261224210000`, `20261224230000` e, só depois do cadastro dos autenticadores e da publicação da Edge Function, `20261224233000`.
-- Edge Function `guild-accounts` (ciclos 3 e 4) **não publicada**.
-- Depois da `20261224230000`, registrar o plano de cada jogador na Administração. Sem plano não há crédito automático.
+- Rodada 4 e ciclos 1 a 4 estão em produção (V0.14.0), com banco e Edge Function.
+- Registrar o plano de cada jogador na Administração.
+- Super ADMs cadastram o autenticador; depois, aplicar `20261225120000` (MFA obrigatório).
 
 ## 2. Decisões do Guilherme
 

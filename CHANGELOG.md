@@ -9,14 +9,14 @@ Versões anteriores estão no `README.md` e nos relatórios em `docs/`.
 - Créditos do mês gerados a partir do plano ativo, uma vez por mês, sem mudar lançamento manual.
 - ADM e Super ADM cancelam a sessão que não aconteceu, com motivo. Volta só o crédito gasto no mês corrente.
 - Super ADM sem autenticador é levado ao cadastro quando a exigência estiver ligada; até lá, vê um aviso.
-- Dependem da migração `20261224230000`: créditos automáticos, presença com 0 PEG e cancelamento de sessão vencida. A exigência do autenticador depende da `20261224233000`.
+- Dependem da migração `20261224234214`: créditos automáticos, presença com 0 PEG e cancelamento de sessão vencida. A exigência do autenticador depende da `20261225120000`.
 
 ## V0.13.3 — Ciclo 3
 
 - Quem está com o relógio do aparelho muito adiantado consegue entrar. Antes, o portal não abria e repetia chamadas ao servidor sem parar.
 - O registro de acessos mostra o cargo antigo e o novo.
 - O último Super ADM não pode ser rebaixado, nem em trocas simultâneas.
-- As duas últimas dependem da migração `20261224210000`; o cargo antigo e o novo dependem também da Edge Function `guild-accounts`, publicada à parte.
+- As duas últimas dependem da migração `20261224234106`; o cargo antigo e o novo dependem também da Edge Function `guild-accounts`, publicada à parte.
 
 ## V0.13.2 — Ciclo 2
 
