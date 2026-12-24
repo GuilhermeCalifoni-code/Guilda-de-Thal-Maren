@@ -403,6 +403,7 @@ try {
       await expect(page.locator(".edit-account")).toContainText(
         "Mestre Eridan",
       );
+      await form.getByLabel("Novo cargo").selectOption("player");
       await form.getByRole("button", { name: "Confirmar alteração" }).click();
       const done = page.getByText("Alteração aplicada com sucesso.");
       await expect(done).toBeFocused();

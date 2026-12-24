@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { supabase } from "../../lib/supabase";
 import { roleNames, type Role } from "../../app/roles";
 import { returnFocus } from "../../lib/returnFocus";
+import { auditLabel, type AuditEntry } from "./auditLabel";
 type Account = {
   id: string;
   email: string;
@@ -40,15 +41,7 @@ async function request(body: Record<string, unknown>): Promise<Reply> {
 export function Accounts({ uid }: { uid: string }) {
   const [memberSearch, setMemberSearch] = useState(""),
     [roleFilter, setRoleFilter] = useState(""),
-    [audit, setAudit] = useState<
-      {
-        id: number;
-        actor_id: string;
-        target_id: string;
-        action: string;
-        created_at: string;
-      }[]
-    >([]),
+    [audit, setAudit] = useState<AuditEntry[]>([]),
     [auditError, setAuditError] = useState(false);
   const [accounts, setAccounts] = useState<Account[]>([]),
     [page, setPage] = useState(1),
@@ -92,7 +85,8 @@ export function Accounts({ uid }: { uid: string }) {
       if (supabase) {
         const a = await supabase
           .from("account_admin_audit")
-          .select("id,actor_id,target_id,action,created_at")
+          // "*": os cargos só existem depois da migração do ciclo 3; pedi-los pelo nome falharia antes dela.
+          .select("*")
           .order("created_at", { ascending: false })
           .limit(50);
         setAudit(a.data || []);
@@ -355,15 +349,7 @@ export function Accounts({ uid }: { uid: string }) {
         ) : audit.length ? (
           audit.map((a) => (
             <div className="portal-news" key={a.id}>
-              <strong>
-                {(
-                  {
-                    create: "Conta criada",
-                    password_reset: "Senha redefinida",
-                    role_change: "Cargo alterado",
-                  } as Record<string, string>
-                )[a.action] || a.action}
-              </strong>
+              <strong>{auditLabel(a)}</strong>
               <small>
                 {new Date(a.created_at).toLocaleString("pt-BR")} · Responsável:{" "}
                 {accounts.find((m) => m.id === a.actor_id)?.display_name ||

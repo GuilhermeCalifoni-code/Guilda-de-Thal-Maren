@@ -21,6 +21,7 @@ import {
   type CheckOutcome,
   type HeldToken,
 } from "../../lib/accessCheck";
+import { isExpiredLogin } from "../../lib/sessionClock";
 function Icon({ name }: { name: string }) {
   const paths: Record<string, ReactNode> = {
     mail: (
@@ -170,19 +171,27 @@ export function AuthGate() {
     void (async () => {
       try {
         let current = token;
-        if (renew) {
-          // Login vencido durante uma queda de conexão: o servidor o recusaria
-          // mesmo com a sessão válida. Quem decide é a renovação.
+        const renewLogin = async () => {
           const renewed = renewalResult(await db.auth.getSession(), uid);
-          if (!live) return;
           if ("failure" in renewed)
             throw new CheckFailure(
               "Sua sessão não pôde ser renovada. Entre novamente ou procure a administração.",
               renewed.failure,
             );
-          current = renewed.token;
+          return renewed.token;
+        };
+        // Login vencido durante uma queda de conexão: o servidor o recusaria
+        // mesmo com a sessão válida. Quem decide é a renovação.
+        if (renew) current = await renewLogin();
+        if (!live) return;
+        let user = await db.auth.getUser(current);
+        if (live && isExpiredLogin(user.error)) {
+          // Venceu na hora do servidor, com o relógio daqui dizendo que não: a
+          // recusa já foi anotada, e a renovação decide. Uma vez só.
+          const renewed = await renewLogin();
+          if (!live) return;
+          if (renewed !== current) user = await db.auth.getUser(renewed);
         }
-        const user = await db.auth.getUser(current);
         if (
           user.error ||
           user.data.user?.id !== uid ||

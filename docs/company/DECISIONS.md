@@ -1,5 +1,10 @@
 # Decisões técnicas
 
+## 24/12/2026 — Ciclo 3
+
+- **Vencimento do login na hora do aparelho.** O SDK compara a hora do servidor com a do aparelho. `src/lib/sessionClock.ts` converte o prazo na chegada, só para decidir quando renovar; quem aceita o login continua sendo o servidor. Ao atualizar o SDK, reconferir as folgas de 90 e 120 s.
+- **Trava do último Super ADM na tabela.** Vale para a função atual, a nova e mudanças manuais. Não impede excluir nem suspender, para não travar manutenção.
+
 ## 24/12/2026 — Ciclo 2
 
 - **Conferência opcional de valores.** A tela envia o saldo ou estoque que mostrou, e o servidor recusa se mudou. Sem esses campos, nada muda; por isso front e migração podem entrar em qualquer ordem.
