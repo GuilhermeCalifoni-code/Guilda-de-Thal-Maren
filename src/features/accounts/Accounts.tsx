@@ -1,7 +1,8 @@
 import "../../styles/legacy-admin.css";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { supabase } from "../../lib/supabase";
 import { roleNames, type Role } from "../../app/roles";
+import { returnFocus } from "../../lib/returnFocus";
 type Account = {
   id: string;
   email: string;
@@ -60,6 +61,26 @@ export function Accounts({ uid }: { uid: string }) {
     [action, setAction] = useState<"role_change" | "password_reset">(
       "password_reset",
     );
+  const panel = useRef<HTMLElement>(null),
+    done = useRef<HTMLParagraphElement>(null),
+    opener = useRef<HTMLElement | null>(null);
+  // O formulário abre depois da lista: leva a pessoa até ele.
+  useEffect(() => {
+    if (!selected || !panel.current) return;
+    panel.current.focus({ preventScroll: true });
+    panel.current.scrollIntoView({
+      block: "start",
+      behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
+        ? "instant"
+        : "smooth",
+    });
+  }, [selected, action]);
+  // O aviso fica no topo, longe do formulário que acabou de fechar.
+  useEffect(() => {
+    if (!success || !done.current) return;
+    done.current.focus({ preventScroll: true });
+    done.current.scrollIntoView({ block: "center", behavior: "instant" });
+  }, [success]);
   async function load(p: number) {
     setLoading(true);
     setError("");
@@ -154,16 +175,16 @@ export function Accounts({ uid }: { uid: string }) {
     <div className="account-page">
       <div className="section-heading">
         <span className="kicker">ADMINISTRAÇÃO PRIVADA</span>
-        <h2>Gestão de acessos</h2>
+        <h1>Gestão de acessos</h1>
         <p>Provisione membros, atribua cargos e redefina senhas.</p>
       </div>
-      {error && (
+      {error && !selected && (
         <p role="alert" className="notice error">
           {error}
         </p>
       )}
       {success && (
-        <p role="status" className="notice">
+        <p ref={done} tabIndex={-1} role="status" className="notice">
           {success}
         </p>
       )}
@@ -248,31 +269,39 @@ export function Accounts({ uid }: { uid: string }) {
           <p>Nenhum membro nesta seleção.</p>
         ) : (
           <div className="table-scroll">
-            <table className="member-table">
-              <thead>
-                <tr>
-                  <th>Membro</th>
-                  <th>Cargo</th>
-                  <th>Situação</th>
-                  <th>Ações</th>
+            {/* No celular cada linha vira um bloco; os papéis explícitos
+                mantêm a tabela para leitores de tela. */}
+            <table className="member-table" role="table">
+              <thead role="rowgroup">
+                <tr role="row">
+                  <th role="columnheader">Membro</th>
+                  <th role="columnheader">Cargo</th>
+                  <th role="columnheader">Situação</th>
+                  <th role="columnheader">Ações</th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody role="rowgroup">
                 {visibleAccounts.map((a) => (
-                  <tr key={a.id}>
-                    <td>
+                  <tr key={a.id} role="row">
+                    <td role="cell">
                       <strong>{a.display_name}</strong>
                       <small>{a.email}</small>
                     </td>
-                    <td>{roleNames[a.role]}</td>
-                    <td>{a.confirmed ? "Ativo" : "E-mail pendente"}</td>
-                    <td>
+                    <td role="cell" data-label="Cargo">
+                      {roleNames[a.role]}
+                    </td>
+                    <td role="cell" data-label="Situação">
+                      {a.confirmed ? "Ativo" : "E-mail pendente"}
+                    </td>
+                    <td role="cell">
                       <div className="row-actions">
                         <button
                           className="small-action"
                           disabled={busy}
-                          onClick={() => {
-                            setSelected(a);
+                          onClick={(e) => {
+                            opener.current = e.currentTarget;
+                            setError("");
+                            setSelected({ ...a });
                             setAction("password_reset");
                           }}
                         >
@@ -282,8 +311,10 @@ export function Accounts({ uid }: { uid: string }) {
                           <button
                             className="small-action"
                             disabled={busy}
-                            onClick={() => {
-                              setSelected(a);
+                            onClick={(e) => {
+                              opener.current = e.currentTarget;
+                              setError("");
+                              setSelected({ ...a });
                               setAction("role_change");
                             }}
                           >
@@ -348,8 +379,14 @@ export function Accounts({ uid }: { uid: string }) {
         )}
       </section>
       {selected && (
-        <section className="dash-card edit-account">
-          <h3>
+        <section
+          ref={panel}
+          tabIndex={-1}
+          aria-labelledby="edit-account-title"
+          className="dash-card edit-account"
+          style={{ scrollMarginTop: 88 }}
+        >
+          <h3 id="edit-account-title">
             {action === "password_reset" ? "Redefinir senha" : "Alterar cargo"}{" "}
             — {selected.display_name}
           </h3>
@@ -378,6 +415,11 @@ export function Accounts({ uid }: { uid: string }) {
                 </select>
               </label>
             )}
+            {error && (
+              <p role="alert" className="notice error">
+                {error}
+              </p>
+            )}
             <div className="row-actions">
               <button className="dash-action" disabled={busy}>
                 Confirmar alteração
@@ -386,7 +428,11 @@ export function Accounts({ uid }: { uid: string }) {
                 type="button"
                 className="small-action"
                 disabled={busy}
-                onClick={() => setSelected(null)}
+                onClick={() => {
+                  setError("");
+                  setSelected(null);
+                  requestAnimationFrame(() => returnFocus(opener.current));
+                }}
               >
                 Cancelar
               </button>

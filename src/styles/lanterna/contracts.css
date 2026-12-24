@@ -151,6 +151,9 @@
   color: var(--ln-brass-hi);
   font-weight: 700;
 }
+.ln-contract-mobile-title {
+  display: none;
+}
 .ln-contract-detail-body {
   display: grid;
   gap: 18px;
@@ -294,6 +297,7 @@
   .ln-contract-has-detail .ln-contract-list-region {
     display: none;
   }
+  .ln-contract-mobile-title,
   .ln-contract-has-detail .ln-contract-detail-region {
     display: block;
   }

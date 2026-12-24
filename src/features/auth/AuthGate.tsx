@@ -13,9 +13,13 @@ import type { Profile } from "../../app/roles";
 import {
   canKeepAccess,
   failureType,
+  holdToken,
+  needsRenewal,
+  renewalResult,
   settleAccess,
   type Access,
   type CheckOutcome,
+  type HeldToken,
 } from "../../lib/accessCheck";
 function Icon({ name }: { name: string }) {
   const paths: Record<string, ReactNode> = {
@@ -94,7 +98,8 @@ export function AuthGate() {
     [remember, setRemember] = useState(true),
     [help, setHelp] = useState(false),
     [code, setCode] = useState("");
-  const helpRef = useRef<HTMLDialogElement>(null);
+  const helpRef = useRef<HTMLDialogElement>(null),
+    held = useRef<HeldToken | null>(null);
   useEffect(() => {
     if (!supabase) return;
     const {
@@ -116,7 +121,8 @@ export function AuthGate() {
     }
   }, [help]);
   const uid = session?.user.id,
-    token = session?.access_token;
+    token = session?.access_token,
+    expiresAt = session?.expires_at;
   useEffect(() => {
     if (!uid || !token || !supabase) {
       setAccess(null);
@@ -125,6 +131,8 @@ export function AuthGate() {
       return;
     }
     const db = supabase;
+    held.current = holdToken(held.current, token, expiresAt, Date.now());
+    const renew = needsRenewal(held.current, expiresAt, Date.now());
     let live = true;
     let again: ReturnType<typeof setTimeout> | undefined;
     // Renovar o token do mesmo usuário não desmonta a tela: a revalidação
@@ -161,7 +169,20 @@ export function AuthGate() {
     );
     void (async () => {
       try {
-        const user = await db.auth.getUser(token);
+        let current = token;
+        if (renew) {
+          // Login vencido durante uma queda de conexão: o servidor o recusaria
+          // mesmo com a sessão válida. Quem decide é a renovação.
+          const renewed = renewalResult(await db.auth.getSession(), uid);
+          if (!live) return;
+          if ("failure" in renewed)
+            throw new CheckFailure(
+              "Sua sessão não pôde ser renovada. Entre novamente ou procure a administração.",
+              renewed.failure,
+            );
+          current = renewed.token;
+        }
+        const user = await db.auth.getUser(current);
         if (
           user.error ||
           user.data.user?.id !== uid ||
@@ -224,7 +245,7 @@ export function AuthGate() {
       clearTimeout(timer);
       clearTimeout(again);
     };
-    // `access` é lido só no início de cada verificação.
+    // `access` e `expiresAt` são lidos só no início de cada verificação.
   }, [uid, token, retry]);
   const checked = uid && access?.uid === uid ? access : null;
   async function submit(e: FormEvent<HTMLFormElement>) {

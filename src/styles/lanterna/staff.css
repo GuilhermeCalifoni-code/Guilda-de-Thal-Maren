@@ -1,0 +1,69 @@
+/* Telas de staff sobre os CSS antigos, que não recebem mais nada. */
+.ln-shell.game-world .dash-content :is(.dash-action, .small-action) {
+  min-height: 44px;
+  min-width: 44px;
+}
+.ln-shell.game-world .account-page .section-heading h1 {
+  font: 600 38px/1.18 var(--ln-display);
+  letter-spacing: 0;
+  color: var(--ln-text);
+  text-shadow: none;
+  margin: 6px 0 9px;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 640px) {
+  .ln-shell.game-world .account-page .table-scroll {
+    overflow: visible;
+    border: 0;
+  }
+  .ln-shell .account-page .member-table {
+    display: block;
+    min-width: 0;
+  }
+  .ln-shell .account-page .member-table tbody {
+    display: block;
+  }
+  .ln-shell .account-page .member-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .ln-shell .account-page .member-table tbody tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    padding: 16px 0;
+    border-top: 1px solid var(--ln-line-strong);
+  }
+  .ln-shell.game-world .dash-content .account-page .member-table tbody td {
+    padding: 0;
+    border: 0;
+    min-width: 0;
+    font-size: 16px;
+    color: var(--ln-text-2);
+  }
+  .ln-shell .account-page .member-table td:is(:first-child, :last-child) {
+    grid-column: 1 / -1;
+  }
+  .ln-shell.game-world .dash-content .account-page .member-table td strong {
+    font-size: 18px;
+    color: var(--ln-text);
+  }
+  .ln-shell.game-world .dash-content .account-page .member-table td small {
+    font-size: 15px;
+    color: var(--ln-muted);
+  }
+  .ln-shell .account-page .member-table td[data-label]::before {
+    content: attr(data-label);
+    /* O leitor de tela já anuncia a coluna. */
+    content: attr(data-label) / "";
+    display: block;
+    font-size: 14px;
+    color: var(--ln-muted);
+  }
+  .ln-shell .account-page .member-table .small-action {
+    flex: 1;
+  }
+}

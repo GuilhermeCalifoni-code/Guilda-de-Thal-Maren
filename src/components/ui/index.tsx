@@ -1,11 +1,12 @@
 import {
-  useEffect,
   useId,
+  useLayoutEffect,
   useRef,
   type ButtonHTMLAttributes,
   type ReactNode,
   type Ref,
 } from "react";
+import { returnFocus } from "../../lib/returnFocus";
 export type ButtonVariant = "primary" | "secondary" | "ghost";
 export function Button({
   variant = "secondary",
@@ -218,10 +219,16 @@ export function ConfirmDialog({
 }) {
   const ref = useRef<HTMLDialogElement>(null),
     id = useId();
-  useEffect(() => {
-    const d = ref.current;
+  // Layout effect: fecha antes de sair do DOM, quando o foco ainda está aqui.
+  useLayoutEffect(() => {
+    const d = ref.current,
+      opener = document.activeElement;
     d?.showModal();
-    return () => d?.close();
+    return () => {
+      d?.close();
+      // Depois do commit, que pode desativar o botão ou focar outro elemento.
+      queueMicrotask(() => returnFocus(opener));
+    };
   }, []);
   return (
     <dialog

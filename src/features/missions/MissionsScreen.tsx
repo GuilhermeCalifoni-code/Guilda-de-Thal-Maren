@@ -348,6 +348,10 @@ export function MissionsScreen({
           </button>
         </Notice>
       )}
+      {selectedRouteId(location.pathname) && (
+        // No celular o detalhe esconde a lista, e com ela o título da página.
+        <h1 className="ln-sr-only ln-contract-mobile-title">Contratos</h1>
+      )}
       <div className="ln-contract-list-region">
         <header className="ln-r2-pagehead">
           <div>

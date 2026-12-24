@@ -200,6 +200,7 @@
   background: rgba(31, 23, 18, 0.96);
   box-shadow: 0 8px 24px #0008;
   color: var(--ln-text);
+  text-align: left;
 }
 .ln-character-pill:hover {
   background: var(--ln-surface-2);

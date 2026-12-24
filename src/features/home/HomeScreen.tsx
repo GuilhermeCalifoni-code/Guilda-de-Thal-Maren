@@ -119,46 +119,72 @@ export function HomeScreen({
   ];
   const loading = dataQueries.some((q) => q.isPending);
   const error = dataQueries.some((q) => q.isError);
+  // Sem dados, a tela não afirma nada: nem "crie seu primeiro", nem "nenhum".
+  const live = (
+    text: string,
+    ...queries: { data: unknown; isError: boolean }[]
+  ) =>
+    queries.some((q) => q.isError && q.data === undefined)
+      ? "Não foi possível consultar"
+      : queries.some((q) => q.data === undefined)
+        ? "Consultando…"
+        : text;
+  const tableUnknown =
+    !next &&
+    [missions, reservations].some((q) => q.isError && q.data === undefined);
   const destinations = [
     {
       id: "characters",
       name: "Personagens",
       url: "/personagens",
-      live: char ? char.name + " · Nível " + char.level : "Crie seu personagem",
+      live: live(
+        char ? char.name + " · Nível " + char.level : "Crie seu personagem",
+        characters,
+      ),
     },
     {
       id: "missions",
       name: "Contratos",
       url: "/contratos",
-      live: loading
-        ? "Consultando…"
-        : openCount === 0
+      live: live(
+        openCount === 0
           ? "Nenhum contrato aberto"
           : `${openCount} ${plural(openCount, "contrato aberto", "contratos abertos")} para você`,
+        missions,
+        characters,
+        reservations,
+      ),
     },
     {
       id: "archive",
       name: "Crônicas",
       url: "/cronicas",
-      live:
+      live: live(
         reportCount === 0
           ? "Nenhuma aventura registrada"
           : `${reportCount} ${plural(reportCount, "aventura registrada", "aventuras registradas")}`,
+        reports,
+      ),
     },
     {
       id: "market",
       name: "Mercado",
       url: "/mercado",
-      live: "Sua bolsa: " + (char ? money(char.gold_cp) : "0 PO"),
+      live: live(
+        "Sua bolsa: " + (char ? money(char.gold_cp) : "0 PO"),
+        characters,
+      ),
     },
     {
       id: "rumors",
       name: "Boatos",
       url: "/boatos",
-      live:
+      live: live(
         rumorCount === 0
           ? "Nenhum boato novo"
           : `${rumorCount} ${plural(rumorCount, "boato novo", "boatos novos")}`,
+        rumors,
+      ),
     },
     {
       id: "library",
@@ -178,6 +204,7 @@ export function HomeScreen({
         ready={subscription.isSuccess}
       />
       <section className="ln-hall" aria-label="Salão interativo da Guilda">
+        <h1 className="ln-sr-only">Salão da Guilda</h1>
         <div className="ln-hall-scene" aria-hidden="true" />
         <aside className="ln-next-table" aria-label="Sua próxima mesa">
           {error && (
@@ -232,7 +259,11 @@ export function HomeScreen({
               <p className="ln-panel-kicker">
                 <ShellIcon name="clock" size={16} /> Sua próxima mesa
               </p>
-              <h2>Nenhuma mesa marcada</h2>
+              <h2>
+                {tableUnknown
+                  ? "Agenda indisponível no momento"
+                  : "Nenhuma mesa marcada"}
+              </h2>
               <Link className="ln-primary-link" to="/contratos">
                 Ver contratos <ShellIcon name="arrow" size={18} />
               </Link>
@@ -252,52 +283,79 @@ export function HomeScreen({
             </Link>
           ))}
         </div>
-        <Link
-          className="ln-character-pill"
-          to={
-            char
-              ? "/personagens/" + encodeURIComponent(char.id)
-              : "/personagens"
-          }
-        >
-          <span className="ln-peg-ring">
-            <svg width="48" height="48" viewBox="0 0 48 48" aria-hidden="true">
-              <circle
-                cx="24"
-                cy="24"
-                r="20"
-                stroke="var(--ln-line-strong)"
-                fill="none"
-                strokeWidth="3"
-              />
-              <circle
-                cx="24"
-                cy="24"
-                r="20"
-                stroke="var(--ln-brass)"
-                fill="none"
-                strokeWidth="3"
-                pathLength="100"
-                strokeDasharray={progress * 100 + " 100"}
-                transform="rotate(-90 24 24)"
-                strokeLinecap="round"
-              />
-            </svg>
-            <span>{char ? char.level : "+"}</span>
-          </span>
-          <span>
-            <strong>{char ? char.name : "Crie seu primeiro personagem"}</strong>
-            {char && (
-              <small>
-                {char.peg}/{nextPeg} PEG · {money(char.gold_cp)} ·{" "}
-                {wallet?.unlimited
-                  ? "Créditos ilimitados"
-                  : `${balance} ${plural(balance, "crédito", "créditos")}`}
-              </small>
-            )}
-          </span>
-          <ShellIcon name="arrow" size={18} />
-        </Link>
+        {characters.isError && !characters.data ? (
+          <button
+            type="button"
+            className="ln-character-pill"
+            onClick={() => void characters.refetch()}
+          >
+            <span className="ln-peg-ring" aria-hidden="true">
+              !
+            </span>
+            <span>
+              <strong>Não foi possível carregar seus personagens</strong>
+              <small>Tentar novamente</small>
+            </span>
+          </button>
+        ) : (
+          <Link
+            className="ln-character-pill"
+            to={
+              char
+                ? "/personagens/" + encodeURIComponent(char.id)
+                : "/personagens"
+            }
+          >
+            <span className="ln-peg-ring">
+              <svg
+                width="48"
+                height="48"
+                viewBox="0 0 48 48"
+                aria-hidden="true"
+              >
+                <circle
+                  cx="24"
+                  cy="24"
+                  r="20"
+                  stroke="var(--ln-line-strong)"
+                  fill="none"
+                  strokeWidth="3"
+                />
+                <circle
+                  cx="24"
+                  cy="24"
+                  r="20"
+                  stroke="var(--ln-brass)"
+                  fill="none"
+                  strokeWidth="3"
+                  pathLength="100"
+                  strokeDasharray={progress * 100 + " 100"}
+                  transform="rotate(-90 24 24)"
+                  strokeLinecap="round"
+                />
+              </svg>
+              <span>{char ? char.level : characters.data ? "+" : "…"}</span>
+            </span>
+            <span>
+              <strong>
+                {char
+                  ? char.name
+                  : characters.data
+                    ? "Crie seu primeiro personagem"
+                    : "Consultando personagens…"}
+              </strong>
+              {char && (
+                <small>
+                  {char.peg}/{nextPeg} PEG · {money(char.gold_cp)} ·{" "}
+                  {wallet?.unlimited
+                    ? "Créditos ilimitados"
+                    : `${balance} ${plural(balance, "crédito", "créditos")}`}
+                </small>
+              )}
+            </span>
+            <ShellIcon name="arrow" size={18} />
+          </Link>
+        )}
       </section>
     </>
   );
