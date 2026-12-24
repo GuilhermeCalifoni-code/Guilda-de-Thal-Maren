@@ -4,14 +4,11 @@ Leia este arquivo depois do `CLAUDE.md` ao começar uma sessão. Atualizado em 2
 
 ## Onde estamos
 
-- **Em produção:** V0.12.0, segundo o `CLAUDE.md`.
-- **Rodada 4 (V0.13.0):** branch `redesign/rodada-4`, PR #3, aguardando teste e merge do Guilherme.
-- **Ciclo 1 (V0.13.1):** branch `claude/beautiful-galileo-ucxc9d`, PR #4, criada em cima da Rodada 4. O merge do PR #3 vem antes.
-- **Ciclo 2 (V0.13.2):** branch `claude/ciclo-2`, PR #5, em cima do ciclo 1. Ordem de merge: #3, #4, #5 e depois o do ciclo 3.
-- **Ciclo 3 (V0.13.3):** branch `claude/ciclo-3`, em cima do ciclo 2.
-- **Publicação do ciclo 3, em três partes:** migração `20261224210000_guild_ciclo3_auditoria_cargo` (depois das dos ciclos 1 e 2), Edge Function `guild-accounts` e site. Funciona em qualquer ordem; esta é a recomendada. **Nada aplicado nem publicado.**
-- **Migração `20261224180000_guild_ciclo2_gravacao_concorrente`:** testada em Postgres 16 descartável, com duas sessões simultâneas. **Não aplicada.** O front funciona com e sem ela.
-- **Migração `20261224150000_guild_ciclo1_mensagem_ouro_indices`:** escrita e testada em Postgres 16 descartável. **Não aplicada.** O front não depende dela.
+- **Site em produção:** V0.13.3. Os PRs #3, #4, #5 e #6 entraram na `main` em 24/12/2026, com autorização do Guilherme.
+- **Migração do ciclo 1** (`20261224163140_guild_ciclo1_mensagem_ouro_indices`): aplicada em 24/12/2026.
+- **Migração do ciclo 2** (`20261224180000_guild_ciclo2_gravacao_concorrente`): **não aplicada**. A aplicação foi recusada duas vezes na tela de permissão. Sem ela, não há aviso de saldo ou estoque alterado por outra pessoa, e a conta suspensa ainda muda o próprio nome.
+- **Migração do ciclo 3** (`20261224210000_guild_ciclo3_auditoria_cargo`) e **Edge Function `guild-accounts`:** não aplicada e não publicada. Sem elas, não há cargo antigo e novo no registro nem trava do último Super ADM.
+- **Ciclo 4:** branch `claude/ciclo-4`, em andamento.
 
 ## Quem faz o quê
 

@@ -4,11 +4,11 @@ Atualizado em 24/12/2026, no fim do ciclo 3. Banco de produção, Vercel e paine
 
 Legenda: esforço P/M/G · prioridade P0 (mais urgente) a P3. "Migração" significa arquivo no repositório; aplicar só com o ok do Guilherme.
 
-## 1. Entregue, aguardando merge
+## 1. Entregue, falta aplicar no banco
 
-- **Ciclos 1 a 3 (V0.13.1 a V0.13.3)**: detalhes no `CHANGELOG.md`.
-- Três migrações escritas e **não aplicadas**: `20261224150000`, `20261224180000` e `20261224210000`.
-- Edge Function `guild-accounts` alterada no ciclo 3 e **não publicada**.
+- Rodada 4 e ciclos 1 a 3 estão em produção (V0.13.3). Detalhes no `CHANGELOG.md`.
+- Migrações **não aplicadas**: `20261224180000` e `20261224210000`.
+- Edge Function `guild-accounts` do ciclo 3 **não publicada**.
 
 ## 2. Decisões do Guilherme
 

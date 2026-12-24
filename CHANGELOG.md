@@ -2,14 +2,14 @@
 
 Versões anteriores estão no `README.md` e nos relatórios em `docs/`.
 
-## V0.13.3 — Ciclo 3 (aguardando merge)
+## V0.13.3 — Ciclo 3
 
 - Quem está com o relógio do aparelho muito adiantado consegue entrar. Antes, o portal não abria e repetia chamadas ao servidor sem parar.
 - O registro de acessos mostra o cargo antigo e o novo.
 - O último Super ADM não pode ser rebaixado, nem em trocas simultâneas.
 - As duas últimas dependem da migração `20261224210000`; o cargo antigo e o novo dependem também da Edge Function `guild-accounts`, publicada à parte.
 
-## V0.13.2 — Ciclo 2 (aguardando merge)
+## V0.13.2 — Ciclo 2
 
 ### Jogador
 - O rascunho também é preservado quando a internet cai por mais tempo que a validade do login.
@@ -26,7 +26,7 @@ Versões anteriores estão no `README.md` e nos relatórios em `docs/`.
 - Migração não aplicada: conferência de saldo e estoque, e conta suspensa sem alterar o próprio nome.
 - `package.json` e rodapé com a mesma versão, conferida por teste.
 
-## V0.13.1 — Ciclo 1 (aguardando merge)
+## V0.13.1 — Ciclo 1
 
 ### Jogador
 - A renovação automática do login não apaga mais o que estava sendo digitado.
