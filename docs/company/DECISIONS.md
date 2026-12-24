@@ -1,0 +1,11 @@
+# Decisões técnicas
+
+## 24/12/2026 — Ciclo 1
+
+- **Renovação do login em segundo plano.** Com o mesmo usuário já validado, a tela fica aberta. Falha de rede tenta de novo a cada 30 s; recusa, troca de conta, saída ou MFA pendente fecham. Antes, a renovação apagava rascunhos.
+- **Quem está na fila reserva pelo fluxo normal quando há vaga.** O servidor já aceitava. A fila continua sem prioridade: quem reservar primeiro fica com a vaga.
+- **Mesa iniciada aparece no Salão por até 12 horas.** Depois disso a próxima mesa futura tem prioridade, para um contrato esquecido aberto não escondê-la.
+- **`react-router` 7.18.8, só no lockfile.** Zera o `npm audit` dentro da faixa já aceita. O risco prático era baixo, porque o portal não usa renderização no servidor.
+- **Divisão do JS por rota adiada.** Reduz o carregamento inicial de 639 para 530 kB, mas muda a ordem do CSS se não for feita com cuidado, inclusive na mesa.
+- **Sem cache permanente em `/assets/`.** As imagens de `public/assets` não têm hash no nome e ficariam desatualizadas no navegador.
+- **Um arquivo de estado em vez de quatro.** `STATUS.md` cobre estado, continuidade e riscos; o roteiro das fases fica no `CLAUDE.md` e no `BACKLOG.md`.
