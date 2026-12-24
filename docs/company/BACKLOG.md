@@ -97,7 +97,7 @@ Uma rodada por vez, nesta ordem.
 
 ### 1. Mural · P1
 - **Problema:** a reserva ainda usa faixa fixa e não exige ficha pronta.
-- Valor: mais contratos abertos a cada personagem. · Esforço G · Risco alto (regra de reserva e fila). Penalidades precisam ser definidas.
+- Valor: mais contratos abertos a cada personagem. · Esforço G · Risco alto (regra de reserva e fila). Punição por faltas desligada, em discussão com o Guilherme.
 - **Aceite:** aceita de nível −1 a +1; exige ficha pronta (não precisa aprovada); faixa vira rótulo; mural com cara de saga.
 
 ### 2. Economia · P2

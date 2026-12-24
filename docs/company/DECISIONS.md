@@ -1,5 +1,12 @@
 # Decisões técnicas
 
+## 24/12/2026 — Faltas
+
+- **Bloqueio por 3 faltas no mês: desligado.** O Guilherme definiu a regra e, no mesmo dia, pediu para deixá-la de lado enquanto discute com um interessado no projeto. O código do servidor existe atrás de um interruptor (`private.guild_absence_limit()`, nulo = desligado) e a tela não a menciona.
+- Se for ligada: vale a data da sessão, no horário de São Paulo; reservas já feitas continuam; não vale para a staff; faltas anteriores não contam; o regulamento precisa ser aceito antes.
+- **Correção de falta por engano: aprovada,** só para ADM e Super ADM.
+- **Prioridade:** terminar a parte do jogador antes de discutir a do mestre.
+
 ## 24/12/2026 — Ciclo 4 (regras aprovadas pelo Guilherme)
 
 - **Crédito gerado na leitura e na reserva,** sem tarefa agendada. Um lançamento por mês, nunca alterado: troca de plano vale no mês seguinte. Ativo com vencimento passado não gera, porque nada marca o atraso sozinho.
