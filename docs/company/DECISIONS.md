@@ -1,5 +1,12 @@
 # Decisões técnicas
 
+## 24/12/2026 — Ciclo 4 (regras aprovadas pelo Guilherme)
+
+- **Crédito gerado na leitura e na reserva,** sem tarefa agendada. Um lançamento por mês, nunca alterado: troca de plano vale no mês seguinte. Ativo com vencimento passado não gera, porque nada marca o atraso sozinho.
+- **Virada de mês:** mantida a regra atual. Sessão de 31/12 cancelada em 01/01 não devolve o crédito.
+- **Presença separada do PEG.** Sem a migração, a tela recusa presente com 0 PEG antes de gravar, porque o banco antigo registraria falta.
+- **MFA em migração própria,** que se recusa a entrar se nenhum Super ADM ativo tiver autenticador. O comando de emergência está no topo do arquivo.
+
 ## 24/12/2026 — Ciclo 3
 
 - **Vencimento do login na hora do aparelho.** O SDK compara a hora do servidor com a do aparelho. `src/lib/sessionClock.ts` converte o prazo na chegada, só para decidir quando renovar; quem aceita o login continua sendo o servidor. Ao atualizar o SDK, reconferir as folgas de 90 e 120 s.

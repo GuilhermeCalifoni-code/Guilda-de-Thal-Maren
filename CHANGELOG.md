@@ -2,6 +2,15 @@
 
 Versões anteriores estão no `README.md` e nos relatórios em `docs/`.
 
+## V0.14.0 — Ciclo 4
+
+- O mestre marca quem esteve presente. Presente pode receber 0 PEG e ouro; ausente não recebe nada.
+- Administração registra o plano, a situação e o vencimento de cada jogador, com destaque para quem está sem plano.
+- Créditos do mês gerados a partir do plano ativo, uma vez por mês, sem mudar lançamento manual.
+- ADM e Super ADM cancelam a sessão que não aconteceu, com motivo. Volta só o crédito gasto no mês corrente.
+- Super ADM sem autenticador é levado ao cadastro quando a exigência estiver ligada; até lá, vê um aviso.
+- Dependem da migração `20261224230000`: créditos automáticos, presença com 0 PEG e cancelamento de sessão vencida. A exigência do autenticador depende da `20261224233000`.
+
 ## V0.13.3 — Ciclo 3
 
 - Quem está com o relógio do aparelho muito adiantado consegue entrar. Antes, o portal não abria e repetia chamadas ao servidor sem parar.
