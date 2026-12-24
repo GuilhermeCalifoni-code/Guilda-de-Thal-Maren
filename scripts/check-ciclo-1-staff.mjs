@@ -120,6 +120,65 @@ try {
     await expect(offer.locator("[name=item_id]")).toHaveValue("mock-item-2");
     await assertViewport(adm, "admin " + width);
     await adm.close();
+    // 2b. Alguém reserva ou compra durante a edição: recusa, valor recarregado
+    // e a segunda tentativa grava.
+    const race = await open(width, "/admin", "admin_conflict");
+    const lastBody = (name) =>
+      race.evaluate(
+        (action) =>
+          window.__guildMockActions.filter((x) => x.a === action).at(-1).b,
+        name,
+      );
+    const wallet = box(race, "Definir créditos do ciclo atual");
+    const confirmCredit = async () => {
+      await wallet.locator("[name=balance]").fill("6");
+      await wallet.getByRole("button", { name: "Salvar saldo" }).click();
+      await race
+        .locator("dialog[open]")
+        .getByRole("button", { name: "Salvar saldo" })
+        .click();
+    };
+    await confirmCredit();
+    await toast(
+      race,
+      "alert",
+      "O saldo mudou enquanto você editava. Confira o valor atual e tente de novo.",
+    );
+    expect(await lastBody("credit_set")).toMatchObject({
+      expected_balance: 20,
+      expected_unlimited: false,
+    });
+    await expect(wallet).toContainText("Situação atual: 19 créditos.");
+    await expect(wallet.locator("[name=balance]")).toHaveValue("19");
+    await shot(race, "admin-conflito");
+    await confirmCredit();
+    await expect(wallet).toContainText("Situação atual: 6 créditos.");
+    await wallet.locator("[name=owner_id]").selectOption("mock-gm");
+    await confirmCredit();
+    await expect(wallet).toContainText("Situação atual: 6 créditos.");
+    expect(await lastBody("credit_set")).toMatchObject({
+      expected_balance: null,
+      expected_unlimited: null,
+    });
+    const stock = box(race, "Atualizar oferta e estoque");
+    await stock.locator("[name=item_id]").selectOption("mock-item-2");
+    await stock.locator("[name=stock]").fill("30");
+    await stock.getByRole("button", { name: "Salvar oferta" }).click();
+    await toast(
+      race,
+      "alert",
+      "O estoque mudou enquanto você editava. Confira o valor atual e tente de novo.",
+    );
+    expect(await lastBody("item_offer")).toMatchObject({ expected_stock: 7 });
+    await expect(stock.locator("[name=stock]")).toHaveValue("6");
+    await stock.locator("[name=stock]").fill("30");
+    await stock.getByRole("button", { name: "Salvar oferta" }).click();
+    await toast(race, "status", "Alteração registrada.");
+    await expect(stock.locator("[name=item_id] option:checked")).toContainText(
+      "estoque 30",
+    );
+    await assertViewport(race, "conflito " + width);
+    await race.close();
 
     // 4–6. Sala dos Mestres
     const gm = await open(width, "/mestres", "admin");

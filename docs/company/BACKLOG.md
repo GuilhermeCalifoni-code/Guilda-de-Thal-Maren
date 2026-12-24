@@ -1,26 +1,13 @@
 # Backlog — Guilda de Thal'Maren
 
-Conferido no `HEAD` 0c721ee (branch `claude/beautiful-galileo-ucxc9d`). Banco de produção, Vercel e painel do Supabase não foram consultados.
+Atualizado em 24/12/2026, no fim do ciclo 2. Banco de produção, Vercel e painel do Supabase não foram consultados.
 
 Legenda: esforço P/M/G · prioridade P0 (mais urgente) a P3. "Migração" significa arquivo no repositório; aplicar só com o ok do Guilherme.
 
-## 1. Em andamento no ciclo 1
+## 1. Entregue, aguardando merge
 
-Detalhes no `CHANGELOG.md` (V0.13.1). Publicado só depois do merge do Guilherme.
-
-- Rascunho preservado na renovação do token
-- Reserva para quem está na fila
-- Texto de renovação de créditos
-- Ciclo do mês
-- Aviso de mensagens após compra
-- Erro x vazio
-- Tela de erro
-- Salão com mesa iniciada e personagem ativo
-- Título por página e aviso de rota
-- react-router 7.18.8 (no `HEAD` o lock está em 7.9.6)
-- Créditos/oferta com valor atual
-- Avisos visíveis, contraste, Gerenciar contrato e "Processando" na staff
-- Migração do texto do ouro + índices (**não aplicada**)
+- **Ciclo 1 (V0.13.1)** e **ciclo 2 (V0.13.2)**: detalhes no `CHANGELOG.md`.
+- Duas migrações escritas e **não aplicadas**: `20261224150000` e `20261224180000`.
 
 ## 2. Decisões do Guilherme
 
@@ -92,16 +79,6 @@ Detalhes no `CHANGELOG.md` (V0.13.1). Publicado só depois do merge do Guilherme
 
 ## 3. Próximos ciclos, sem decisão
 
-### Oferta sem desfazer venda simultânea · P1
-- **Problema:** `item_offer` grava o estoque enviado pela tela e pode repor item já vendido.
-- Valor: estoque certo. · Esforço P (migração) · Risco baixo se `stock` opcional mantiver a chamada atual.
-- **Aceite:** alterar só o desconto, sem `stock`, preserva o estoque após uma compra intermediária.
-
-### Créditos sem sobrescrever reserva simultânea · P1
-- **Problema:** `credit_set` grava valor absoluto. Se o jogador reservar enquanto o ADM confirma, o gasto se perde.
-- Valor: saldo certo. · Esforço P (migração) · Risco baixo se o campo novo for opcional.
-- **Aceite:** a tela envia o saldo esperado e o servidor recusa se ele mudou.
-
 ### Auditoria de cargo e último Super ADM · P1
 - **Problema:** a auditoria não guarda cargo antigo nem novo; a trava atual só impede mudar o próprio cargo, sem garantir um Super ADM em trocas simultâneas.
 - Valor: rastrear e não perder a administração. · Esforço M (migração e Edge) · Risco médio.
@@ -112,35 +89,20 @@ Detalhes no `CHANGELOG.md` (V0.13.1). Publicado só depois do merge do Guilherme
 - Valor: ninguém usa o site na conta errada sem perceber. · Esforço P · Risco: quebrar links do painel. **Confirmar antes se são usados.**
 - **Aceite:** abrir URL com tokens no fragmento não cria sessão; login e persistência continuam.
 
-### Login vencido durante queda longa de conexão · P2
-- **Problema:** se a internet cair por mais tempo que a validade do login, a verificação pode usar o login vencido, fechar a tela e perder o rascunho.
-- Valor: rascunho a salvo também nesse caso. · Esforço P · Risco médio (autenticação).
-- **Aceite:** ao voltar a conexão com login vencido, o portal renova antes de verificar e mantém a tela.
+### Relógio do aparelho adiantado trava o login · P1
+- **Problema:** com o relógio adiantado além da validade do login, o portal nunca abre e repete chamadas ao servidor (662 em 12 s no teste com o SDK real).
+- Valor: jogador com relógio errado consegue entrar; servidor sem carga inútil. · Esforço M · Risco médio (autenticação).
+- **Aceite:** com relógio 2 h adiantado, o portal abre ou explica o problema, com no máximo 10 chamadas em 12 s.
 
-### Suspenso altera o próprio nome · P2
-- **Problema:** a política de atualização de `profiles` não checa suspensão.
-- Valor: suspensão vale para tudo. · Esforço P (migração) · Risco baixo.
-- **Aceite:** conta suspensa não altera `display_name`; conta ativa altera.
+### Desconto alterado por dois ADMs ao mesmo tempo · P3
+- **Problema:** a oferta confere só o estoque; o último desconto salvo prevalece sem aviso.
+- Valor: preço certo. · Esforço P (migração) · Risco baixo.
+- **Aceite:** a tela envia o desconto esperado e o servidor recusa se ele mudou.
 
-### Tabela de acessos no celular · P2
-- **Problema:** em 360 e 390 px a tabela tem 530 px e os botões "Senha" e "Cargo" ficam fora da área visível; ao rolar, o nome do membro some.
-- Valor: administrar pelo telefone. · Esforço M · Risco baixo.
-- **Aceite:** em 360 e 390 px, sem rolagem horizontal, com todas as ações alcançáveis.
-
-### Alvos de toque abaixo de 44 px · P2
-- **Problema:** estrela da ficha com 29x29 e chips com 42,4 (medido no navegador).
-- Valor: toque certeiro. · Esforço P · Risco: mudar layout.
-- **Aceite:** estrela e chips medem pelo menos 44x44 px em 390 px.
-
-### Títulos `h1` inconsistentes · P3
-- **Problema:** parte das telas usa `PageHeader`, parte usa `h1` próprio.
-- Valor: telas coerentes. · Esforço P · Risco baixo.
-- **Aceite:** cada rota tem um único `h1` com o mesmo estilo, salvo exceção anotada.
-
-### Mock diferente do servidor · P2
-- **Problema:** o `cancel` do mock não exige 48h (pode haver outras diferenças).
-- Valor: modo de teste confiável. · Esforço M · Risco baixo.
-- **Aceite:** teste cancela a menos de 48h no mock e recebe o mesmo erro do servidor.
+### Mock sem mensagens automáticas · P3
+- **Problema:** o modo de teste não cria os avisos de reserva, vaga, recompensa e compra, nem simula conta suspensa.
+- Valor: testar Mensagens de ponta a ponta. · Esforço M · Risco baixo.
+- **Aceite:** reservar no modo de teste gera o mesmo aviso do servidor.
 
 ### Divisão do JS por rota · P3
 - **Problema:** um pacote grande (639 → 530 kB medido em experimento; não refeito aqui).
@@ -151,11 +113,6 @@ Detalhes no `CHANGELOG.md` (V0.13.1). Publicado só depois do merge do Guilherme
 - **Problema:** peso e uso das imagens para celular não auditados (`guild-hall-mobile.webp` não aparece em `src/`).
 - Valor: menos dados no telefone. · Esforço P · Risco: apagar arquivo ainda usado.
 - **Aceite:** lista de imagens com peso e uso; cada tela em 390 px baixa só a versão que mostra.
-
-### Versão do `package.json` x rodapé · P3
-- **Problema:** `package.json` diz 0.11.0 e o rodapé V0.13.1.
-- Valor: saber o que está publicado. · Esforço P · Risco baixo.
-- **Aceite:** os dois mostram a mesma versão, com teste que compara.
 
 ## 4. Fases já decididas
 

@@ -2,6 +2,23 @@
 
 Versões anteriores estão no `README.md` e nos relatórios em `docs/`.
 
+## V0.13.2 — Ciclo 2 (aguardando merge)
+
+### Jogador
+- O rascunho também é preservado quando a internet cai por mais tempo que a validade do login.
+- Falha de conexão no Salão mostra "Tentar novamente", e não "Crie seu primeiro personagem".
+- Botões e links com pelo menos 44 px de área de toque.
+
+### Staff
+- Gestão de acessos utilizável no celular; "Senha" e "Cargo" levam ao formulário.
+- Créditos e estoque alterados por outra pessoa durante a edição são recusados com aviso, depois que a migração for aplicada.
+
+### Técnico
+- Um título principal por página; diálogos devolvem o foco ao botão de origem.
+- O modo de teste segue as regras do servidor em créditos, ofertas, contratos e cancelamento.
+- Migração não aplicada: conferência de saldo e estoque, e conta suspensa sem alterar o próprio nome.
+- `package.json` e rodapé com a mesma versão, conferida por teste.
+
 ## V0.13.1 — Ciclo 1 (aguardando merge)
 
 ### Jogador

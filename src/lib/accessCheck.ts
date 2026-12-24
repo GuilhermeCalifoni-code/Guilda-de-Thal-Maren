@@ -29,6 +29,50 @@ export function failureType(
   return "refused";
 }
 
+/**
+ * O SDK renova o login quando faltam menos de 90 s; a mesma folga evita que ele
+ * vença no meio da verificação.
+ */
+const TOKEN_MARGIN_MS = 90000;
+export const tokenExpired = (expiresAt: number | undefined, now: number) =>
+  !!expiresAt && expiresAt * 1000 - now < TOKEN_MARGIN_MS;
+
+export type HeldToken = { token: string; fresh: boolean };
+/**
+ * Lembra se o token chegou dentro da validade. Um que já chega "vencido" indica
+ * relógio local errado: não o renovamos aqui, porque viria outro igual. O SDK
+ * ainda pode renovar por conta própria (ver o backlog, "Relógio adiantado").
+ */
+export const holdToken = (
+  held: HeldToken | null,
+  token: string,
+  expiresAt: number | undefined,
+  now: number,
+): HeldToken =>
+  held?.token === token
+    ? held
+    : { token, fresh: !tokenExpired(expiresAt, now) };
+export const needsRenewal = (
+  held: HeldToken,
+  expiresAt: number | undefined,
+  now: number,
+) => held.fresh && tokenExpired(expiresAt, now);
+
+/** Resposta de `getSession()`, que renova o login vencido antes de devolvê-lo. */
+export function renewalResult(
+  result: {
+    data: { session: { access_token: string; user: { id: string } } | null };
+    error: unknown;
+  },
+  uid: string,
+): { token: string } | { failure: "refused" | "transient" } {
+  if (result.error) return { failure: failureType(result.error) };
+  const session = result.data.session;
+  return session?.user.id === uid
+    ? { token: session.access_token }
+    : { failure: "refused" };
+}
+
 /** Só um acesso já validado, do mesmo usuário e sem fator pendente, dispensa espera. */
 export const canKeepAccess = (previous: Access | null, uid?: string) =>
   !!uid && previous?.uid === uid && !previous.factor;

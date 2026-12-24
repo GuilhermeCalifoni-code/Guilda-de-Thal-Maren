@@ -557,7 +557,12 @@ export function CharactersScreen({
     <section className="ln-r2 ln-characters">
       <header className="ln-r2-pagehead">
         <div>
-          <h1>Personagens</h1>
+          {/* Com uma ficha aberta, o h1 é o nome do personagem. */}
+          {char ? (
+            <h2 className="ln-page-title">Personagens</h2>
+          ) : (
+            <h1>Personagens</h1>
+          )}
           <p>Seus aventureiros e suas histórias.</p>
         </div>
       </header>

@@ -106,6 +106,7 @@ export function LibraryScreen({
           description="O acervo de locais, personagens, facções, criaturas e história da Guilda."
         />
       )}
+      {!desktop && id && <h1 className="ln-sr-only">Biblioteca</h1>}
       {!desktop && id && (
         <Link
           className="ln-r3-link"

@@ -1,5 +1,10 @@
 # Decisões técnicas
 
+## 24/12/2026 — Ciclo 2
+
+- **Conferência opcional de valores.** A tela envia o saldo ou estoque que mostrou, e o servidor recusa se mudou. Sem esses campos, nada muda; por isso front e migração podem entrar em qualquer ordem.
+- **Login vencido é renovado antes da verificação.** Renovação recusada fecha a tela; falha de rede mantém e tenta de novo. Um login que já chega vencido indica relógio errado e não é renovado, para evitar laço.
+
 ## 24/12/2026 — Ciclo 1
 
 - **Renovação do login em segundo plano.** Com o mesmo usuário já validado, a tela fica aberta. Falha de rede tenta de novo a cada 30 s; recusa, troca de conta, saída ou MFA pendente fecham. Antes, a renovação apagava rascunhos.
