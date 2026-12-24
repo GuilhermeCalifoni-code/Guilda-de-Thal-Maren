@@ -10,6 +10,10 @@ Leia este arquivo depois do `CLAUDE.md` ao começar uma sessão. Atualizado em 2
 - **Falta aplicar:** só `20261225120000_guild_ciclo4_mfa_super_adm` (MFA obrigatório). Ela se recusa a entrar enquanto nenhum Super ADM tiver autenticador, e em 24/12/2026 nenhum tinha.
 - **Falta registrar:** o plano do jogador na Administração. Sem plano não há crédito automático.
 
+## Autorização em vigor
+
+Em 24/12/2026 o Guilherme deu ok antecipado para publicar e aplicar no banco o que está planejado para o jogador: mural, economia e personagem, sempre depois do teste independente aprovar. Não cobre: punição por faltas, MFA obrigatório antes de todos cadastrarem o autenticador, serviços ou custos novos e o que depende da chefia.
+
 ## Quem faz o quê
 
 Os perfis dos dez agentes estão em `.claude/agents/`. A sessão principal coordena. Pesquisa e auditoria só leem; `research-supervisor` confere antes da decisão; `qa-code-reviewer` testa antes do PR.
