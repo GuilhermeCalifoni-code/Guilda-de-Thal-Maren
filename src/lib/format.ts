@@ -51,6 +51,18 @@ export function formatContractDate(value: string): string {
   );
 }
 
+/** Dia curto, sem horário; o ano só aparece quando não é o atual. */
+export function formatDay(value: string, now = Date.now()): string {
+  const year = (date: Date) =>
+    new Intl.DateTimeFormat("en", {
+      timeZone: "America/Sao_Paulo",
+      year: "numeric",
+    }).format(date);
+  const day = formatContractDate(value).split(" · ")[0],
+    own = year(new Date(value));
+  return own === year(new Date(now)) ? day : day + " " + own;
+}
+
 const civilDateFormatter = new Intl.DateTimeFormat("en-CA", {
   timeZone: "America/Sao_Paulo",
   year: "numeric",

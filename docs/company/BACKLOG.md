@@ -1,46 +1,23 @@
 # Backlog — Guilda de Thal'Maren
 
-Atualizado em 24/12/2026, no fim do ciclo 3. Banco de produção, Vercel e painel do Supabase não foram consultados.
+Atualizado em 24/12/2026, no ciclo 4. Banco de produção, Vercel e painel do Supabase não foram consultados.
 
 Legenda: esforço P/M/G · prioridade P0 (mais urgente) a P3. "Migração" significa arquivo no repositório; aplicar só com o ok do Guilherme.
 
-## 1. Entregue, aguardando merge
+## 1. Entregue, falta aplicar no banco
 
-- **Ciclos 1 a 3 (V0.13.1 a V0.13.3)**: detalhes no `CHANGELOG.md`.
-- Três migrações escritas e **não aplicadas**: `20261224150000`, `20261224180000` e `20261224210000`.
-- Edge Function `guild-accounts` alterada no ciclo 3 e **não publicada**.
+- Rodada 4 e ciclos 1 a 3 estão em produção (V0.13.3). Detalhes no `CHANGELOG.md`.
+- Migrações **não aplicadas**, nesta ordem: `20261224180000`, `20261224210000`, `20261224230000` e, só depois do cadastro dos autenticadores e da publicação da Edge Function, `20261224233000`.
+- Edge Function `guild-accounts` (ciclos 3 e 4) **não publicada**.
+- Depois da `20261224230000`, registrar o plano de cada jogador na Administração. Sem plano não há crédito automático.
 
 ## 2. Decisões do Guilherme
-
-### MFA obrigatório para Super ADM · P1
-- **Problema:** o segundo fator só é exigido de quem já o cadastrou.
-- Valor: protege a conta que cria acessos e troca senhas. · Esforço M · Risco: trancar o Super ADM fora.
-- **Recomendação:** exigir. Primeiro todos os Super ADM cadastram, depois liga a exigência.
-- **Aceite:** Super ADM sem fator é levado ao cadastro e não usa RPC de administração nem a Edge Function; com fator e `aal2`, usa normalmente.
 
 ### Autenticador perdido e segundo Super ADM · P1
 - **Problema:** o site só diz "Procure a administração"; a Edge Function não remove fator.
 - Valor: recuperar acesso sem improviso. · Esforço P (procedimento) ou M (ação na tela) · Risco: remoção indevida de fator.
 - **Recomendação:** manter dois Super ADM reais e escrever o procedimento pelo painel do Supabase antes de ligar o MFA obrigatório. Botão no site fica para depois.
 - **Aceite:** procedimento escrito e testado uma vez com conta de teste; dois Super ADM ativos conferidos.
-
-### Presença com 0 PEG · P1
-- **Problema:** quem recebe 0 PEG vira "ausente" e o servidor recusa ouro.
-- Valor: presença e ouro corretos. · Esforço M (migração e tela) · Risco: mexe no encerramento e nas Crônicas.
-- **Recomendação:** separar presença de PEG. Presente pode ter 0 PEG e ouro; ausente recebe zero.
-- **Aceite:** presente com 0 PEG e 10 PO fica "presente" com o ouro; ausente com ouro é recusado.
-
-### Sessão que não aconteceu · P1
-- **Problema:** depois do horário não dá para cancelar; só encerrar com relatório.
-- Valor: devolve o crédito de sessão não jogada. · Esforço M (migração) · Risco: cancelar sessão que foi jogada.
-- **Recomendação:** ADM e Super ADM podem cancelar contrato aberto já vencido, com motivo, devolvendo o crédito do mesmo mês. Definir o caso de virada de mês.
-- **Aceite:** contrato vencido e aberto é cancelado por ADM, as reservas são canceladas e o crédito volta uma única vez.
-
-### Crédito mensal automático · P1
-- **Problema:** o crédito é lançado à mão; no mês novo o jogador comum fica sem crédito até alguém lançar.
-- Valor: assinante reserva sem esperar. · Esforço M · Risco: crédito em dobro ou para assinante em atraso.
-- **Recomendação:** gerar o crédito do mês a partir do plano ativo na primeira necessidade (leitura e reserva), sem tarefa agendada. Até lá, ter um responsável pelo lançamento no dia 1.
-- **Aceite:** assinante `active` no mês novo vê o saldo do plano sem ação da staff; repetir não duplica; `past_due` e `canceled` não recebem.
 
 ### Fila de espera quando a faixa muda · P2
 - **Problema:** contrato sem reservas pode ter a faixa editada mesmo com gente na fila.
@@ -84,6 +61,11 @@ Legenda: esforço P/M/G · prioridade P0 (mais urgente) a P3. "Migração" signi
 - **Problema:** com fluxo `implicit`, um link pode abrir sessão da conta de outra pessoa.
 - Valor: ninguém usa o site na conta errada sem perceber. · Esforço P · Risco: quebrar links do painel. **Confirmar antes se são usados.**
 - **Aceite:** abrir URL com tokens no fragmento não cria sessão; login e persistência continuam.
+
+### QR some se o login renovar durante o cadastro obrigatório · P3
+- **Problema:** a tela recomeça e o código já escaneado deixa de valer. Não tranca ninguém: basta recomeçar.
+- Valor: cadastro sem susto. · Esforço P · Risco médio (validação de acesso).
+- **Aceite:** renovar o login com o QR aberto mantém o mesmo QR, sem abrir o portal.
 
 ### Primeira troca de senha falha com login recém-vencido · P3
 - **Problema:** se o login venceu só na hora do servidor, trocar a senha falha na primeira tentativa e funciona na segunda. MFA deve se comportar igual (hipótese).

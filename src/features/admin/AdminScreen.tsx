@@ -36,6 +36,8 @@ import {
   cycle,
 } from "../../lib/rules";
 import { fmt, money, field, n, localDate, plural } from "../../lib/format";
+import { isOverdue } from "../../lib/overdueMission";
+import { MemberPlan } from "./MemberPlan";
 import type {
   Char,
   Mission,
@@ -101,6 +103,7 @@ export function AdminScreen({
   const owner = data.members.find((m) => m.id === ownerId) ?? data.members[0],
     credit = creditOf(owner?.id),
     item = data.items.find((i) => i.id === itemId) ?? data.items[0];
+  const overdue = data.missions.filter((m) => isOverdue(m)).length;
   if (page === "admin" && admin)
     return (
       <>
@@ -155,10 +158,11 @@ export function AdminScreen({
         <details className="inline-guide staff-guide">
           <summary>Como administrar os créditos e o mercado?</summary>
           <p>
-            Confirme o pagamento antes de liberar créditos. O saldo vale para o
-            ciclo mensal atual. Os produtos usam ouro de personagens, não
-            créditos; ofertas e estoque podem ser alterados no catálogo. A
-            renovação e confirmação de pagamento ainda são manuais.
+            Confirme o pagamento antes de registrar o plano do jogador. O saldo
+            de créditos vale para o mês atual, e o ajuste manual serve para
+            exceções. Os produtos usam ouro de personagens, não créditos;
+            ofertas e estoque podem ser alterados no catálogo. A renovação e a
+            confirmação de pagamento ainda são manuais.
           </p>
         </details>
         <Stats
@@ -173,7 +177,42 @@ export function AdminScreen({
             ["CATÁLOGO", data.items.length, "Produtos disponíveis"],
           ]}
         />
+        {overdue > 0 && (
+          <section className="ln-overdue" aria-labelledby="overdue-title">
+            <ul>
+              <li>
+                <span>
+                  <strong id="overdue-title">
+                    {overdue}{" "}
+                    {plural(
+                      overdue,
+                      "contrato vencido espera desfecho",
+                      "contratos vencidos esperam desfecho",
+                    )}
+                  </strong>
+                  <small>Encerre ou registre que a sessão não aconteceu.</small>
+                </span>
+                <button
+                  className="small-action"
+                  onClick={() => navigate("master")}
+                >
+                  Ver na Sala dos Mestres
+                </button>
+              </li>
+            </ul>
+          </section>
+        )}
         <div className="portal-admin-grid">
+          <MemberPlan
+            uid={uid}
+            role={profile.role}
+            members={data.members}
+            credits={credits.isSuccess ? data.credits : undefined}
+            busy={busy}
+            onSave={(body) =>
+              void act("subscription_set", body, "Plano do jogador atualizado.")
+            }
+          />
           <FormBox
             title="Definir créditos do ciclo atual"
             submit="Salvar saldo"
@@ -238,8 +277,8 @@ export function AdminScreen({
               Plano ilimitado
             </label>
             <p>
-              Altera o saldo restante do mês. Confirme manualmente o pagamento
-              na Hotmart antes de liberar.
+              Ajuste manual: vale só para este mês e prevalece sobre o crédito
+              do plano.
             </p>
           </FormBox>
           <FormBox
@@ -373,7 +412,9 @@ export function AdminScreen({
                       mission_close: "Missão encerrada",
                       level_up: "Evolução",
                       buy: "Compra",
+                      mission_cancel: "Contrato cancelado",
                       credit_set: "Créditos atualizados",
+                      subscription_set: "Plano atualizado",
                       item_create: "Item criado",
                       item_offer: "Oferta atualizada",
                       lore_create: "Verbete publicado",

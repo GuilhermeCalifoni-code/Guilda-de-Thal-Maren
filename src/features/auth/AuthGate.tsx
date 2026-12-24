@@ -12,8 +12,10 @@ import { Layout } from "../../app/Layout";
 import type { Profile } from "../../app/roles";
 import {
   canKeepAccess,
+  factorRequirement,
   failureType,
   holdToken,
+  isOpen,
   needsRenewal,
   renewalResult,
   settleAccess,
@@ -22,6 +24,7 @@ import {
   type HeldToken,
 } from "../../lib/accessCheck";
 import { isExpiredLogin } from "../../lib/sessionClock";
+import { RequiredEnrollment } from "./RequiredEnrollment";
 function Icon({ name }: { name: string }) {
   const paths: Record<string, ReactNode> = {
     mail: (
@@ -233,9 +236,22 @@ export function AuthGate() {
             );
           factor = f.data.totp[0].id;
         }
+        let enrollment: Access["enrollment"];
+        if (p.data.role === "super_admin" && !mfaRequired) {
+          const answer = await db.rpc("guild_mfa_required");
+          const requirement = factorRequirement(answer);
+          if (requirement === "unknown")
+            throw new CheckFailure(
+              "Não foi possível verificar a exigência do segundo fator. Tente novamente.",
+              answer.error
+                ? failureType(answer.error, answer.status)
+                : "transient",
+            );
+          enrollment = requirement;
+        }
         settle({
           type: "granted",
-          access: { uid, profile: p.data as Profile, factor },
+          access: { uid, profile: p.data as Profile, factor, enrollment },
         });
       } catch (e) {
         settle(
@@ -321,7 +337,7 @@ export function AuthGate() {
       setBusy(false);
     }
   }
-  if (ready && session && checked && !checked.factor)
+  if (ready && session && checked && isOpen(checked))
     return (
       <>
         <Layout
@@ -331,6 +347,7 @@ export function AuthGate() {
           onLogout={logout}
           logoutBusy={busy}
           logoutError={error}
+          recommendFactor={checked.enrollment === "recommended"}
           onProfileName={(display_name) =>
             setAccess((a) =>
               a && a.uid === session.user.id
@@ -359,7 +376,18 @@ export function AuthGate() {
               <p>Consultando os registros da Guilda…</p>
             </div>
           ) : session ? (
-            checked?.factor ? (
+            checked?.enrollment === "required" ? (
+              <>
+                <RequiredEnrollment onVerified={() => setRetry((n) => n + 1)} />
+                <button
+                  className="secondary"
+                  onClick={() => void logout()}
+                  disabled={busy}
+                >
+                  Sair da conta
+                </button>
+              </>
+            ) : checked?.factor ? (
               <>
                 <header>
                   <h2>Segundo fator</h2>

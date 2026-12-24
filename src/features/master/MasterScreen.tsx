@@ -58,6 +58,10 @@ import type {
   Event,
   Data,
 } from "../../lib/types";
+import { useServerSupport } from "../../lib/queries";
+import { isOverdue } from "../../lib/overdueMission";
+import { CloseMission } from "./CloseMission";
+import { SessionNotHeld } from "./SessionNotHeld";
 export function MasterScreen({
   uid,
   profile,
@@ -83,6 +87,7 @@ export function MasterScreen({
     submit,
     setVtt,
   } = feature;
+  const support = useServerSupport({ uid, role: profile.role }, staff);
   const panel = useRef<HTMLDivElement>(null),
     // Conta os cliques, para que reabrir o mesmo contrato também leve ao painel.
     [reveal, setReveal] = useState(0);
@@ -104,6 +109,12 @@ export function MasterScreen({
             (r) => r.mission_id === mission.id && r.status === "reserved",
           )
         : [];
+    const overdue = managed.filter((m) => isOverdue(m));
+    const manage = (id: string) => {
+      setSelected(id);
+      setEditing("");
+      setReveal((count) => count + 1);
+    };
     const waitingCount = data.waitlist.filter(
       (w) => w.mission_id === mission?.id && w.status === "waiting",
     ).length;
@@ -122,14 +133,53 @@ export function MasterScreen({
           role={profile.role}
           feature={feature}
         />
+        {overdue.length > 0 && (
+          <section className="ln-overdue" aria-labelledby="overdue-title">
+            <h2 id="overdue-title">
+              {overdue.length}{" "}
+              {plural(
+                overdue.length,
+                "contrato vencido espera desfecho",
+                "contratos vencidos esperam desfecho",
+              )}
+            </h2>
+            <p>
+              A data passou e o contrato continua aberto. Encerre com presença e
+              recompensas
+              {admin
+                ? " ou registre que a sessão não aconteceu."
+                : ". Se a sessão não aconteceu, avise a administração."}
+            </p>
+            <ul>
+              {overdue.map((m) => (
+                <li key={m.id}>
+                  <span>
+                    <strong>{m.title}</strong>
+                    <small>
+                      {formatContractDate(m.starts_at)} · {m.booked}{" "}
+                      {plural(m.booked, "reserva", "reservas")}
+                    </small>
+                  </span>
+                  <button
+                    className="small-action"
+                    aria-label={"Resolver " + m.title}
+                    onClick={() => manage(m.id)}
+                  >
+                    Resolver
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
         <details className="inline-guide staff-guide">
           <summary>Como conduzir uma missão pela plataforma?</summary>
           <p>
             1. Publique o contrato com data, vagas, níveis e dificuldade. 2.
             Consulte os participantes em Gerenciar contrato e revise suas
-            fichas. 3. Após a sessão, registre o resultado, PEG e ouro de cada
-            participante. O encerramento distribui as recompensas e cria o
-            relatório em Crônicas; não pode ser repetido.
+            fichas. 3. Após a sessão, registre o resultado, a presença, o PEG e
+            o ouro de cada participante. O encerramento distribui as recompensas
+            e cria o relatório em Crônicas; não pode ser repetido.
           </p>
         </details>
         <FormBox
@@ -351,14 +401,7 @@ export function MasterScreen({
             <MissionCard m={m} key={m.id}>
               {m.status === "open" ? (
                 <>
-                  <button
-                    className="small-action"
-                    onClick={() => {
-                      setSelected(m.id);
-                      setEditing("");
-                      setReveal((count) => count + 1);
-                    }}
-                  >
+                  <button className="small-action" onClick={() => manage(m.id)}>
                     Gerenciar contrato
                   </button>
                   <button
@@ -565,121 +608,36 @@ export function MasterScreen({
                 </FormBox>
               </section>
             )}
-            <FormBox
-              title={"Encerrar — " + mission.title}
+            {admin && !notStarted && (
+              <SessionNotHeld
+                mission={mission}
+                reservations={participants}
+                busy={busy}
+                support={support.data}
+                onCancel={(reason) =>
+                  void act(
+                    "mission_cancel",
+                    { id: mission.id, reason },
+                    "Contrato cancelado: a sessão não aconteceu.",
+                  )
+                }
+              />
+            )}
+            <CloseMission
+              mission={mission}
+              participants={participants}
+              characters={data.characters}
               busy={busy}
-              blocked={
-                notStarted
-                  ? "Bloqueado até a sessão começar: " +
-                    formatContractDate(mission.starts_at) +
-                    "."
-                  : undefined
+              support={support.data}
+              onRecheck={() => void support.refetch()}
+              onClose={(body) =>
+                void act(
+                  "mission_close",
+                  body,
+                  "Missão encerrada. Presenças e recompensas registradas.",
+                )
               }
-              submit="Confirmar encerramento e recompensas"
-              onSubmit={(e) => {
-                e.preventDefault();
-                const d = new FormData(e.currentTarget);
-                const body = {
-                  mission_id: mission.id,
-                  result: field(d, "result"),
-                  narrative: field(d, "narrative"),
-                  rewards: Object.fromEntries(
-                    participants.map((r) => [
-                      r.id,
-                      {
-                        peg: n(d, "peg-" + r.id),
-                        gold_cp: Math.round(n(d, "gold-" + r.id) * 100),
-                      },
-                    ]),
-                  ),
-                };
-                ask(
-                  "Encerrar expedição",
-                  <p>
-                    Confirme a distribuição definitiva de recompensas a{" "}
-                    {participants.length
-                      ? participants.length +
-                        " " +
-                        plural(
-                          participants.length,
-                          "participante",
-                          "participantes",
-                        )
-                      : "nenhum participante"}
-                    . Esta operação não pode ser repetida.
-                  </p>,
-                  () =>
-                    void act(
-                      "mission_close",
-                      body,
-                      "Missão encerrada. PEG e ouro registrados nas fichas.",
-                    ),
-                );
-              }}
-            >
-              <p>
-                O encerramento só fica disponível após o início da sessão.
-                Ausência = 0 PEG e 0 ouro.
-              </p>
-              {participants.length ? (
-                participants.map((r) => (
-                  <div className="participant-row" key={r.id}>
-                    <strong>
-                      {data.characters.find((c) => c.id === r.character_id)
-                        ?.name || "Aventureiro"}
-                    </strong>
-                    <label>
-                      PEG
-                      <Select
-                        name={"peg-" + r.id}
-                        options={Array.from(
-                          { length: mission.difficulty + 1 },
-                          (_, i) => [
-                            String(i),
-                            i === 0 ? "0 · Ausente" : String(i),
-                          ],
-                        )}
-                        defaultValue={String(mission.difficulty)}
-                      />
-                    </label>
-                    <label>
-                      Ouro (PO)
-                      <input
-                        name={"gold-" + r.id}
-                        type="number"
-                        min={0}
-                        max={1000000}
-                        step=".01"
-                        defaultValue={0}
-                      />
-                    </label>
-                  </div>
-                ))
-              ) : (
-                <Empty>Nenhum participante reservado.</Empty>
-              )}
-              <label>
-                Resultado
-                <Select
-                  name="result"
-                  options={[
-                    "Sucesso",
-                    "Sucesso parcial",
-                    "Fracasso",
-                    "Interrompida",
-                  ].map((x) => [x, x])}
-                />
-              </label>
-              <label>
-                Relatório narrativo
-                <textarea
-                  name="narrative"
-                  rows={6}
-                  required
-                  maxLength={10000}
-                />
-              </label>
-            </FormBox>
+            />
           </div>
         )}
       </>

@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
 import { useQueryClient } from "@tanstack/react-query";
+import { attendanceText } from "../../lib/attendance";
 import type { Profile } from "../../app/roles";
 import { selectedRouteId } from "../../app/routes";
 import type { Char, Data } from "../../lib/types";
@@ -408,8 +409,7 @@ function CharacterRead({
                             {mission?.title || "Contrato"}
                           </Link>
                           <small>
-                            {r.status === "attended" ? "Realizada" : "Ausência"}{" "}
-                            · {r.peg_awarded} PEG · {money(r.gold_awarded_cp)}
+                            {attendanceText(r)}
                             {mission ? " · " + fmt(mission.starts_at) : ""}
                           </small>
                         </li>

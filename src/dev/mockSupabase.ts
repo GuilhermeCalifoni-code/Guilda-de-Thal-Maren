@@ -1,5 +1,6 @@
 // Development-only fixture: no real network requests, credentials or member data.
 import { currentCycle, peg as pegByLevel } from "../lib/rules.ts";
+import { PLANS } from "../lib/account.ts";
 export function createMockSupabase() {
   const marker = "THAL_MAREN_DEV_FIXTURE";
   type Row = Record<string, any>;
@@ -9,17 +10,22 @@ export function createMockSupabase() {
   let role =
     scenario === "gm" ||
     scenario === "r3_gm" ||
+    scenario === "c4_gm" ||
     ["r4_gm", "r4_gm_reward", "r4_gm_no_credits", "r4_gm_past_due"].includes(
       scenario,
     )
       ? "gm"
-      : scenario === "admin" || scenario === "admin_conflict"
+      : ["admin", "admin_conflict", "c4_admin"].includes(scenario)
         ? "admin"
-        : scenario === "super_admin" || scenario === "r3_super_admin"
+        : scenario === "super_admin" ||
+            scenario === "r3_super_admin" ||
+            scenario.startsWith("c4_super")
           ? "super_admin"
           : "player";
   let logged = scenario !== "login";
-  let enrolled = scenario === "mfa",
+  // c4_super_*: banco com a migração do segundo fator obrigatório já aplicada.
+  const mfaEnforced = scenario.startsWith("c4_super");
+  let enrolled = scenario === "mfa" || scenario === "c4_super_mfa",
     verified = false,
     enrolling = false;
   const mockFactor = {
@@ -560,6 +566,88 @@ export function createMockSupabase() {
         (row) => row.owner_id !== uid,
       );
   }
+  // Ciclo 4, crédito do mês: assinante sem lançamento, e os casos que não geram.
+  if (scenario.startsWith("c4_month")) {
+    const kind = scenario.slice("c4_month_".length);
+    Object.assign(rows.guild_subscriptions[0], {
+      plan:
+        kind === "no_plan"
+          ? null
+          : kind === "unlimited"
+            ? "lendario"
+            : "explorador",
+      status: ["past_due", "canceled"].includes(kind) ? kind : "active",
+      current_period_end: date(kind === "expired" ? -2 : 25),
+    });
+    rows.guild_credits = [];
+    if (kind === "manual_zero")
+      rows.guild_credits.push({
+        owner_id: uid,
+        cycle: currentCycle(),
+        balance: 0,
+        unlimited: false,
+      });
+  }
+  // Ciclo 4, staff: contratos vencidos com reservas de outros jogadores.
+  if (scenario === "c4_gm" || scenario === "c4_admin") {
+    const lastMonth = currentCycle(
+      Date.parse(currentCycle() + "T12:00:00Z") - 5 * 86400000,
+    );
+    for (const [id, display_name, plan] of [
+      ["mock-c4-ayla", "Ayla Ventobravo", "explorador"],
+      ["mock-c4-bento", "Bento Rocha", "aventureiro"],
+    ]) {
+      const member = { id, display_name, role: "player" };
+      members.push(member);
+      rows.profiles.push({ ...member, created_at: date(-20) });
+      rows.guild_subscriptions.push({ ...newSubscription(id), plan });
+      rows.guild_characters.push(
+        character(id + "-char", display_name.split(" ")[0], 2, "approved", id),
+      );
+    }
+    const past: Row[] = [
+      // Terminou ontem.
+      {
+        ...mission("mock-c4-past", "A Vigília que Não Houve", 2, -1, 2),
+        starts_at: new Date(today.getTime() - 24 * 3600000).toISOString(),
+      },
+      // Começou há uma hora e dura três.
+      {
+        ...mission("mock-c4-ongoing", "O Cerco em Curso", 2, 0, 1),
+        starts_at: new Date(today.getTime() - 3600000).toISOString(),
+      },
+    ];
+    if (scenario === "c4_gm") for (const m of past) m.gm_id = uid;
+    missions.push(...past);
+    const booking = (
+      id: string,
+      mission_id: string,
+      owner_id: string,
+      cycle: string,
+    ) =>
+      rows.guild_reservations.push({
+        id,
+        mission_id,
+        owner_id,
+        character_id: owner_id + "-char",
+        cycle,
+        spent: true,
+        status: "reserved",
+        peg_awarded: 0,
+        gold_awarded_cp: 0,
+      });
+    booking("mock-c4-res-1", "mock-c4-past", "mock-c4-ayla", currentCycle());
+    // Reservou no mês anterior: o crédito não volta.
+    booking("mock-c4-res-2", "mock-c4-past", "mock-c4-bento", lastMonth);
+    booking("mock-c4-res-3", "mock-c4-ongoing", "mock-c4-bento", lastMonth);
+    // Ayla já gastou 1 dos 4 do mês; Bento ainda não tem lançamento.
+    rows.guild_credits.push({
+      owner_id: "mock-c4-ayla",
+      cycle: currentCycle(),
+      balance: 3,
+      unlimited: false,
+    });
+  }
   if (scenario === "empty") {
     rows.guild_characters = [];
     rows.guild_reservations = [];
@@ -610,8 +698,13 @@ export function createMockSupabase() {
   });
   const isAdmin = () => role === "admin" || role === "super_admin";
   const isStaff = () => staffRole(role);
+  const missingFactor = () =>
+    mfaEnforced && role === "super_admin" && !enrolled;
   const authorized = () =>
-    logged && (!enrolled || verified) && scenario !== "invalid_profile";
+    logged &&
+    (!enrolled || verified) &&
+    !missingFactor() &&
+    scenario !== "invalid_profile";
   const ownSubscriptionActive = () =>
     rows.guild_subscriptions.some(
       (row) => row.owner_id === uid && row.status === "active",
@@ -676,6 +769,47 @@ export function createMockSupabase() {
     rows.guild_credits.find(
       (row) => row.owner_id === uid && row.cycle === currentCycle(),
     );
+  /** Creates the month's credits from the plan; what already exists never changes. */
+  const grantCredits = (owner?: string) => {
+    const cycle = currentCycle();
+    for (const s of rows.guild_subscriptions) {
+      const plan = PLANS[s.plan as keyof typeof PLANS];
+      if (
+        (owner && s.owner_id !== owner) ||
+        rows.profiles.find((p) => p.id === s.owner_id)?.role !== "player" ||
+        s.status !== "active" ||
+        !plan ||
+        (s.current_period_end && !future(s.current_period_end)) ||
+        // Courtesy left over from a former staff member is not a paid plan.
+        (s.plan === "lendario" && s.provider === "staff") ||
+        rows.guild_credits.some(
+          (c) => c.owner_id === s.owner_id && c.cycle === cycle,
+        )
+      )
+        continue;
+      rows.guild_credits.push({
+        owner_id: s.owner_id,
+        cycle,
+        balance: plan.credits ?? 0,
+        unlimited: plan.credits === null,
+      });
+    }
+  };
+  const notify = (
+    owner_id: string,
+    kind: string,
+    message: string,
+    target_id: string,
+  ) =>
+    rows.guild_notifications.push({
+      id: "mock-note-" + ++sequence,
+      owner_id,
+      kind,
+      message,
+      target_id,
+      read_at: null,
+      created_at: new Date().toISOString(),
+    });
   // admin_conflict: someone reserves or buys right before the first save.
   const raced = new Set<string>();
   const race = (action: string, change: () => void) => {
@@ -850,6 +984,10 @@ export function createMockSupabase() {
         result = authorized()
           ? result.filter((row) => isAdmin() || row.owner_id === uid)
           : [];
+      if (table === "guild_credits" && !isAdmin())
+        result = result.filter((row) => row.owner_id === uid);
+      // Super ADM without a verified factor reads nothing but the own profile.
+      if (table !== "profiles" && missingFactor()) result = [];
       let single = false;
       let writeError = false;
       let profileUpdate: string | undefined;
@@ -933,6 +1071,19 @@ export function createMockSupabase() {
     },
     async rpc(name: string, args?: { a: string; b: Row }) {
       mockRequests.push(name);
+      if (name === "guild_mfa_required")
+        return mfaEnforced
+          ? ok(true)
+          : reject(
+              "Could not find the function public.guild_mfa_required",
+              "PGRST202",
+            );
+      if (name === "guild_credits_ensure") {
+        if (!authorized()) return reject("Acesso não autorizado");
+        if (isAdmin()) grantCredits();
+        else if (!isStaff()) grantCredits(uid);
+        return ok({ ok: true });
+      }
       if (name === "guild_member_list")
         return authorized() && isAdmin()
           ? ok(clone(members))
@@ -1301,14 +1452,22 @@ export function createMockSupabase() {
       }
       if (a === "mission_edit" || a === "mission_cancel") {
         const m = missions.find((mission) => mission.id === b.id);
+        const started = !!m && !future(m.starts_at);
         if (
           !m ||
           !isStaff() ||
           (role === "gm" && m.gm_id !== uid) ||
           m.status !== "open" ||
-          !future(m.starts_at)
+          (started && (a !== "mission_cancel" || role === "gm"))
         )
           return reject("Contrato indisponível para alteração");
+        if (
+          started &&
+          Date.parse(m.starts_at) + m.duration_minutes * 60000 > Date.now()
+        )
+          return reject(
+            "A sessão ainda pode estar em andamento. Cancele só depois do fim da duração prevista.",
+          );
         if (a === "mission_edit") {
           if (m.booked > 0)
             return reject(
@@ -1326,6 +1485,16 @@ export function createMockSupabase() {
           if (r.mission_id === m.id && r.status === "reserved") {
             refund(r);
             r.status = "canceled";
+            if (started)
+              notify(
+                r.owner_id,
+                "cancellation",
+                `A sessão de ${m.title} não aconteceu e foi cancelada.` +
+                  (r.spent && r.cycle === currentCycle()
+                    ? " Seu crédito foi devolvido."
+                    : ""),
+                m.id,
+              );
           }
         Object.assign(m, {
           booked: 0,
@@ -1365,6 +1534,12 @@ export function createMockSupabase() {
           current_period_end: periodEnd?.toISOString() ?? null,
           updated_at: new Date().toISOString(),
         });
+        // Someone who left the staff and gets a plan is no longer on courtesy.
+        if (
+          subscription.provider === "staff" &&
+          rows.profiles.find((p) => p.id === b.owner_id)?.role === "player"
+        )
+          subscription.provider = null;
         return done(b.owner_id);
       }
       if (a === "sheet_review") {
@@ -1442,7 +1617,9 @@ export function createMockSupabase() {
             !Number.isInteger(gold) ||
             gold < 0 ||
             gold > 100000000 ||
-            (peg === 0 && gold !== 0)
+            // Without "present", 0 PEG still means absent.
+            ("present" in reward && typeof reward.present !== "boolean") ||
+            (!(reward.present ?? peg > 0) && (peg !== 0 || gold !== 0))
           )
             return reject("Recompensa inválida");
         }
@@ -1461,16 +1638,26 @@ export function createMockSupabase() {
             (character) => character.id === r.character_id,
           );
           const peg = Number(reward.peg),
-            gold = Number(reward.gold_cp ?? 0);
+            gold = Number(reward.gold_cp ?? 0),
+            present = reward.present ?? peg > 0;
           if (c) {
             c.peg += peg;
             c.gold_cp += gold;
           }
           Object.assign(r, {
-            status: peg > 0 ? "attended" : "absent",
+            status: present ? "attended" : "absent",
             peg_awarded: peg,
             gold_awarded_cp: gold,
           });
+          if (present && peg === 0)
+            notify(
+              r.owner_id,
+              "reward",
+              gold
+                ? `Recompensas registradas: 0 PEG e ${(gold / 100).toLocaleString("pt-BR")} PO em ${m.title}.`
+                : `Presença registrada em ${m.title}, sem recompensas.`,
+              r.character_id,
+            );
         }
         rows.guild_reports.push({
           mission_id: m.id,
@@ -1528,6 +1715,7 @@ export function createMockSupabase() {
           )
         )
           return reject("Você já está na lista de espera");
+        if (a === "reserve" && !isStaff()) grantCredits(uid);
         const credits = ownCredits();
         if (
           a === "reserve" &&
@@ -1599,6 +1787,20 @@ export function createMockSupabase() {
     functions: {
       invoke: async (_name?: string, options?: { body?: Row }) => {
         const request = options?.body;
+        // Espelha a Edge Function: a tela lê a mensagem em error.context.
+        const refuse = (message: string) => ({
+          data: null,
+          error: {
+            message,
+            context: new Response(JSON.stringify({ error: message })),
+          },
+        });
+        if (mfaEnforced && role === "super_admin" && !authorized())
+          return refuse(
+            missingFactor()
+              ? "Cadastre o segundo fator no seu perfil para administrar a Guilda."
+              : "Confirme o segundo fator para administrar a Guilda.",
+          );
         if (request?.action === "create") {
           if (!authorized() || role !== "super_admin")
             return reject("Acesso restrito", "42501");
@@ -1623,14 +1825,6 @@ export function createMockSupabase() {
           return ok({ ok: true, audit: true });
         }
         if (request?.action === "role_change") {
-          // Espelha a Edge Function: a tela lê a mensagem em error.context.
-          const refuse = (message: string) => ({
-            data: null,
-            error: {
-              message,
-              context: new Response(JSON.stringify({ error: message })),
-            },
-          });
           if (!authorized() || role !== "super_admin")
             return refuse("Acesso exclusivo do Super ADM.");
           const target = rows.profiles.find((p) => p.id === request.id);

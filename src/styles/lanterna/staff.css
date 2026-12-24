@@ -3,6 +3,12 @@
   min-height: 44px;
   min-width: 44px;
 }
+.ln-shell.game-world
+  .dash-content
+  .portal-form
+  :is(select, input:not([type="radio"], [type="checkbox"])) {
+  min-height: 44px;
+}
 .ln-shell.game-world .account-page .section-heading h1 {
   font: 600 38px/1.18 var(--ln-display);
   letter-spacing: 0;
@@ -65,5 +71,156 @@
   }
   .ln-shell .account-page .member-table .small-action {
     flex: 1;
+  }
+}
+/* Ciclo 4: presença, plano do jogador e contratos vencidos. */
+.ln-shell.game-world .dash-content .ln-attendance {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 120px 140px;
+  gap: 12px;
+  align-items: end;
+  min-width: 0;
+  margin: 0;
+  padding: 0 0 16px;
+  border: 0;
+  border-bottom: 1px solid var(--ln-line-strong);
+}
+.ln-shell .ln-attendance legend {
+  padding: 0 0 8px;
+  font: 600 18px/1.3 var(--ln-display);
+  color: var(--ln-text);
+  overflow-wrap: anywhere;
+}
+.ln-shell .ln-attendance-choice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+}
+.ln-shell.game-world .ln-attendance-choice label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  font: 500 17px/1.2 var(--ln-body);
+  color: var(--ln-text-2);
+  cursor: pointer;
+}
+.ln-shell.game-world .portal-form .ln-attendance-choice input {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  accent-color: var(--ln-brass);
+}
+.ln-shell.game-world .ln-attendance :is(select, input):disabled {
+  color: var(--ln-muted);
+  opacity: 1;
+  cursor: not-allowed;
+}
+.ln-shell.game-world .dash-content .ln-staff-alert {
+  font: 500 16px/1.4 var(--ln-body);
+  color: var(--ln-danger);
+}
+.ln-shell.game-world .dash-content .ln-staff-note {
+  font: 400 16px/1.45 var(--ln-body);
+  color: var(--ln-text-2);
+}
+.ln-staff-summary {
+  margin: 12px 0;
+  padding: 0;
+  list-style: none;
+}
+.ln-staff-summary li {
+  padding: 8px 0;
+  border-top: 1px solid var(--ln-line);
+  color: var(--ln-text-2);
+  overflow-wrap: anywhere;
+}
+.ln-ui-dialog p {
+  overflow-wrap: anywhere;
+}
+.ln-ui-dialog p + p {
+  margin-top: 8px;
+}
+.ln-shell .ln-overdue {
+  margin: 18px 0;
+  padding: 16px 0;
+  border-block: 1px solid var(--ln-line-strong);
+}
+.ln-shell.game-world .dash-content .ln-overdue h2 {
+  font: 600 22px/1.25 var(--ln-display);
+  color: var(--ln-warn);
+  margin: 0 0 6px;
+}
+.ln-shell.game-world .dash-content .ln-overdue p {
+  font-size: 16px;
+  color: var(--ln-text-2);
+  margin: 0 0 8px;
+}
+.ln-shell .ln-overdue ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ln-shell .ln-overdue li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 8px 0;
+}
+.ln-shell .ln-overdue li > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ln-shell .ln-overdue strong {
+  display: block;
+  font: 600 17px/1.3 var(--ln-body);
+  color: var(--ln-text);
+}
+.ln-shell .ln-overdue small {
+  font-size: 15px;
+  color: var(--ln-muted);
+}
+.ln-shell .ln-without-plan > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+.ln-shell.game-world .dash-content .ln-without-plan strong {
+  font-size: 17px;
+  color: var(--ln-warn);
+}
+.ln-shell.game-world .ln-without-plan .small-action {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.ln-shell.game-world .ln-without-plan .small-action[aria-pressed="true"] {
+  border-color: var(--ln-brass);
+  color: var(--ln-brass-hi);
+}
+.ln-shell .ln-factor-tip {
+  margin: 0 0 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--ln-line);
+  font: 400 16px/1.4 var(--ln-body);
+  color: var(--ln-text-2);
+}
+.ln-shell .ln-factor-tip a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--ln-brass-hi);
+}
+@media (max-width: 640px) {
+  .ln-shell.game-world .dash-content .ln-attendance {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .ln-shell .ln-attendance-choice {
+    grid-column: 1 / -1;
   }
 }

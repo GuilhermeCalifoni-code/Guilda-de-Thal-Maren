@@ -250,3 +250,24 @@
     padding-top: 20px;
   }
 }
+.ln-login-content .notice.error + :is(.auth-enrollment, .primary) {
+  margin-top: 16px;
+}
+.ln-login .auth-enrollment {
+  display: grid;
+  gap: 16px;
+  color: var(--ln-text-2);
+  overflow-wrap: anywhere;
+}
+.ln-login .auth-enrollment p {
+  margin: 0;
+}
+.ln-login .auth-enrollment summary {
+  min-height: 44px;
+  align-content: center;
+  cursor: pointer;
+  color: var(--ln-brass-hi);
+}
+.ln-login .auth-enrollment code {
+  font-size: 17px;
+}

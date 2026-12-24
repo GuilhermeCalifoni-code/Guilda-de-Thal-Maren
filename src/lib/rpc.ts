@@ -72,6 +72,7 @@ const affected: Record<string, (keyof Data)[]> = {
   rumor_edit: ["rumors"],
   rumor_review: ["rumors"],
   credit_set: ["credits", "notifications"],
+  subscription_set: ["credits"],
 };
 export async function invalidateAction(
   client: QueryClient,
@@ -84,6 +85,10 @@ export async function invalidateAction(
   if (action === "mission_create")
     await client.invalidateQueries({
       queryKey: ["guild-master-names", uid, role],
+    });
+  if (action === "subscription_set")
+    await client.invalidateQueries({
+      queryKey: ["guild-subscriptions", uid, role],
     });
   await Promise.all(
     [...keys].map((key) =>

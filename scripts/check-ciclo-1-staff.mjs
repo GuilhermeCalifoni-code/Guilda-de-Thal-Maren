@@ -262,6 +262,8 @@ try {
       .click();
     const report = box(past, /^Encerrar — /);
     await report.locator("[name=narrative]").fill("A torre caiu.");
+    for (const present of await report.getByLabel("Presente").all())
+      await present.check();
     await report.getByRole("button").click();
     await past
       .locator("dialog[open]")

@@ -42,10 +42,11 @@ async function changeRole({ rpcError = null, updateError = null }) {
         { error: null }
       ),
     }),
-    rpc: async (name, args) => (
-      calls.push(["rpc", name, args]),
-      { error: rpcError }
-    ),
+    // Sem a migração do segundo fator obrigatório (ver ciclo-4-servidor.test.mjs).
+    rpc: async (name, args) =>
+      name === "guild_mfa_required"
+        ? { data: null, error: { code: "PGRST202", message: "x" } }
+        : (calls.push(["rpc", name, args]), { error: rpcError }),
   };
   const source = readFileSync(
     new URL("../supabase/functions/guild-accounts/index.ts", import.meta.url),
