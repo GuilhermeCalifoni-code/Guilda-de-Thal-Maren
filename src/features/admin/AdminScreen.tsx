@@ -1,4 +1,7 @@
+import { useRef, useState } from "react";
 import "../../styles/legacy-admin.css";
+import { ConfirmDialog } from "../../components/ui";
+import { useCredits } from "../../lib/queries";
 import type { Profile } from "../../app/roles";
 import { usePortalFeature } from "../usePortalFeature";
 import {
@@ -15,6 +18,7 @@ import {
   BoardTree,
   BoardNode,
   MissionCard,
+  StaffFeedback,
   type BoardBranch,
 } from "../../components/portal";
 import {
@@ -30,7 +34,7 @@ import {
   price,
   cycle,
 } from "../../lib/rules";
-import { fmt, money, field, n, localDate } from "../../lib/format";
+import { fmt, money, field, n, localDate, plural } from "../../lib/format";
 import type {
   Char,
   Mission,
@@ -48,6 +52,16 @@ import type {
   Event,
   Data,
 } from "../../lib/types";
+type CreditValue = Pick<Credit, "balance" | "unlimited">;
+/** Texto do saldo de um membro no ciclo; sem linha no banco, não há lançamento. */
+export function creditText(credit?: CreditValue): string {
+  if (!credit) return "nenhum crédito lançado neste ciclo";
+  const amount =
+    credit.balance + " " + plural(credit.balance, "crédito", "créditos");
+  return credit.unlimited
+    ? "plano ilimitado (saldo registrado: " + amount + ")"
+    : amount;
+}
 export function AdminScreen({
   uid,
   profile,
@@ -58,8 +72,20 @@ export function AdminScreen({
   navigate: (id: string) => void;
 }) {
   const page: string = "admin";
-  const { data, busy, filter, admin, staff, submit, balance, feedback, guide } =
-    usePortalFeature({ page, uid, profile, navigate });
+  const feature = usePortalFeature({ page, uid, profile, navigate });
+  const { data, busy, admin, submit, act } = feature;
+  const [ownerId, setOwnerId] = useState(""),
+    [itemId, setItemId] = useState(""),
+    [draft, setDraft] = useState<(CreditValue & { owner_id: string }) | null>(
+      null,
+    );
+  const opener = useRef<HTMLElement | null>(null);
+  // Sem a resposta desta consulta, "sem linha" não significa "sem créditos".
+  const credits = useCredits({ uid, role: profile.role }, admin);
+  const creditOf = (id?: string) => data.credits.find((c) => c.owner_id === id);
+  const owner = data.members.find((m) => m.id === ownerId) ?? data.members[0],
+    credit = creditOf(owner?.id),
+    item = data.items.find((i) => i.id === itemId) ?? data.items[0];
   if (page === "admin" && admin)
     return (
       <>
@@ -68,7 +94,40 @@ export function AdminScreen({
           sub="Controle operacional, créditos do ciclo, catálogo e acompanhamento de atividades."
           art={0}
         />
-        {feedback}
+        <StaffFeedback
+          page={page}
+          uid={uid}
+          role={profile.role}
+          feature={feature}
+        />
+        {draft && (
+          <ConfirmDialog
+            title="Confirmar créditos do ciclo"
+            confirm="Salvar saldo"
+            onClose={() => {
+              setDraft(null);
+              requestAnimationFrame(() => opener.current?.focus());
+            }}
+            onConfirm={() => {
+              setDraft(null);
+              // O botão fica desativado durante o envio; o foco volta depois.
+              void act(
+                "credit_set",
+                draft,
+                "Saldo atualizado no ciclo atual.",
+              ).finally(() =>
+                requestAnimationFrame(() => opener.current?.focus()),
+              );
+            }}
+          >
+            <p>
+              {data.members.find((m) => m.id === draft.owner_id)
+                ?.display_name || "Membro"}
+              : de <strong>{creditText(creditOf(draft.owner_id))}</strong> para{" "}
+              <strong>{creditText(draft)}</strong>.
+            </p>
+          </ConfirmDialog>
+        )}
         <details className="inline-guide staff-guide">
           <summary>Como administrar os créditos e o mercado?</summary>
           <p>
@@ -94,43 +153,64 @@ export function AdminScreen({
           <FormBox
             title="Definir créditos do ciclo atual"
             submit="Salvar saldo"
-            busy={busy || !data.members.length}
-            onSubmit={(e) =>
-              submit(
-                e,
-                "credit_set",
-                (d) => ({
-                  owner_id: field(d, "owner_id"),
-                  balance: n(d, "balance"),
-                  unlimited: d.get("unlimited") === "on",
-                }),
-                "Saldo atualizado no ciclo atual.",
-              )
+            busy={busy}
+            blocked={
+              credits.isError
+                ? "Não foi possível consultar os créditos atuais. Recarregue a página."
+                : !credits.isSuccess
+                  ? "Consultando os créditos atuais…"
+                  : !owner
+                    ? "Nenhum membro disponível."
+                    : undefined
             }
+            onSubmit={(e) => {
+              e.preventDefault();
+              const d = new FormData(e.currentTarget);
+              opener.current = (e.nativeEvent as SubmitEvent).submitter;
+              setDraft({
+                owner_id: field(d, "owner_id"),
+                balance: n(d, "balance"),
+                unlimited: d.get("unlimited") === "on",
+              });
+            }}
           >
             <label>
               Membro
               <Select
                 name="owner_id"
+                value={owner?.id ?? ""}
+                onChange={setOwnerId}
                 options={data.members.map((m) => [
                   m.id,
                   m.display_name + " · " + m.role,
                 ])}
               />
             </label>
+            {credits.isSuccess && owner && (
+              <p>
+                Situação atual: <strong>{creditText(credit)}</strong>.
+              </p>
+            )}
             <label>
               Saldo de créditos
               <input
+                key={owner?.id + ":" + credit?.balance}
                 name="balance"
                 type="number"
                 min={0}
                 max={100}
-                defaultValue={2}
+                defaultValue={credit?.balance}
                 required
               />
             </label>
             <label className="inline-check">
-              <input name="unlimited" type="checkbox" /> Plano ilimitado
+              <input
+                key={owner?.id + ":" + credit?.unlimited}
+                name="unlimited"
+                type="checkbox"
+                defaultChecked={credit?.unlimited}
+              />{" "}
+              Plano ilimitado
             </label>
             <p>
               Altera o saldo restante do mês. Confirme manualmente o pagamento
@@ -203,19 +283,25 @@ export function AdminScreen({
           <FormBox
             title="Atualizar oferta e estoque"
             submit="Salvar oferta"
-            busy={busy || !data.items.length}
-            onSubmit={(e) =>
-              submit(e, "item_offer", (d) => ({
+            busy={busy}
+            blocked={item ? undefined : "Nenhum item no catálogo."}
+            onSubmit={(e) => {
+              // Sem form.reset(): o item escolhido continua selecionado.
+              e.preventDefault();
+              const d = new FormData(e.currentTarget);
+              void act("item_offer", {
                 item_id: field(d, "item_id"),
                 stock: n(d, "stock"),
                 discount: n(d, "discount"),
-              }))
-            }
+              });
+            }}
           >
             <label>
               Item
               <Select
                 name="item_id"
+                value={item?.id ?? ""}
+                onChange={setItemId}
                 options={data.items.map((i) => [
                   i.id,
                   i.name + " · estoque " + i.stock + " · " + i.discount + "%",
@@ -225,22 +311,25 @@ export function AdminScreen({
             <label>
               Novo estoque
               <input
+                key={item?.id + ":" + item?.stock}
                 name="stock"
                 type="number"
                 min={0}
                 max={1000000}
+                defaultValue={item?.stock}
                 required
               />
             </label>
             <label>
               Desconto (0–10%)
               <input
+                key={item?.id + ":" + item?.discount}
                 name="discount"
                 type="number"
                 min={0}
                 max={10}
                 required
-                defaultValue={0}
+                defaultValue={item?.discount}
               />
             </label>
           </FormBox>

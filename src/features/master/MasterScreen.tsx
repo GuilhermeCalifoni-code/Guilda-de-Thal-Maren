@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from "react";
 import "../../styles/legacy-admin.css";
 import type { Profile } from "../../app/roles";
 import { usePortalFeature } from "../usePortalFeature";
@@ -15,6 +16,7 @@ import {
   BoardTree,
   BoardNode,
   MissionCard,
+  StaffFeedback,
   type BoardBranch,
 } from "../../components/portal";
 import {
@@ -30,7 +32,15 @@ import {
   price,
   cycle,
 } from "../../lib/rules";
-import { fmt, money, field, n, localDate, plural } from "../../lib/format";
+import {
+  fmt,
+  money,
+  field,
+  n,
+  localDate,
+  plural,
+  formatContractDate,
+} from "../../lib/format";
 import type {
   Char,
   Mission,
@@ -58,10 +68,10 @@ export function MasterScreen({
   navigate: (id: string) => void;
 }) {
   const page: string = "master";
+  const feature = usePortalFeature({ page, uid, profile, navigate });
   const {
     data,
     busy,
-    filter,
     selected,
     setSelected,
     editing,
@@ -71,11 +81,21 @@ export function MasterScreen({
     staff,
     act,
     submit,
-    open,
-    feedback,
-    guide,
     setVtt,
-  } = usePortalFeature({ page, uid, profile, navigate });
+  } = feature;
+  const panel = useRef<HTMLDivElement>(null),
+    // Conta os cliques, para que reabrir o mesmo contrato também leve ao painel.
+    [reveal, setReveal] = useState(0);
+  useEffect(() => {
+    if (!reveal || !panel.current) return;
+    panel.current.focus({ preventScroll: true });
+    panel.current.scrollIntoView({
+      block: "start",
+      behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
+        ? "instant"
+        : "smooth",
+    });
+  }, [reveal]);
   if (page === "master" && staff) {
     const managed = data.missions.filter((m) => admin || m.gm_id === uid),
       mission = managed.find((m) => m.id === selected),
@@ -87,6 +107,8 @@ export function MasterScreen({
     const waitingCount = data.waitlist.filter(
       (w) => w.mission_id === mission?.id && w.status === "waiting",
     ).length;
+    const notStarted =
+      !!mission && new Date(mission.starts_at).getTime() > Date.now();
     return (
       <>
         <Banner
@@ -94,7 +116,12 @@ export function MasterScreen({
           sub="Publique um contrato, acompanhe as reservas e encerre a missão com presença, relatório e recompensas."
           art={1}
         />
-        {feedback}
+        <StaffFeedback
+          page={page}
+          uid={uid}
+          role={profile.role}
+          feature={feature}
+        />
         <details className="inline-guide staff-guide">
           <summary>Como conduzir uma missão pela plataforma?</summary>
           <p>
@@ -329,6 +356,7 @@ export function MasterScreen({
                     onClick={() => {
                       setSelected(m.id);
                       setEditing("");
+                      setReveal((count) => count + 1);
                     }}
                   >
                     Gerenciar contrato
@@ -349,285 +377,310 @@ export function MasterScreen({
             </MissionCard>
           ))}
         </div>
-        {mission &&
-          mission.status === "open" &&
-          new Date(mission.starts_at).getTime() > Date.now() && (
-            <section className="dash-card mission-manager">
-              <h3>Gerenciar — {mission.title}</h3>
-              <p>
-                {waitingCount
-                  ? waitingCount +
-                    " " +
-                    plural(waitingCount, "aventureiro", "aventureiros") +
-                    " aguardando vaga."
-                  : "Nenhum aventureiro aguardando vaga."}
-              </p>
-              <p>
-                {mission.booked
-                  ? mission.booked +
-                    " " +
-                    plural(mission.booked, "reserva ativa", "reservas ativas")
-                  : "Nenhuma reserva ativa"}
-                .{" "}
-                {mission.booked
-                  ? "Datas e condições ficam protegidas enquanto houver reservas."
-                  : "Contrato disponível para edição."}
-              </p>
-              <button
-                className="small-action"
-                disabled={mission.booked > 0}
-                onClick={() =>
-                  setEditing(editing === mission.id ? "" : mission.id)
-                }
-              >
-                Editar contrato
-              </button>
-              {editing === mission.id && (
-                <FormBox
-                  title="Editar contrato"
-                  submit="Salvar alterações"
-                  busy={busy}
-                  onSubmit={(e) =>
-                    submit(e, "mission_edit", (d) => ({
-                      id: mission.id,
-                      title: field(d, "title"),
-                      description: field(d, "description"),
-                      starts_at: new Date(field(d, "starts_at")).toISOString(),
-                      duration_minutes: n(d, "duration"),
-                      capacity: n(d, "capacity"),
-                      band: n(d, "band"),
-                      difficulty: n(d, "difficulty"),
-                      theme: field(d, "theme"),
-                      hotmart_url: field(d, "hotmart_url"),
-                      art: mission.art,
-                    }))
+        {mission && mission.status === "open" && (
+          <div
+            // Outro contrato, formulários novos: o relato de um nunca vai para outro.
+            key={mission.id}
+            ref={panel}
+            tabIndex={-1}
+            role="region"
+            aria-label={"Gerenciar contrato — " + mission.title}
+            style={{ scrollMarginTop: 88 }}
+          >
+            {notStarted && (
+              <section className="dash-card mission-manager">
+                <h3>Gerenciar — {mission.title}</h3>
+                <p>
+                  {waitingCount
+                    ? waitingCount +
+                      " " +
+                      plural(waitingCount, "aventureiro", "aventureiros") +
+                      " aguardando vaga."
+                    : "Nenhum aventureiro aguardando vaga."}
+                </p>
+                <p>
+                  {mission.booked
+                    ? mission.booked +
+                      " " +
+                      plural(mission.booked, "reserva ativa", "reservas ativas")
+                    : "Nenhuma reserva ativa"}
+                  .{" "}
+                  {mission.booked
+                    ? "Datas e condições ficam protegidas enquanto houver reservas."
+                    : "Contrato disponível para edição."}
+                </p>
+                <button
+                  className="small-action"
+                  disabled={mission.booked > 0}
+                  onClick={() =>
+                    setEditing(editing === mission.id ? "" : mission.id)
                   }
                 >
-                  <div className="portal-form-grid">
+                  Editar contrato
+                </button>
+                {editing === mission.id && (
+                  <FormBox
+                    title="Editar contrato"
+                    submit="Salvar alterações"
+                    busy={busy}
+                    onSubmit={(e) =>
+                      submit(e, "mission_edit", (d) => ({
+                        id: mission.id,
+                        title: field(d, "title"),
+                        description: field(d, "description"),
+                        starts_at: new Date(
+                          field(d, "starts_at"),
+                        ).toISOString(),
+                        duration_minutes: n(d, "duration"),
+                        capacity: n(d, "capacity"),
+                        band: n(d, "band"),
+                        difficulty: n(d, "difficulty"),
+                        theme: field(d, "theme"),
+                        hotmart_url: field(d, "hotmart_url"),
+                        art: mission.art,
+                      }))
+                    }
+                  >
+                    <div className="portal-form-grid">
+                      <label>
+                        Título
+                        <input
+                          name="title"
+                          defaultValue={mission.title}
+                          required
+                          maxLength={120}
+                        />
+                      </label>
+                      <label>
+                        Data e hora local
+                        <input
+                          type="datetime-local"
+                          name="starts_at"
+                          defaultValue={localDate(mission.starts_at)}
+                          required
+                        />
+                      </label>
+                      <label>
+                        Vagas
+                        <input
+                          type="number"
+                          name="capacity"
+                          min={1}
+                          max={6}
+                          defaultValue={mission.capacity}
+                          required
+                        />
+                      </label>
+                      <label>
+                        Duração
+                        <input
+                          type="number"
+                          name="duration"
+                          min={30}
+                          max={720}
+                          defaultValue={mission.duration_minutes}
+                          required
+                        />
+                      </label>
+                      <label>
+                        Níveis
+                        <Select
+                          name="band"
+                          options={bands.map((b) => [
+                            String(b),
+                            b + "–" + (b + 3),
+                          ])}
+                          defaultValue={String(mission.band)}
+                        />
+                      </label>
+                      <label>
+                        Dificuldade
+                        <Select
+                          name="difficulty"
+                          options={difficulty
+                            .slice(1)
+                            .map((d, i) => [String(i + 1), d])}
+                          defaultValue={String(mission.difficulty)}
+                        />
+                      </label>
+                      <label>
+                        Tema
+                        <input
+                          name="theme"
+                          defaultValue={mission.theme}
+                          maxLength={80}
+                        />
+                      </label>
+                      <label>
+                        Hotmart
+                        <input
+                          type="url"
+                          name="hotmart_url"
+                          defaultValue={mission.hotmart_url || ""}
+                        />
+                      </label>
+                    </div>
                     <label>
-                      Título
-                      <input
-                        name="title"
-                        defaultValue={mission.title}
+                      Sinopse
+                      <textarea
+                        name="description"
+                        defaultValue={mission.description}
                         required
-                        maxLength={120}
+                        maxLength={5000}
+                        rows={4}
                       />
                     </label>
+                  </FormBox>
+                )}
+                <FormBox
+                  title="Cancelar expedição"
+                  submit="Solicitar cancelamento"
+                  busy={busy}
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    const reason = field(
+                      new FormData(e.currentTarget),
+                      "reason",
+                    );
+                    ask(
+                      "Cancelar contrato",
+                      <p>
+                        O contrato será cancelado e as reservas liberadas.
+                        Créditos gastos do ciclo atual serão restituídos.
+                        Motivo: {reason}
+                      </p>,
+                      () =>
+                        void act(
+                          "mission_cancel",
+                          { id: mission.id, reason },
+                          "Contrato cancelado e reservas liberadas.",
+                        ),
+                    );
+                  }}
+                >
+                  <label>
+                    Motivo
+                    <textarea name="reason" rows={2} required maxLength={500} />
+                  </label>
+                </FormBox>
+              </section>
+            )}
+            <FormBox
+              title={"Encerrar — " + mission.title}
+              busy={busy}
+              blocked={
+                notStarted
+                  ? "Bloqueado até a sessão começar: " +
+                    formatContractDate(mission.starts_at) +
+                    "."
+                  : undefined
+              }
+              submit="Confirmar encerramento e recompensas"
+              onSubmit={(e) => {
+                e.preventDefault();
+                const d = new FormData(e.currentTarget);
+                const body = {
+                  mission_id: mission.id,
+                  result: field(d, "result"),
+                  narrative: field(d, "narrative"),
+                  rewards: Object.fromEntries(
+                    participants.map((r) => [
+                      r.id,
+                      {
+                        peg: n(d, "peg-" + r.id),
+                        gold_cp: Math.round(n(d, "gold-" + r.id) * 100),
+                      },
+                    ]),
+                  ),
+                };
+                ask(
+                  "Encerrar expedição",
+                  <p>
+                    Confirme a distribuição definitiva de recompensas a{" "}
+                    {participants.length
+                      ? participants.length +
+                        " " +
+                        plural(
+                          participants.length,
+                          "participante",
+                          "participantes",
+                        )
+                      : "nenhum participante"}
+                    . Esta operação não pode ser repetida.
+                  </p>,
+                  () =>
+                    void act(
+                      "mission_close",
+                      body,
+                      "Missão encerrada. PEG e ouro registrados nas fichas.",
+                    ),
+                );
+              }}
+            >
+              <p>
+                O encerramento só fica disponível após o início da sessão.
+                Ausência = 0 PEG e 0 ouro.
+              </p>
+              {participants.length ? (
+                participants.map((r) => (
+                  <div className="participant-row" key={r.id}>
+                    <strong>
+                      {data.characters.find((c) => c.id === r.character_id)
+                        ?.name || "Aventureiro"}
+                    </strong>
                     <label>
-                      Data e hora local
-                      <input
-                        type="datetime-local"
-                        name="starts_at"
-                        defaultValue={localDate(mission.starts_at)}
-                        required
-                      />
-                    </label>
-                    <label>
-                      Vagas
-                      <input
-                        type="number"
-                        name="capacity"
-                        min={1}
-                        max={6}
-                        defaultValue={mission.capacity}
-                        required
-                      />
-                    </label>
-                    <label>
-                      Duração
-                      <input
-                        type="number"
-                        name="duration"
-                        min={30}
-                        max={720}
-                        defaultValue={mission.duration_minutes}
-                        required
-                      />
-                    </label>
-                    <label>
-                      Níveis
+                      PEG
                       <Select
-                        name="band"
-                        options={bands.map((b) => [
-                          String(b),
-                          b + "–" + (b + 3),
-                        ])}
-                        defaultValue={String(mission.band)}
-                      />
-                    </label>
-                    <label>
-                      Dificuldade
-                      <Select
-                        name="difficulty"
-                        options={difficulty
-                          .slice(1)
-                          .map((d, i) => [String(i + 1), d])}
+                        name={"peg-" + r.id}
+                        options={Array.from(
+                          { length: mission.difficulty + 1 },
+                          (_, i) => [
+                            String(i),
+                            i === 0 ? "0 · Ausente" : String(i),
+                          ],
+                        )}
                         defaultValue={String(mission.difficulty)}
                       />
                     </label>
                     <label>
-                      Tema
+                      Ouro (PO)
                       <input
-                        name="theme"
-                        defaultValue={mission.theme}
-                        maxLength={80}
-                      />
-                    </label>
-                    <label>
-                      Hotmart
-                      <input
-                        type="url"
-                        name="hotmart_url"
-                        defaultValue={mission.hotmart_url || ""}
+                        name={"gold-" + r.id}
+                        type="number"
+                        min={0}
+                        max={1000000}
+                        step=".01"
+                        defaultValue={0}
                       />
                     </label>
                   </div>
-                  <label>
-                    Sinopse
-                    <textarea
-                      name="description"
-                      defaultValue={mission.description}
-                      required
-                      maxLength={5000}
-                      rows={4}
-                    />
-                  </label>
-                </FormBox>
+                ))
+              ) : (
+                <Empty>Nenhum participante reservado.</Empty>
               )}
-              <FormBox
-                title="Cancelar expedição"
-                submit="Solicitar cancelamento"
-                busy={busy}
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  const reason = field(new FormData(e.currentTarget), "reason");
-                  ask(
-                    "Cancelar contrato",
-                    <p>
-                      O contrato será cancelado e as reservas liberadas.
-                      Créditos gastos do ciclo atual serão restituídos. Motivo:{" "}
-                      {reason}
-                    </p>,
-                    () =>
-                      void act(
-                        "mission_cancel",
-                        { id: mission.id, reason },
-                        "Contrato cancelado e reservas liberadas.",
-                      ),
-                  );
-                }}
-              >
-                <label>
-                  Motivo
-                  <textarea name="reason" rows={2} required maxLength={500} />
-                </label>
-              </FormBox>
-            </section>
-          )}
-        {mission && mission.status === "open" && (
-          <FormBox
-            title={"Encerrar — " + mission.title}
-            busy={busy || new Date(mission.starts_at).getTime() > Date.now()}
-            submit="Confirmar encerramento e recompensas"
-            onSubmit={(e) => {
-              e.preventDefault();
-              const d = new FormData(e.currentTarget);
-              const body = {
-                mission_id: mission.id,
-                result: field(d, "result"),
-                narrative: field(d, "narrative"),
-                rewards: Object.fromEntries(
-                  participants.map((r) => [
-                    r.id,
-                    {
-                      peg: n(d, "peg-" + r.id),
-                      gold_cp: Math.round(n(d, "gold-" + r.id) * 100),
-                    },
-                  ]),
-                ),
-              };
-              ask(
-                "Encerrar expedição",
-                <p>
-                  Confirme a distribuição definitiva de recompensas a{" "}
-                  {participants.length
-                    ? participants.length +
-                      " " +
-                      plural(
-                        participants.length,
-                        "participante",
-                        "participantes",
-                      )
-                    : "nenhum participante"}
-                  . Esta operação não pode ser repetida.
-                </p>,
-                () =>
-                  void act(
-                    "mission_close",
-                    body,
-                    "Missão encerrada. PEG e ouro registrados nas fichas.",
-                  ),
-              );
-            }}
-          >
-            <p>
-              O encerramento só fica disponível após o início da sessão.
-              Ausência = 0 PEG e 0 ouro.
-            </p>
-            {participants.length ? (
-              participants.map((r) => (
-                <div className="participant-row" key={r.id}>
-                  <strong>
-                    {data.characters.find((c) => c.id === r.character_id)
-                      ?.name || "Aventureiro"}
-                  </strong>
-                  <label>
-                    PEG
-                    <Select
-                      name={"peg-" + r.id}
-                      options={Array.from(
-                        { length: mission.difficulty + 1 },
-                        (_, i) => [
-                          String(i),
-                          i === 0 ? "0 · Ausente" : String(i),
-                        ],
-                      )}
-                      defaultValue={String(mission.difficulty)}
-                    />
-                  </label>
-                  <label>
-                    Ouro (PO)
-                    <input
-                      name={"gold-" + r.id}
-                      type="number"
-                      min={0}
-                      max={1000000}
-                      step=".01"
-                      defaultValue={0}
-                    />
-                  </label>
-                </div>
-              ))
-            ) : (
-              <Empty>Nenhum participante reservado.</Empty>
-            )}
-            <label>
-              Resultado
-              <Select
-                name="result"
-                options={[
-                  "Sucesso",
-                  "Sucesso parcial",
-                  "Fracasso",
-                  "Interrompida",
-                ].map((x) => [x, x])}
-              />
-            </label>
-            <label>
-              Relatório narrativo
-              <textarea name="narrative" rows={6} required maxLength={10000} />
-            </label>
-          </FormBox>
+              <label>
+                Resultado
+                <Select
+                  name="result"
+                  options={[
+                    "Sucesso",
+                    "Sucesso parcial",
+                    "Fracasso",
+                    "Interrompida",
+                  ].map((x) => [x, x])}
+                />
+              </label>
+              <label>
+                Relatório narrativo
+                <textarea
+                  name="narrative"
+                  rows={6}
+                  required
+                  maxLength={10000}
+                />
+              </label>
+            </FormBox>
+          </div>
         )}
       </>
     );
