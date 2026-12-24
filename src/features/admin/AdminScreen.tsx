@@ -1,7 +1,8 @@
 import { useRef, useState } from "react";
 import "../../styles/legacy-admin.css";
 import { ConfirmDialog } from "../../components/ui";
-import { useCredits } from "../../lib/queries";
+import { useQueryClient } from "@tanstack/react-query";
+import { resourceKey, useCredits } from "../../lib/queries";
 import type { Profile } from "../../app/roles";
 import { usePortalFeature } from "../usePortalFeature";
 import {
@@ -76,12 +77,26 @@ export function AdminScreen({
   const { data, busy, admin, submit, act } = feature;
   const [ownerId, setOwnerId] = useState(""),
     [itemId, setItemId] = useState(""),
-    [draft, setDraft] = useState<(CreditValue & { owner_id: string }) | null>(
-      null,
-    );
+    // `seen` é o que a tela mostrava ao abrir a confirmação, não o valor mais novo.
+    [draft, setDraft] = useState<
+      (CreditValue & { owner_id: string; seen?: CreditValue }) | null
+    >(null);
   const opener = useRef<HTMLElement | null>(null);
   // Sem a resposta desta consulta, "sem linha" não significa "sem créditos".
   const credits = useCredits({ uid, role: profile.role }, admin);
+  const client = useQueryClient();
+  /** O act() só recarrega quando dá certo; na recusa, busca aqui o valor atual. */
+  const send = async (
+    key: "credits" | "items",
+    ...args: Parameters<typeof act>
+  ) => {
+    const started = Date.now();
+    await act(...args);
+    void client.refetchQueries({
+      queryKey: resourceKey({ uid, role: profile.role }, key),
+      predicate: (q) => q.state.dataUpdatedAt < started,
+    });
+  };
   const creditOf = (id?: string) => data.credits.find((c) => c.owner_id === id);
   const owner = data.members.find((m) => m.id === ownerId) ?? data.members[0],
     credit = creditOf(owner?.id),
@@ -111,9 +126,18 @@ export function AdminScreen({
             onConfirm={() => {
               setDraft(null);
               // O botão fica desativado durante o envio; o foco volta depois.
-              void act(
+              // Servidor sem a migração do ciclo 2 ignora os campos expected_*.
+              // null quer dizer "a tela não mostrava lançamento neste ciclo".
+              void send(
+                "credits",
                 "credit_set",
-                draft,
+                {
+                  owner_id: draft.owner_id,
+                  balance: draft.balance,
+                  unlimited: draft.unlimited,
+                  expected_balance: draft.seen?.balance ?? null,
+                  expected_unlimited: draft.seen?.unlimited ?? null,
+                },
                 "Saldo atualizado no ciclo atual.",
               ).finally(() =>
                 requestAnimationFrame(() => opener.current?.focus()),
@@ -123,7 +147,7 @@ export function AdminScreen({
             <p>
               {data.members.find((m) => m.id === draft.owner_id)
                 ?.display_name || "Membro"}
-              : de <strong>{creditText(creditOf(draft.owner_id))}</strong> para{" "}
+              : de <strong>{creditText(draft.seen)}</strong> para{" "}
               <strong>{creditText(draft)}</strong>.
             </p>
           </ConfirmDialog>
@@ -171,6 +195,7 @@ export function AdminScreen({
                 owner_id: field(d, "owner_id"),
                 balance: n(d, "balance"),
                 unlimited: d.get("unlimited") === "on",
+                seen: credit,
               });
             }}
           >
@@ -289,10 +314,11 @@ export function AdminScreen({
               // Sem form.reset(): o item escolhido continua selecionado.
               e.preventDefault();
               const d = new FormData(e.currentTarget);
-              void act("item_offer", {
+              void send("items", "item_offer", {
                 item_id: field(d, "item_id"),
                 stock: n(d, "stock"),
                 discount: n(d, "discount"),
+                expected_stock: item?.stock,
               });
             }}
           >
