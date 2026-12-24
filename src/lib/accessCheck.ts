@@ -5,6 +5,11 @@ export type Access = {
   profile: Profile;
   /** Fator pendente: enquanto existir, o portal continua fechado. */
   factor: string | null;
+  /**
+   * Super ADM sem autenticador. "required": o banco exige, e só o cadastro abre;
+   * "recommended": a exigência está desligada.
+   */
+  enrollment?: "required" | "recommended";
 };
 export type CheckOutcome =
   | { type: "granted"; access: Access }
@@ -73,9 +78,29 @@ export function renewalResult(
     : { failure: "refused" };
 }
 
+/** Sem código a confirmar nem autenticador a cadastrar: o portal pode abrir. */
+export const isOpen = (access: Access) =>
+  !access.factor && access.enrollment !== "required";
+/**
+ * Resposta de `guild_mfa_required`. Só a função inexistente (PGRST202) ou um "false"
+ * dizem que a exigência está desligada; o resto não prova nada.
+ */
+export function factorRequirement(result: {
+  data: unknown;
+  error: { code?: string } | null;
+}): Access["enrollment"] | "unknown" {
+  if (result.error)
+    return result.error.code === "PGRST202" ? "recommended" : "unknown";
+  return result.data === true
+    ? "required"
+    : result.data === false
+      ? "recommended"
+      : "unknown";
+}
+
 /** Só um acesso já validado, do mesmo usuário e sem fator pendente, dispensa espera. */
 export const canKeepAccess = (previous: Access | null, uid?: string) =>
-  !!uid && previous?.uid === uid && !previous.factor;
+  !!uid && previous?.uid === uid && isOpen(previous);
 
 export function settleAccess(
   previous: Access | null,

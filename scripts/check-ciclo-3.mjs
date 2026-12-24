@@ -141,6 +141,9 @@ async function open({ skew = 0, ttl = 3600, banned = false } = {}) {
         role: state.role,
         created_at: "2026-01-01T00:00:00Z",
       });
+    // Sem a migração do segundo fator obrigatório, como no banco de hoje.
+    if (url.pathname.endsWith("/rpc/guild_mfa_required"))
+      return json(404, { code: "PGRST202", message: "função inexistente" });
     return json(200, []);
   });
   await page.clock.install({ time: Date.now() + skew });

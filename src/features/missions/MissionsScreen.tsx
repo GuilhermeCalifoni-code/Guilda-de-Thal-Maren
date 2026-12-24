@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { attendanceText } from "../../lib/attendance";
 import type { Profile } from "../../app/roles";
 import { selectedRouteId } from "../../app/routes";
 import {
@@ -597,8 +598,9 @@ export function MissionsScreen({
                     )}
                     {reservation && (
                       <p>
-                        Recompensas recebidas: {reservation.peg_awarded} PEG ·{" "}
-                        {money(reservation.gold_awarded_cp)}
+                        {reservation.peg_awarded || reservation.gold_awarded_cp
+                          ? `Recompensas recebidas: ${reservation.peg_awarded} PEG · ${money(reservation.gold_awarded_cp)}`
+                          : "Sua participação: " + attendanceText(reservation)}
                       </p>
                     )}
                   </section>

@@ -3,6 +3,7 @@ import { supabase } from "../../lib/supabase";
 import { passwordProblem } from "../../auth-utils.mjs";
 import { isExpiredLogin } from "../../lib/sessionClock";
 import { Button } from "../../components/ui";
+import { EnrollmentForm, type Enrollment } from "./EnrollmentForm";
 export function AccountSecurity() {
   const [passwordOpen, setPasswordOpen] = useState(false);
   const [busy, setBusy] = useState(false),
@@ -12,11 +13,7 @@ export function AccountSecurity() {
       { id: string; friendly_name?: string }[]
     >([]),
     [factorReady, setFactorReady] = useState(false);
-  const [enroll, setEnroll] = useState<{
-    id: string;
-    qr: string;
-    secret: string;
-  } | null>(null);
+  const [enroll, setEnroll] = useState<Enrollment | null>(null);
   const [code, setCode] = useState(""),
     [show, setShow] = useState(false);
   async function load() {
@@ -213,42 +210,19 @@ export function AccountSecurity() {
           )}
         </div>
         {enroll && (
-          <div className="auth-enrollment">
-            <p>
-              Escaneie o QR com seu aplicativo autenticador. Não compartilhe o
-              código de configuração.
-            </p>
-            {enroll.qr.startsWith("data:image/") && (
-              <img
-                src={enroll.qr}
-                alt="QR de configuração do aplicativo autenticador"
-              />
-            )}
-            <details>
-              <summary>Inserir chave manualmente</summary>
-              <code>{enroll.secret}</code>
-            </details>
-            <form onSubmit={verify}>
-              <label>
-                Código de seis dígitos
-                <input
-                  inputMode="numeric"
-                  autoComplete="one-time-code"
-                  pattern="[0-9]{6}"
-                  maxLength={6}
-                  value={code}
-                  onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
-                  required
-                />
-              </label>
-              <Button type="submit" variant="primary" disabled={busy}>
-                Confirmar proteção
-              </Button>
-              <Button disabled={busy} onClick={() => void cancelEnroll()}>
-                Cancelar configuração
-              </Button>
-            </form>
-          </div>
+          <EnrollmentForm
+            enrollment={enroll}
+            code={code}
+            onCode={setCode}
+            onSubmit={verify}
+          >
+            <Button type="submit" variant="primary" disabled={busy}>
+              Confirmar proteção
+            </Button>
+            <Button disabled={busy} onClick={() => void cancelEnroll()}>
+              Cancelar configuração
+            </Button>
+          </EnrollmentForm>
         )}
         <details className="ln-profile-security-help">
           <summary>Perdeu o autenticador?</summary>

@@ -1,6 +1,7 @@
 import { useQuery, type QueryClient } from "@tanstack/react-query";
 import { supabase } from "./supabase";
 import { currentCycle } from "./rules";
+import { loadCredits, supportOf } from "./monthlyCredits";
 import type { Data } from "./types";
 type Resource = keyof Data;
 type Scope = { uid: string; role: string };
@@ -46,7 +47,12 @@ const query = (
             .from("guild_reports")
             .select("*")
             .order("created_at", { ascending: false }),
-        credits: () => db.from("guild_credits").select("*").eq("cycle", cycle),
+        credits: () =>
+          loadCredits(
+            () => db.rpc("guild_credits_ensure"),
+            () => db.from("guild_credits").select("*").eq("cycle", cycle),
+            scope.role,
+          ),
         inventory: () => db.from("guild_inventory").select("*"),
         members: () => db.rpc("guild_member_list"),
         events: () =>
@@ -184,6 +190,30 @@ export function useSubscription(scope: Scope, enabled = true) {
       return (result.data?.[0] ?? null) as
         import("./types").Subscription | null;
     },
+  });
+}
+/** Planos de todos os membros; a segurança por linha só os entrega à administração. */
+export function useSubscriptions(scope: Scope, enabled = true) {
+  return useQuery({
+    queryKey: ["guild-subscriptions", scope.uid, scope.role],
+    enabled: enabled && !!supabase,
+    queryFn: async () => {
+      if (!supabase) throw new Error("Banco indisponível.");
+      const result = await supabase.from("guild_subscriptions").select("*");
+      if (result.error) throw new Error(result.error.message);
+      return (result.data ?? []) as import("./types").Subscription[];
+    },
+  });
+}
+/** A migração do ciclo 4 já está no banco? Chamar a função de novo não muda nada. */
+export function useServerSupport(scope: Scope, enabled = true) {
+  return useQuery({
+    queryKey: ["guild-server-support", scope.uid, scope.role],
+    enabled: enabled && !!supabase,
+    queryFn: async () =>
+      supabase
+        ? supportOf(await supabase.rpc("guild_credits_ensure"))
+        : ("failed" as const),
   });
 }
 export function useMasterNames(scope: Scope) {

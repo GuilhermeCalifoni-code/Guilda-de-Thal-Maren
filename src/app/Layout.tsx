@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import type { Session } from "@supabase/supabase-js";
-import { Navigate, useLocation, useNavigate } from "react-router";
+import { Link, Navigate, useLocation, useNavigate } from "react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { resourceKey } from "../lib/queries";
 import { rank, sections, type Profile } from "./roles";
@@ -23,6 +23,7 @@ export function Layout({
   logoutBusy,
   logoutError,
   onProfileName,
+  recommendFactor,
 }: {
   session: Session;
   profile: Profile;
@@ -30,6 +31,8 @@ export function Layout({
   logoutBusy: boolean;
   logoutError: string;
   onProfileName: (name: string) => void;
+  /** Super ADM sem autenticador, com a exigência desligada. */
+  recommendFactor?: boolean;
 }) {
   const router = useNavigate(),
     location = useLocation(),
@@ -115,6 +118,14 @@ export function Layout({
           />
           <main className="dashboard-main">
             <div className="dash-content">
+              {recommendFactor &&
+                ["admin", "accounts"].includes(current.id) && (
+                  <p className="ln-factor-tip">
+                    Sua conta administra a Guilda: recomendamos ligar a
+                    verificação em duas etapas.{" "}
+                    <Link to="/perfil#seguranca">Abrir segurança</Link>
+                  </p>
+                )}
               <div className="room-stage" key={current.id}>
                 {current.id === "profile" ? (
                   <ProfileScreen
@@ -141,7 +152,7 @@ export function Layout({
               </div>
               {current.id !== "home" && (
                 <footer className="dash-footer">
-                  THAL’MAREN · D&D 5e — 2014 · V0.13.3
+                  THAL’MAREN · D&D 5e — 2014 · V0.14.0
                 </footer>
               )}
             </div>

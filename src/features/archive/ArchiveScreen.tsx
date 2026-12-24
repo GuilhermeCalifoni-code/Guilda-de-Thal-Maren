@@ -9,7 +9,13 @@ import {
   RecordError,
   RecordEmpty,
 } from "../../components/ui/LanternaRecords";
-import { useReports, useMissions } from "../../lib/queries";
+import {
+  useReports,
+  useMissions,
+  useReservations,
+  useCharacters,
+} from "../../lib/queries";
+import { attendanceText } from "../../lib/attendance";
 import { bandNames, bands } from "../../lib/rules";
 import { formatContractDate, plural } from "../../lib/format";
 import {
@@ -20,7 +26,7 @@ import {
   chronicleResults,
   resultLabel,
 } from "../../lib/lanternaRecords";
-import type { Mission, Report } from "../../lib/types";
+import type { Char, Mission, Report, Reservation } from "../../lib/types";
 // The 640×720 sprite contains eight 320×180 frames (2 columns, 4 rows).
 // Scale to 120px per row and center the 180px window within each 213.33px frame.
 // A fixed background avoids global image rules stretching the sprite.
@@ -50,7 +56,10 @@ export function ArchiveScreen({
 }) {
   const scope = { uid, role: profile.role },
     rq = useReports(scope),
-    mq = useMissions(scope);
+    mq = useMissions(scope),
+    // Complemento da crônica: sem eles, a leitura continua.
+    reservations = useReservations(scope),
+    characters = useCharacters(scope);
   const all = (rq.data || []) as Report[],
     missions = (mq.data || []) as Mission[];
   const [search, setSearch] = useState(""),
@@ -63,6 +72,15 @@ export function ArchiveScreen({
     matchesText(title(r) + " " + r.narrative, search),
   );
   const report = all.find((r) => r.mission_id === id);
+  const own = ((reservations.data || []) as Reservation[]).filter(
+    (r) =>
+      r.mission_id === id &&
+      r.owner_id === uid &&
+      ["attended", "absent"].includes(r.status),
+  );
+  const heroName = (r: Reservation) =>
+    ((characters.data || []) as Char[]).find((c) => c.id === r.character_id)
+      ?.name || "Seu personagem";
   const to = (r: Report) => "/cronicas/" + encodeURIComponent(r.mission_id);
   const error = rq.error || mq.error,
     loading = rq.isPending || mq.isPending;
@@ -98,7 +116,18 @@ export function ArchiveScreen({
             }
             art={mission(report)?.art ?? 7}
             body={report.narrative}
-          />
+          >
+            {own.length > 0 && (
+              <section className="ln-chronicle-own">
+                <h3>Sua participação</h3>
+                {own.map((r) => (
+                  <p key={r.id}>
+                    <strong>{heroName(r)}</strong> · {attendanceText(r)}
+                  </p>
+                ))}
+              </section>
+            )}
+          </ReadingRecord>
         ) : (
           <RecordEmpty
             title="Crônica não encontrada."
