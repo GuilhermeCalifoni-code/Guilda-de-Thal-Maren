@@ -27,7 +27,14 @@ Deno.serve(async(req)=>{
  // Decode only after getUser(token) has verified the JWT with Auth.
  const part=token.split('.')[1].replace(/-/g,'+').replace(/_/g,'/');
  const claims=JSON.parse(atob(part.padEnd(Math.ceil(part.length/4)*4,'=')));
- if(factorCheck.data.factors.some(f=>f.status==='verified')&&claims.aal!=='aal2')return reply(403,{error:'Confirme o segundo fator para administrar a Guilda.'});
+ if(factorCheck.data.factors.some(f=>f.status==='verified')){
+ if(claims.aal!=='aal2')return reply(403,{error:'Confirme o segundo fator para administrar a Guilda.'});
+ }else{
+ // PGRST202: a migração do segundo fator obrigatório ainda não foi aplicada, então nada muda. Outra falha recusa.
+ const required=await db.rpc('guild_mfa_required');
+ if(required.error&&required.error.code!=='PGRST202')return reply(503,{error:'Não foi possível verificar o segundo fator.'});
+ if(!required.error&&required.data!==false)return reply(403,{error:'Cadastre o segundo fator no seu perfil para administrar a Guilda.'});
+ }
 
  const raw=await req.text();
  if(raw.length>8192)return reply(413,{error:'Solicitação muito grande.'});
