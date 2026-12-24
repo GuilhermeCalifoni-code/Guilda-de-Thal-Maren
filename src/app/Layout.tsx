@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { Navigate, useLocation, useNavigate } from "react-router";
 import { useQueryClient } from "@tanstack/react-query";
@@ -12,7 +13,9 @@ import { paths, screenForPath, FeatureScreen, selectedRouteId } from "./routes";
 import { ToastRegion } from "../components/ui";
 import { Header } from "./shell/Header";
 import { ModeProvider } from "./shell/Mode";
+import { RouteNotice, type RouteNoticeKind } from "./RouteNotice";
 import { ProfileScreen } from "../features/profile/ProfileScreen";
+const defaultTitle = document.title;
 export function Layout({
   session,
   profile,
@@ -44,8 +47,22 @@ export function Layout({
       window.scrollTo({ top: 0, behavior: "instant" });
     }
   };
-  if (!tab || (!vtt && !permitted.some((section) => section.id === tab)))
-    return <Navigate to="/" replace />;
+  const refusal: RouteNoticeKind | null = !tab
+    ? "missing"
+    : !vtt && !permitted.some((section) => section.id === tab)
+      ? "forbidden"
+      : null;
+  // A mesa e o login ficam com o título original do portal.
+  const title = vtt || refusal ? "" : current.label;
+  useEffect(() => {
+    if (!title) return;
+    document.title = title + " · Thal’Maren";
+    return () => {
+      document.title = defaultTitle;
+    };
+  }, [title]);
+  if (refusal)
+    return <Navigate to="/" replace state={{ routeNotice: refusal }} />;
   const missionId = selectedRouteId(location.pathname);
   const gmMode =
     vtt &&
@@ -124,13 +141,15 @@ export function Layout({
               </div>
               {current.id !== "home" && (
                 <footer className="dash-footer">
-                  THAL’MAREN · D&D 5e — 2014 · V0.13.0
+                  THAL’MAREN · D&D 5e — 2014 · V0.13.1
                 </footer>
               )}
             </div>
           </main>
         </div>
       </ModeProvider>
+      {/* Depois do ModeProvider: o aviso de rota prevalece sobre o de modo. */}
+      <RouteNotice />
     </ToastRegion>
   );
 }

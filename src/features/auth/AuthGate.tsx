@@ -10,6 +10,13 @@ import { supabase, chooseSessionPersistence } from "../../lib/supabase";
 import { validRole, normalizeEmail, loginError } from "../../auth-utils.mjs";
 import { Layout } from "../../app/Layout";
 import type { Profile } from "../../app/roles";
+import {
+  canKeepAccess,
+  failureType,
+  settleAccess,
+  type Access,
+  type CheckOutcome,
+} from "../../lib/accessCheck";
 function Icon({ name }: { name: string }) {
   const paths: Record<string, ReactNode> = {
     mail: (
@@ -64,12 +71,15 @@ function Icon({ name }: { name: string }) {
   );
 }
 
-type Access = {
-  uid: string;
-  token: string;
-  profile: Profile;
-  factor: string | null;
-};
+class CheckFailure extends Error {
+  constructor(
+    message: string,
+    readonly type: "refused" | "transient",
+  ) {
+    super(message);
+  }
+}
+const REVALIDATE_MS = 30000;
 export function AuthGate() {
   const [session, setSession] = useState<Session | null>(null),
     [ready, setReady] = useState(!supabase);
@@ -108,24 +118,47 @@ export function AuthGate() {
   const uid = session?.user.id,
     token = session?.access_token;
   useEffect(() => {
-    let live = true;
-    setAccess(null);
-    setProfileError("");
-    setChecking(!!uid);
     if (!uid || !token || !supabase) {
+      setAccess(null);
+      setProfileError("");
       setChecking(false);
       return;
     }
     const db = supabase;
-    const timer = setTimeout(() => {
-      if (live) {
-        live = false;
-        setChecking(false);
-        setProfileError(
-          "O serviço demorou para validar seu acesso. Tente novamente.",
-        );
-      }
-    }, 15000);
+    let live = true;
+    let again: ReturnType<typeof setTimeout> | undefined;
+    // Renovar o token do mesmo usuário não desmonta a tela: a revalidação
+    // corre em segundo plano e só uma recusa definitiva fecha o portal.
+    let previous = canKeepAccess(access, uid) ? access : null;
+    const block = () => {
+      previous = null;
+      setAccess(null);
+      setChecking(true);
+    };
+    setProfileError("");
+    if (previous) setChecking(false);
+    else block();
+    const settle = (outcome: CheckOutcome) => {
+      if (!live) return;
+      live = false;
+      clearTimeout(timer);
+      const next = settleAccess(previous, uid, outcome);
+      // Mantido: não regrava, para preservar um nome alterado nesse meio-tempo.
+      if (!next.revalidate) setAccess(next.access);
+      setProfileError(next.error);
+      setChecking(false);
+      if (next.revalidate)
+        again = setTimeout(() => setRetry((n) => n + 1), REVALIDATE_MS);
+    };
+    const timer = setTimeout(
+      () =>
+        settle({
+          type: "transient",
+          message:
+            "O serviço demorou para validar seu acesso. Tente novamente.",
+        }),
+      15000,
+    );
     void (async () => {
       try {
         const user = await db.auth.getUser(token);
@@ -134,8 +167,9 @@ export function AuthGate() {
           user.data.user?.id !== uid ||
           !user.data.user.email_confirmed_at
         )
-          throw new Error(
+          throw new CheckFailure(
             "Sua sessão não pôde ser validada. Entre novamente ou procure a administração.",
+            user.error ? failureType(user.error) : "refused",
           );
         const p = await db
           .from("profiles")
@@ -143,43 +177,56 @@ export function AuthGate() {
           .eq("id", uid)
           .single();
         if (p.error || !p.data || !validRole(p.data.role))
-          throw new Error(
+          throw new CheckFailure(
             "Não foi possível validar seu perfil. Tente novamente ou fale com a administração.",
+            p.error ? failureType(p.error, p.status) : "refused",
           );
         const aal = await db.auth.mfa.getAuthenticatorAssuranceLevel();
         if (aal.error || !aal.data)
-          throw new Error(
+          throw new CheckFailure(
             "Não foi possível verificar a segurança da sessão. Tente novamente.",
+            aal.error ? failureType(aal.error) : "refused",
           );
         let factor: string | null = null;
-        if (aal.data.nextLevel === "aal2" && aal.data.currentLevel !== "aal2") {
+        const mfaRequired =
+          aal.data.nextLevel === "aal2" ||
+          !!user.data.user.factors?.some((f) => f.status === "verified");
+        if (mfaRequired && aal.data.currentLevel !== "aal2") {
+          // Já se sabe que falta o segundo fator: fecha antes de consultá-lo,
+          // para que nem uma falha de rede mantenha a tela aberta.
+          if (live) block();
           const f = await db.auth.mfa.listFactors();
           if (f.error || !f.data?.totp[0])
-            throw new Error(
+            throw new CheckFailure(
               "Não foi possível consultar o autenticador. Procure a administração.",
+              "refused",
             );
           factor = f.data.totp[0].id;
         }
-        if (live) setAccess({ uid, token, profile: p.data as Profile, factor });
+        settle({
+          type: "granted",
+          access: { uid, profile: p.data as Profile, factor },
+        });
       } catch (e) {
-        if (live)
-          setProfileError(
-            e instanceof Error
-              ? e.message
-              : "Não foi possível validar seu acesso.",
-          );
-      } finally {
-        clearTimeout(timer);
-        if (live) setChecking(false);
+        settle(
+          e instanceof CheckFailure
+            ? { type: e.type, message: e.message }
+            : {
+                type: "transient",
+                message:
+                  "Não foi possível validar seu acesso. Verifique a internet e tente novamente.",
+              },
+        );
       }
     })();
     return () => {
       live = false;
       clearTimeout(timer);
+      clearTimeout(again);
     };
+    // `access` é lido só no início de cada verificação.
   }, [uid, token, retry]);
-  const checked =
-    access?.uid === uid && access?.token === token ? access : null;
+  const checked = uid && access?.uid === uid ? access : null;
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (busy || !supabase) return;

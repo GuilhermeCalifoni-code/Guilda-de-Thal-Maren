@@ -37,6 +37,7 @@ import {
   Monogram,
   ConfirmDialog,
 } from "../../components/ui";
+import { RecordError } from "../../components/ui/LanternaRecords";
 import { CharacterEditor } from "./CharacterEditor";
 const tabs = [
   "Visão geral",
@@ -482,6 +483,7 @@ export function CharactersScreen({
       data,
       loading,
       error: queryError,
+      refresh,
     } = usePortalData("characters", uid, profile.role),
     client = useQueryClient(),
     location = useLocation(),
@@ -559,7 +561,10 @@ export function CharactersScreen({
           <p>Seus aventureiros e suas histórias.</p>
         </div>
       </header>
-      {(error || queryError) && <Notice alert>{error || queryError}</Notice>}
+      {error && <Notice alert>{error}</Notice>}
+      {queryError && (
+        <RecordError error={queryError} retry={() => void refresh()} />
+      )}
       {notice && <Notice>{notice}</Notice>}
       {loading && !char && (
         <p role="status" className="portal-loading">
@@ -575,7 +580,11 @@ export function CharactersScreen({
               navigate("/personagens/" + encodeURIComponent(e.target.value))
             }
           >
-            {!chars.length && <option value="">Nenhum personagem</option>}
+            {!chars.length && (
+              <option value="">
+                {queryError ? "Personagens indisponíveis" : "Nenhum personagem"}
+              </option>
+            )}
             {chars.map((c) => (
               <option key={c.id} value={c.id}>
                 {c.name} · Nível {c.level}
@@ -632,7 +641,8 @@ export function CharactersScreen({
               levelUp={() => setConfirm(true)}
             />
           ) : (
-            !loading && (
+            !loading &&
+            !queryError && (
               <EmptyState
                 title={
                   id
