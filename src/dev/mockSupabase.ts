@@ -6,7 +6,11 @@ export function createMockSupabase() {
   const scenario =
     params.get("mock") || sessionStorage.getItem(marker) || "player";
   let role =
-    scenario === "gm" || scenario === "r3_gm"
+    scenario === "gm" ||
+    scenario === "r3_gm" ||
+    ["r4_gm", "r4_gm_reward", "r4_gm_no_credits", "r4_gm_past_due"].includes(
+      scenario,
+    )
       ? "gm"
       : scenario === "admin"
         ? "admin"
@@ -190,15 +194,30 @@ export function createMockSupabase() {
     { id: uid, display_name: "Guilherme", role: "player" },
     { id: gm, display_name: "Mestre Eridan", role: "gm" },
   ];
+  const staffRole = (name: string) =>
+    ["gm", "admin", "super_admin"].includes(name);
+  const newSubscription = (owner_id: string, ownerRole = "player"): Row => ({
+    owner_id,
+    plan: staffRole(ownerRole) ? "lendario" : null,
+    status: "active",
+    current_period_end: null,
+    provider: staffRole(ownerRole) ? "staff" : null,
+    provider_ref: null,
+    updated_at: today.toISOString(),
+  });
   const rows: Record<string, Row[]> = {
     profiles: [
       {
         id: uid,
         display_name: "Guilherme",
         role: scenario === "invalid_profile" ? "invalid" : role,
+        created_at: date(-10),
       },
       members[1],
     ],
+    guild_subscriptions: members.map((member) =>
+      newSubscription(member.id, member.id === uid ? role : member.role),
+    ),
     guild_characters: characters,
     guild_missions: missions,
     guild_reservations: [
@@ -443,6 +462,103 @@ export function createMockSupabase() {
         rows[key] = [];
     if (scenario === "r3_no_character") rows.guild_characters = [];
   }
+  if (scenario.startsWith("r4")) {
+    const isGM = role === "gm";
+    const displayName = isGM ? "Gus Califoni" : "Mira Solano";
+    Object.assign(rows.profiles[0], { display_name: displayName });
+    Object.assign(members[0], { display_name: displayName, role });
+    Object.assign(rows.guild_subscriptions[0], {
+      plan: isGM ? "lendario" : "explorador",
+      current_period_end: isGM
+        ? null
+        : date(scenario === "r4_past_due" ? -6 : 25),
+      status: ["r4_past_due", "r4_gm_past_due"].includes(scenario)
+        ? "past_due"
+        : scenario === "r4_canceled"
+          ? "canceled"
+          : "active",
+    });
+    rows.guild_credits[0].balance = 3;
+    if (scenario === "r4_gm_no_credits") rows.guild_credits = [];
+    // Keep the historical reservation independently cancellable (>48 hours).
+    missions[0].starts_at = new Date(
+      today.getTime() + 5 * 86400000,
+    ).toISOString();
+    if (isGM) {
+      missions[3].gm_id = uid;
+      missions[3].title = "A Torre Afundada";
+    }
+    if (scenario === "r4_gm_reward") {
+      // Deliberately inconsistent historical fixture for the server rejection check.
+      missions[3].starts_at = date(-1);
+      missions[3].booked = 1;
+      rows.guild_reservations.push({
+        id: "mock-r4-own-old",
+        owner_id: uid,
+        character_id: characters[0].id,
+        mission_id: missions[3].id,
+        status: "reserved",
+        peg_awarded: 0,
+        gold_awarded_cp: 0,
+      });
+    }
+    if (scenario === "r4_notices") {
+      rows.guild_notifications = [
+        [
+          "reservation",
+          "Sua reserva em A Ponte das Sombras foi confirmada.",
+          missions[0].id,
+        ],
+        ["cancellation", "Sua reserva foi cancelada.", missions[1].id],
+        ["vacancy", "Abriu uma vaga em Ruínas de Pedra Negra.", missions[2].id],
+        ["reward", "Sua recompensa foi registrada.", characters[0].id],
+        ["level", "Seu personagem pode subir de nível.", characters[0].id],
+        ["purchase", "O escudo foi entregue na mochila.", characters[0].id],
+        ["sheet", "O mestre revisou a ficha.", characters[0].id],
+        ["unknown", "A Guilda tem um aviso.", null],
+      ].map(([kind, message, target_id], i) => ({
+        id: "r4-notice-" + i,
+        kind,
+        message,
+        target_id,
+        read_at: i < 3 ? null : date(-i),
+        created_at: date(-i),
+      }));
+      rows.guild_purchases = Array.from({ length: 12 }, (_, i) => ({
+        id: "r4-purchase-" + i,
+        character_id: characters[0].id,
+        item_id: items[i % items.length].id,
+        price_cp: items[i % items.length].price_cp,
+        created_at: date(-i),
+      }));
+      rows.guild_purchases.push({
+        id: "r4-purchase-other",
+        character_id: characters[1].id,
+        item_id: items[0].id,
+        price_cp: 9999,
+        created_at: date(0),
+      });
+      const interrupted = mission(
+        "r4-interrupted",
+        "A travessia interrompida",
+        2,
+        -5,
+        3,
+        "closed",
+      );
+      missions.push(interrupted);
+      rows.guild_reports.push({
+        mission_id: interrupted.id,
+        result: "Interrompida",
+        narrative: "A companhia interrompeu a expedição e retornou à Guilda.",
+        created_at: date(-5),
+      });
+    }
+    if (scenario === "r4_missing_subscription")
+      rows.guild_subscriptions = rows.guild_subscriptions.filter(
+        (row) => row.owner_id !== uid,
+      );
+  }
   if (scenario === "empty") {
     rows.guild_characters = [];
     rows.guild_reservations = [];
@@ -482,6 +598,20 @@ export function createMockSupabase() {
     chat: [] as Row[],
   };
   const ok = (data: any = null) => ({ data, error: null });
+  const reject = (message: string, code = "P0001") => ({
+    data: null,
+    error: { code, message },
+  });
+  const isAdmin = () => role === "admin" || role === "super_admin";
+  const isStaff = () => staffRole(role);
+  const authorized = () =>
+    logged && (!enrolled || verified) && scenario !== "invalid_profile";
+  const ownSubscriptionActive = () =>
+    rows.guild_subscriptions.some(
+      (row) => row.owner_id === uid && row.status === "active",
+    );
+  const subscriptionDenied =
+    "Assinatura inativa: regularize para fazer novas reservas";
   const clone = (data: any) => structuredClone(data);
   const getRoom = () => ({
     ...room,
@@ -602,10 +732,41 @@ export function createMockSupabase() {
     from(table: string) {
       mockRequests.push(table);
       let result = clone(rows[table] || []) as Row[];
+      if (table === "guild_subscriptions")
+        result = authorized()
+          ? result.filter((row) => isAdmin() || row.owner_id === uid)
+          : [];
       let single = false;
+      let writeError = false;
+      let profileUpdate: string | undefined;
+      let ownProfileFilter = false;
       const q = {
         select: (_columns: string) => q,
+        // Only own display_name has direct UPDATE permission; subscriptions remain read-only.
+        insert: (_values: unknown) => {
+          writeError = true;
+          return q;
+        },
+        update: (values: unknown) => {
+          const v = values as Row;
+          if (
+            table === "profiles" &&
+            authorized() &&
+            Object.keys(v).length === 1 &&
+            typeof v.display_name === "string" &&
+            v.display_name.trim().length >= 1 &&
+            v.display_name.trim().length <= 80
+          )
+            profileUpdate = v.display_name.trim();
+          else writeError = true;
+          return q;
+        },
+        delete: () => {
+          writeError = true;
+          return q;
+        },
         eq: (key: string, value: unknown) => {
+          if (key === "id" && value === uid) ownProfileFilter = true;
           result = result.filter((r) => r[key] === value);
           return q;
         },
@@ -635,16 +796,41 @@ export function createMockSupabase() {
           single = true;
           return q;
         },
-        then: (resolve: (r: any) => void) =>
-          Promise.resolve(ok(single ? result[0] || null : result)).then(
-            resolve,
-          ),
+        then: (resolve: (r: any) => void) => {
+          if (profileUpdate !== undefined) {
+            if (!ownProfileFilter) writeError = true;
+            else {
+              const profile = rows.profiles.find((p) => p.id === uid);
+              if (profile) {
+                profile.display_name = profileUpdate;
+                members[0].display_name = profileUpdate;
+                result = [clone(profile)];
+              }
+            }
+          }
+          return Promise.resolve(
+            writeError
+              ? reject("Permissão insuficiente", "42501")
+              : ok(single ? result[0] || null : result),
+          ).then(resolve);
+        },
       };
       return q;
     },
     async rpc(name: string, args?: { a: string; b: Row }) {
       mockRequests.push(name);
       if (name === "guild_member_list") return ok(clone(members));
+      if (name === "guild_master_names") {
+        if (!authorized()) return reject("Acesso não autorizado", "42501");
+        const masterIds = new Set(
+          rows.guild_missions.map((mission) => mission.gm_id),
+        );
+        return ok(
+          rows.profiles
+            .filter((profile) => masterIds.has(profile.id))
+            .map(({ id, display_name }) => ({ id, display_name })),
+        );
+      }
       const a = args?.a,
         b = args?.b || {};
       mockActions.push({ name, a, b: clone(b) });
@@ -852,6 +1038,217 @@ export function createMockSupabase() {
         const c = rows.guild_characters.find((x) => x.id === b.character_id);
         if (c) c.level++;
       }
+      if (a === "subscription_set") {
+        if (!authorized()) return reject("Acesso não autorizado");
+        if (!isAdmin()) return reject("Acesso administrativo necessário");
+        const plan = b.plan ?? null;
+        if (
+          (plan !== null &&
+            !["aventureiro", "explorador", "veterano", "lendario"].includes(
+              plan,
+            )) ||
+          !["active", "past_due", "canceled"].includes(b.status)
+        )
+          return reject("Assinatura inválida", "23514");
+        if (!rows.profiles.some((profile) => profile.id === b.owner_id))
+          return reject("Perfil não encontrado", "23503");
+        const periodEnd =
+          b.current_period_end == null ? null : new Date(b.current_period_end);
+        if (periodEnd && !Number.isFinite(periodEnd.getTime()))
+          return reject("Data inválida", "22007");
+        let subscription = rows.guild_subscriptions.find(
+          (row) => row.owner_id === b.owner_id,
+        );
+        if (!subscription) {
+          subscription = newSubscription(b.owner_id);
+          rows.guild_subscriptions.push(subscription);
+        }
+        Object.assign(subscription, {
+          plan,
+          status: b.status,
+          current_period_end: periodEnd?.toISOString() ?? null,
+          updated_at: new Date().toISOString(),
+        });
+        rows.guild_events.push({
+          id: ++sequence,
+          actor_id: uid,
+          action: a,
+          target_id: b.owner_id,
+          created_at: new Date().toISOString(),
+        });
+        return ok({ ok: true, id: b.owner_id });
+      }
+      if (a === "sheet_review") {
+        if (!authorized()) return reject("Acesso não autorizado");
+        if (!isStaff()) return reject("Acesso restrito");
+        const c = rows.guild_characters.find(
+          (character) => character.id === b.id,
+        );
+        if (c?.owner_id === uid)
+          return reject("Você não pode revisar a ficha do próprio personagem");
+        if (
+          !c ||
+          (role === "gm" &&
+            !rows.guild_reservations.some(
+              (reservation) =>
+                reservation.character_id === c.id &&
+                ["reserved", "attended"].includes(reservation.status) &&
+                missions.some(
+                  (mission) =>
+                    mission.id === reservation.mission_id &&
+                    mission.gm_id === uid,
+                ),
+            ))
+        )
+          return reject("Ficha não disponível para revisão");
+        if (!["approved", "changes_requested"].includes(b.status))
+          return reject("Revisão inválida");
+        c.sheet_review = b.status;
+        rows.guild_notifications.push({
+          id: "mock-note-" + ++sequence,
+          owner_id: c.owner_id,
+          kind: "sheet",
+          message:
+            b.status === "approved"
+              ? "Seu registro de ficha foi aprovado."
+              : "Seu mestre solicitou uma revisão da ficha.",
+          target_id: c.id,
+          read_at: null,
+          created_at: new Date().toISOString(),
+        });
+        return ok({ ok: true, id: c.id });
+      }
+      if (a === "mission_close") {
+        if (!authorized()) return reject("Acesso não autorizado");
+        const m = missions.find((mission) => mission.id === b.mission_id);
+        if (
+          !m ||
+          m.status !== "open" ||
+          Date.parse(m.starts_at) > Date.now() ||
+          !isStaff() ||
+          (m.gm_id !== uid && !isAdmin())
+        )
+          return reject("Missão não pode ser encerrada");
+        const reservations = rows.guild_reservations.filter(
+          (r) => r.mission_id === m.id && r.status === "reserved",
+        );
+        if (reservations.some((r) => r.owner_id === uid))
+          return reject(
+            "Você não pode registrar recompensa do próprio personagem",
+          );
+        if (
+          !b.rewards ||
+          typeof b.rewards !== "object" ||
+          Array.isArray(b.rewards)
+        )
+          return reject("Informe as recompensas");
+        for (const r of reservations) {
+          const reward = b.rewards[r.id];
+          if (!reward) return reject("Informe presença e recompensa de todos");
+          const peg = Number(reward.peg),
+            gold = Number(reward.gold_cp ?? 0);
+          if (
+            reward.peg == null ||
+            !Number.isInteger(peg) ||
+            peg < 0 ||
+            peg > m.difficulty ||
+            !Number.isInteger(gold) ||
+            gold < 0 ||
+            gold > 100000000 ||
+            (peg === 0 && gold !== 0)
+          )
+            return reject("Recompensa inválida");
+        }
+        if (
+          !["Sucesso", "Sucesso parcial", "Fracasso", "Interrompida"].includes(
+            b.result,
+          ) ||
+          typeof b.narrative !== "string" ||
+          !b.narrative.trim() ||
+          b.narrative.trim().length > 10000
+        )
+          return reject("Relatório inválido", "23514");
+        for (const r of reservations) {
+          const reward = b.rewards[r.id];
+          const c = rows.guild_characters.find(
+            (character) => character.id === r.character_id,
+          );
+          const peg = Number(reward.peg),
+            gold = Number(reward.gold_cp ?? 0);
+          if (c) {
+            c.peg += peg;
+            c.gold_cp += gold;
+          }
+          Object.assign(r, {
+            status: peg > 0 ? "attended" : "absent",
+            peg_awarded: peg,
+            gold_awarded_cp: gold,
+          });
+        }
+        rows.guild_reports.push({
+          mission_id: m.id,
+          result: b.result,
+          narrative: b.narrative.trim(),
+          author_id: uid,
+          created_at: new Date().toISOString(),
+        });
+        m.status = "closed";
+        return ok({ ok: true, id: m.id });
+      }
+      if (a === "reserve" || a === "wait_join") {
+        if (!authorized()) return reject("Acesso não autorizado");
+        const m = missions.find((mission) => mission.id === b.mission_id);
+        if (m?.gm_id === uid) return reject("Você mestra este contrato");
+        if (
+          !m ||
+          m.status !== "open" ||
+          Date.parse(m.starts_at) <= Date.now() ||
+          (a === "reserve" ? m.booked >= m.capacity : m.booked < m.capacity)
+        )
+          return reject(
+            a === "reserve"
+              ? "Missão indisponível"
+              : "A lista de espera só está disponível para mesas lotadas",
+          );
+        if (!isStaff() && !ownSubscriptionActive())
+          return reject(subscriptionDenied);
+        const c = rows.guild_characters.find(
+          (character) =>
+            character.id === b.character_id && character.owner_id === uid,
+        );
+        if (!c || c.level < m.band || c.level > m.band + 3)
+          return reject(
+            a === "reserve"
+              ? "Personagem incompatível com a faixa de nível"
+              : "Personagem incompatível",
+          );
+        if (
+          rows.guild_reservations.some(
+            (r) =>
+              r.owner_id === uid &&
+              r.mission_id === m.id &&
+              r.status !== "canceled",
+          )
+        )
+          return reject("Você já possui uma reserva");
+        if (
+          a === "wait_join" &&
+          rows.guild_waitlist.some(
+            (r) =>
+              r.owner_id === uid &&
+              r.mission_id === m.id &&
+              r.status === "waiting",
+          )
+        )
+          return reject("Você já está na lista de espera");
+        const credits = rows.guild_credits.find((row) => row.owner_id === uid);
+        if (
+          a === "reserve" &&
+          !isStaff() &&
+          (!credits || (!credits.unlimited && credits.balance < 1))
+        )
+          return reject("Sem créditos no ciclo atual");
+      }
       if (a === "wait_join")
         rows.guild_waitlist.push({
           id: "mock-wait-new-" + ++sequence,
@@ -867,9 +1264,12 @@ export function createMockSupabase() {
       if (a === "reserve") {
         const m = missions.find((x) => x.id === b.mission_id);
         if (m) m.booked++;
-        if (!rows.guild_credits[0].unlimited) rows.guild_credits[0].balance--;
+        const credits = rows.guild_credits.find((row) => row.owner_id === uid);
+        const spent = !isStaff() && !!credits && !credits.unlimited;
+        if (spent && credits) credits.balance--;
         rows.guild_reservations.push({
           id: "mock-res-new-" + ++sequence,
+          spent,
           owner_id: uid,
           mission_id: b.mission_id,
           character_id: b.character_id,
@@ -886,14 +1286,42 @@ export function createMockSupabase() {
           r.status = "canceled";
           const m = missions.find((x) => x.id === r.mission_id);
           if (m) m.booked--;
-          if (!rows.guild_credits[0].unlimited) rows.guild_credits[0].balance++;
+          const credits = rows.guild_credits.find(
+            (row) => row.owner_id === uid,
+          );
+          // Older seeded reservations predate the explicit spent field.
+          if (credits && (r.spent ?? !credits.unlimited)) credits.balance++;
         }
       }
       return ok();
     },
     functions: {
-      invoke: async () =>
-        ok({
+      invoke: async (_name?: string, options?: { body?: Row }) => {
+        const request = options?.body;
+        if (request?.action === "create") {
+          if (!authorized() || role !== "super_admin")
+            return reject("Acesso restrito", "42501");
+          const name = String(request.display_name ?? "").trim();
+          if (
+            !name ||
+            name.length > 80 ||
+            !["player", "gm", "admin", "super_admin"].includes(request.role)
+          )
+            return reject("Dados de conta inválidos");
+          const profile = {
+            id: "mock-member-" + ++sequence,
+            display_name: name,
+            role: request.role,
+            created_at: new Date().toISOString(),
+          };
+          members.push(profile);
+          rows.profiles.push(profile);
+          rows.guild_subscriptions.push(
+            newSubscription(profile.id, profile.role),
+          );
+          return ok({ ok: true, audit: true });
+        }
+        return ok({
           accounts: members.map((m) => ({
             ...m,
             email: m.id + "@example.test",
@@ -902,7 +1330,8 @@ export function createMockSupabase() {
           hasMore: false,
           ok: true,
           audit: true,
-        }),
+        });
+      },
     },
   };
 }

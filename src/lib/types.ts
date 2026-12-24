@@ -38,6 +38,7 @@ export type Reservation = {
   owner_id: string;
   character_id: string;
   status: string;
+  spent?: boolean;
   peg_awarded: number;
   gold_awarded_cp: number;
 };
@@ -128,3 +129,13 @@ export type Data = {
   waitlist: Wait[];
   notifications: Notice[];
 };
+export type Subscription = {
+  owner_id: string;
+  plan: "aventureiro" | "explorador" | "veterano" | "lendario" | null;
+  status: "active" | "past_due" | "canceled";
+  current_period_end: string | null;
+  provider: string | null;
+  provider_ref: string | null;
+  updated_at: string;
+};
+export type MasterName = { id: string; display_name: string };

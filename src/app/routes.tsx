@@ -12,6 +12,7 @@ import { MasterScreen } from "../features/master/MasterScreen";
 import { AdminScreen } from "../features/admin/AdminScreen";
 export const paths: Record<string, string> = {
   home: "/",
+  profile: "/perfil",
   notifications: "/mensagens",
   missions: "/contratos",
   characters: "/personagens",

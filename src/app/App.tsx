@@ -19,6 +19,7 @@ import "../styles/lanterna/ui.css";
 import "../styles/lanterna/contracts.css";
 import "../styles/lanterna/characters.css";
 import "../styles/lanterna/round3.css";
+import "../styles/lanterna/round4.css";
 // The isolated showcase may be reviewed on Vercel previews; it never mounts
 // the mock Supabase client and is omitted from production deployments.
 declare const __LANTERNA_PREVIEW__: boolean;

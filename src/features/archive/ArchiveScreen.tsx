@@ -17,6 +17,8 @@ import {
   matchesText,
   narrativeExcerpt,
   resultTone,
+  chronicleResults,
+  resultLabel,
 } from "../../lib/lanternaRecords";
 import type { Mission, Report } from "../../lib/types";
 // The 640×720 sprite contains eight 320×180 frames (2 columns, 4 rows).
@@ -89,7 +91,11 @@ export function ArchiveScreen({
         report ? (
           <ReadingRecord
             title={title(report)}
-            meta={report.result + " · " + formatContractDate(report.created_at)}
+            meta={
+              resultLabel(report.result) +
+              " · " +
+              formatContractDate(report.created_at)
+            }
             art={mission(report)?.art ?? 7}
             body={report.narrative}
           />
@@ -144,7 +150,7 @@ export function ArchiveScreen({
                             <small
                               className={"ln-r3-result-" + resultTone(r.result)}
                             >
-                              {r.result}
+                              {resultLabel(r.result)}
                               {band(mission(r)) ? " · " + band(mission(r)) : ""}
                             </small>
                             <h3>{title(r)}</h3>
@@ -169,9 +175,9 @@ export function ArchiveScreen({
                 {plural(all.length, "expedição", "expedições")}
               </p>
               <div>
-                {["Sucesso", "Sucesso parcial", "Fracasso"].map((r) => (
+                {chronicleResults.map((r) => (
                   <div key={r} className={"ln-r3-result-" + resultTone(r)}>
-                    <small>{r}</small>
+                    <small>{resultLabel(r)}</small>
                     <strong>{all.filter((x) => x.result === r).length}</strong>
                   </div>
                 ))}

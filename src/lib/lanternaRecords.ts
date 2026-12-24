@@ -79,15 +79,73 @@ export function resultTone(result: string) {
         ? "danger"
         : "neutral";
 }
-export const noticeKinds: Record<
-  string,
-  { icon: string; title: string; contract: boolean }
-> = {
-  reservation: { icon: "✓", title: "Reserva confirmada", contract: true },
-  cancellation: { icon: "×", title: "Contrato cancelado", contract: true },
-  vacancy: { icon: "🔔︎", title: "Abriu uma vaga", contract: true },
+export const chronicleResults = [
+  "Sucesso",
+  "Sucesso parcial",
+  "Fracasso",
+  "Interrompida",
+] as const;
+export const resultLabel = (result: string) =>
+  chronicleResults.find((label) => label === result) ?? result;
+type NoticeKind = {
+  icon: string;
+  title: string;
+  contract: boolean;
+  link?: string;
+  path?: string;
 };
-export const noticeKind = (kind: string) =>
+export const noticeKinds: Record<string, NoticeKind> = {
+  reservation: {
+    icon: "✓",
+    title: "Reserva confirmada",
+    contract: true,
+    link: "Abrir o contrato",
+    path: "/contratos/",
+  },
+  cancellation: {
+    icon: "×",
+    title: "Reserva cancelada",
+    contract: true,
+    link: "Abrir o contrato",
+    path: "/contratos/",
+  },
+  vacancy: {
+    icon: "🔔︎",
+    title: "Abriu uma vaga",
+    contract: true,
+    link: "Abrir o contrato",
+    path: "/contratos/",
+  },
+  reward: {
+    icon: "◇",
+    title: "Recompensa recebida",
+    contract: false,
+    link: "Ver personagem",
+    path: "/personagens/",
+  },
+  level: {
+    icon: "↑",
+    title: "Nível disponível",
+    contract: false,
+    link: "Evoluir personagem",
+    path: "/personagens/",
+  },
+  purchase: {
+    icon: "◇",
+    title: "Compra entregue",
+    contract: false,
+    link: "Ver mochila",
+    path: "/personagens/",
+  },
+  sheet: {
+    icon: "✓",
+    title: "Ficha revisada",
+    contract: false,
+    link: "Ver ficha",
+    path: "/personagens/",
+  },
+};
+export const noticeKind = (kind: string): NoticeKind =>
   Object.hasOwn(noticeKinds, kind)
     ? noticeKinds[kind]
     : { icon: "◇", title: "Aviso da Guilda", contract: false };

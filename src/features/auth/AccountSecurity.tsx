@@ -1,8 +1,9 @@
-import { useState, useEffect, useRef, type FormEvent } from "react";
+import { useState, useEffect, type FormEvent } from "react";
 import { supabase } from "../../lib/supabase";
 import { passwordProblem } from "../../auth-utils.mjs";
-export function AccountSecurity({ close }: { close: () => void }) {
-  const ref = useRef<HTMLDialogElement>(null);
+import { Button } from "../../components/ui";
+export function AccountSecurity() {
+  const [passwordOpen, setPasswordOpen] = useState(false);
   const [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
     [notice, setNotice] = useState("");
@@ -17,13 +18,6 @@ export function AccountSecurity({ close }: { close: () => void }) {
   } | null>(null);
   const [code, setCode] = useState(""),
     [show, setShow] = useState(false);
-  useEffect(() => {
-    const el = ref.current;
-    el?.showModal();
-    return () => {
-      el?.close();
-    };
-  }, []);
   async function load() {
     if (!supabase) return;
     const { data, error } = await supabase.auth.mfa.listFactors();
@@ -73,6 +67,7 @@ export function AccountSecurity({ close }: { close: () => void }) {
         return;
       }
       form.reset();
+      setPasswordOpen(false);
       setNotice(
         "Senha alterada com sucesso. Guarde-a em um gerenciador de senhas.",
       );
@@ -129,28 +124,7 @@ export function AccountSecurity({ close }: { close: () => void }) {
     });
   }
   return (
-    <dialog
-      ref={ref}
-      className="account-security-dialog"
-      aria-labelledby="account-security-heading"
-      onCancel={(e) => {
-        e.preventDefault();
-        if (!busy && !enroll) close();
-      }}
-    >
-      <header>
-        <h2 id="account-security-heading">Segurança da conta</h2>
-        <p>Proteja o acesso à Guilda.</p>
-      </header>
-      <button
-        type="button"
-        className="security-close"
-        onClick={close}
-        disabled={busy || !!enroll}
-        aria-label="Fechar configurações de segurança"
-      >
-        ×
-      </button>
+    <div className="ln-profile-security">
       {error && (
         <p role="alert" className="notice error">
           {error}
@@ -162,61 +136,78 @@ export function AccountSecurity({ close }: { close: () => void }) {
         </p>
       )}
       <section>
-        <h3>Alterar senha</h3>
-        <p>Escolha uma senha exclusiva, com pelo menos 12 caracteres.</p>
-        <form onSubmit={change}>
-          <label>
-            Nova senha
-            <input
-              name="newPassword"
-              type={show ? "text" : "password"}
-              autoComplete="new-password"
-              minLength={12}
-              maxLength={72}
-              required
-            />
-          </label>
-          <label>
-            Confirmar nova senha
-            <input
-              name="confirmPassword"
-              type={show ? "text" : "password"}
-              autoComplete="new-password"
-              required
-            />
-          </label>
-          <label className="auth-check">
-            <input
-              type="checkbox"
-              checked={show}
-              onChange={(e) => setShow(e.target.checked)}
-            />{" "}
-            Mostrar senhas
-          </label>
-          <button type="submit" className="secondary" disabled={busy}>
-            Salvar nova senha
-          </button>
-        </form>
-      </section>
-      <section>
-        <h3>Autenticação em duas etapas</h3>
-        <p>
-          {!factorReady
-            ? "Consultando proteção…"
-            : factors.length
-              ? "Seu aplicativo autenticador está vinculado."
-              : "Ative um aplicativo autenticador TOTP para proteger futuros acessos."}
-        </p>
-        {factorReady && !factors.length && !enroll && (
-          <button
-            type="button"
-            className="secondary"
-            onClick={() => void start()}
+        <div className="ln-profile-security-row">
+          <span>Senha</span>
+          <Button
+            aria-expanded={passwordOpen}
+            onClick={() => setPasswordOpen(!passwordOpen)}
             disabled={busy}
           >
-            Configurar segundo fator
-          </button>
+            {" "}
+            {passwordOpen ? "Cancelar" : "Trocar senha"}{" "}
+          </Button>
+        </div>
+        {passwordOpen && (
+          <form onSubmit={change}>
+            <p>Escolha uma senha exclusiva, com pelo menos 12 caracteres.</p>
+            <label>
+              Nova senha
+              <input
+                name="newPassword"
+                type={show ? "text" : "password"}
+                autoComplete="new-password"
+                minLength={12}
+                maxLength={72}
+                required
+              />
+            </label>
+            <label>
+              Confirmar nova senha
+              <input
+                name="confirmPassword"
+                type={show ? "text" : "password"}
+                autoComplete="new-password"
+                required
+              />
+            </label>
+            <label className="auth-check">
+              <input
+                type="checkbox"
+                checked={show}
+                onChange={(e) => setShow(e.target.checked)}
+              />{" "}
+              Mostrar senhas
+            </label>
+            <Button type="submit" variant="primary" disabled={busy}>
+              Salvar nova senha
+            </Button>
+          </form>
         )}
+      </section>
+      <section>
+        <div className="ln-profile-security-row">
+          <div>
+            <span>Verificação em duas etapas</span>{" "}
+            <span
+              className={
+                "ln-profile-status " +
+                (factors.length ? "ln-profile-status-ok" : "")
+              }
+            >
+              {!factorReady
+                ? "Consultando…"
+                : factors.length
+                  ? "Ligada"
+                  : "Desligada"}
+            </span>
+            <p>Pede um código do app autenticador a cada entrada.</p>
+          </div>
+          {factorReady && !factors.length && !enroll && (
+            <Button onClick={() => void start()} disabled={busy}>
+              Ligar
+            </Button>
+          )}
+        </div>
         {enroll && (
           <div className="auth-enrollment">
             <p>
@@ -246,50 +237,47 @@ export function AccountSecurity({ close }: { close: () => void }) {
                   required
                 />
               </label>
-              <button type="submit" className="secondary" disabled={busy}>
+              <Button type="submit" variant="primary" disabled={busy}>
                 Confirmar proteção
-              </button>
-              <button
-                type="button"
-                className="link"
-                disabled={busy}
-                onClick={() => void cancelEnroll()}
-              >
+              </Button>
+              <Button disabled={busy} onClick={() => void cancelEnroll()}>
                 Cancelar configuração
-              </button>
+              </Button>
             </form>
           </div>
         )}
-        <p className="safe">
-          Perdeu o autenticador? Procure a administração. Não compartilhe senhas
-          ou códigos.
-        </p>
+        <details className="ln-profile-security-help">
+          <summary>Perdeu o autenticador?</summary>
+          <p>Procure a administração. Não compartilhe senhas ou códigos.</p>
+        </details>
       </section>
       <section>
-        <h3>Outros dispositivos</h3>
-        <p>
-          Encerre as sessões de outros dispositivos, mantendo este acesso.
-          Tokens já emitidos podem continuar válidos até expirar.
-        </p>
-        <button
-          type="button"
-          className="secondary"
-          disabled={busy}
-          onClick={() => {
-            if (window.confirm("Encerrar as sessões dos outros dispositivos?"))
-              void run(async () => {
-                if (!supabase) return;
-                const { error } = await supabase.auth.signOut({
-                  scope: "others",
+        <details className="ln-profile-security-help">
+          <summary>Outros dispositivos</summary>
+          <p>
+            Encerre as sessões de outros dispositivos, mantendo este acesso.
+            Tokens já emitidos podem continuar válidos até expirar.
+          </p>
+          <Button
+            disabled={busy}
+            onClick={() => {
+              if (
+                window.confirm("Encerrar as sessões dos outros dispositivos?")
+              )
+                void run(async () => {
+                  if (!supabase) return;
+                  const { error } = await supabase.auth.signOut({
+                    scope: "others",
+                  });
+                  if (error) throw error;
+                  setNotice("Sessões dos outros dispositivos revogadas.");
                 });
-                if (error) throw error;
-                setNotice("Sessões dos outros dispositivos revogadas.");
-              });
-          }}
-        >
-          Encerrar outras sessões
-        </button>
+            }}
+          >
+            Encerrar outras sessões
+          </Button>
+        </details>
       </section>
-    </dialog>
+    </div>
   );
 }

@@ -1,0 +1,140 @@
+# Guilda de Thal'Maren — guia do projeto para o Claude Code
+
+Portal privado de uma guilda de RPG persistente de D&D 5e (regras de 2014). O jogador assina um plano, cria personagens, reserva contratos (sessões únicas, as "oneshots") com um mestre e joga numa mesa virtual (VTT) dentro do próprio site.
+
+O dono do projeto é o Guilherme. O planejamento, o desenho das telas e a revisão acontecem numa conversa separada com o Claude. As sessões do Claude Code executam as rodadas a partir de um prompt pronto.
+
+## Links
+
+| O quê | Onde |
+|---|---|
+| Repositório | https://github.com/GuilhermeCalifoni-code/Guilda-de-Thal-Maren |
+| Site em produção | https://guilda-thalmaren.vercel.app |
+| Banco (Supabase) | https://supabase.com/dashboard/project/wyhpimjeymnabszkmdrx |
+| Projeto na Vercel | `guilda-thalmaren`, conectado ao GitHub: a `main` publica em produção e cada pull request ganha um preview |
+
+## Regras que nunca mudam
+
+1. **Nunca faça merge.** Trabalhe numa branch, abra o pull request e pare. O merge é do Guilherme.
+2. **Nunca aplique nada no banco de produção.** Mudança no banco vai numa migração no repositório. O Claude da conversa de planejamento revisa, testa e aplica, só com o ok do Guilherme.
+3. **O VTT não muda,** a não ser que o prompt da rodada peça. Isso cobre `src/vtt.css`, `src/features/vtt/*`, `src/vtt-utils.mjs` e a rota `/mesa/:missionId`. No fim de toda rodada, rode o checklist de regressão do VTT (está nos relatórios em `docs/`).
+4. **`src/features/usePortalFeature.tsx` não passa de 237 linhas.** Um teste de congelamento confere isso. Lógica nova vai para a própria tela, para `src/lib` ou para `src/components/ui`.
+5. **Sem dependência nova** e sem serviço novo (Storage, Realtime, tarefas agendadas, Edge Functions), a menos que o prompt diga que foi aprovado.
+6. **Pare no fim de cada etapa** que o prompt definir e mande o relatório. Não comece a etapa seguinte sem autorização.
+7. **Nada de segredo no repositório.** As variáveis `VITE_SUPABASE_URL` e `VITE_SUPABASE_PUBLISHABLE_KEY` ficam na Vercel.
+
+## Stack
+
+- React 19, TypeScript, Vite, react-router e @tanstack/react-query.
+- Supabase: Auth, Postgres 17 com segurança por linha e funções no servidor.
+- Vercel.
+- Fontes locais via @fontsource, porque a política de segurança do site bloqueia CDNs: Cinzel (títulos), Alegreya Sans (interface) e Alegreya (só para leitura longa).
+
+## Comandos
+
+| Comando | Para quê |
+|---|---|
+| `npm run dev` | Servidor local. Com `VITE_MOCK=1`, usa dados de teste em vez do banco. |
+| `npm test` | Testes (`node --test tests/*.test.mjs`). |
+| `npm run build` | Testes, `tsc --noEmit` e build. Tem de passar antes de qualquer pull request. |
+| `npm run shots` | Capturas de tela das rotas. |
+
+**Modo de teste:** rode `VITE_MOCK=1 npm run dev` e abra a rota com `?mock=<cenário>`. Cenários existentes: `login`, `player`, `gm`, `admin`, `super_admin`, `r2*`, `r3*`, `r4`, `r4_gm`, `r4_gm_no_credits`, `r4_gm_past_due`, `r4_gm_reward`, `r4_past_due`, `r4_canceled`, `r4_missing_subscription` e `r4_notices`. Toda tela nova precisa funcionar no modo de teste, e regra nova do servidor precisa ser espelhada em `src/dev/mockSupabase.ts`.
+
+## Estrutura
+
+- `src/app/`: rotas (`routes.tsx`), layout, papéis (`roles.ts`) e o cabeçalho (`shell/`).
+- `src/features/<tela>/`: uma pasta por tela.
+  - Do jogador: `home` (Salão), `missions` (Contratos), `characters`, `market`, `library`, `rumors`, `archive` (Crônicas), `notifications` (Mensagens) e `profile`.
+  - Da staff: `master`, `admin` e `accounts`.
+  - E a mesa: `vtt`.
+- `src/components/ui/`: peças comuns (PageHeader, FilterChips, SideNav, EmptyState, Skeleton, Toast, Sheet, ActiveCharacter).
+- `src/lib/`: regras do front, como `contractAction.ts` (estado do botão de cada contrato), `format.ts` (`plural()`, datas curtas, `relativeTime()`) e `activeCharacter.ts`.
+- `src/styles/lanterna/`: a linguagem visual atual (`tokens.css` e `ui.css`).
+- `src/styles/legacy-admin.css` e os `.css` antigos na raiz de `src/`: só as telas de staff ainda usam. Não acrescente nada neles.
+- `supabase/migrations/`: migrações versionadas. `supabase/tests/`: scripts SQL de verificação.
+- `docs/redesign-rodada-N.md`: relatório de cada rodada.
+- `scripts/`: verificações por rodada, capturas e o relatório de uso de CSS.
+
+## Linguagem visual: Lanterna
+
+- **Só tokens.** Use as variáveis de `src/styles/lanterna/tokens.css` (`--ln-bg`, `--ln-surface`, `--ln-brass`, `--ln-text`, `--ln-muted`, `--ln-ok`, `--ln-warn`, `--ln-danger`, `--ln-alert`, `--ln-mode-master` etc.). Nada de hex solto em tela. Se faltar uma cor, crie um token com nome semântico.
+- **Acessibilidade:**
+  - contraste mínimo de 4,5:1, inclusive em texto apagado;
+  - alvos de toque de 44 px;
+  - foco visível em `--ln-brass-hi`;
+  - tudo utilizável só pelo teclado.
+- **Movimento:** só para dar continuidade, com os tokens `--ln-dur-*`. Com `prefers-reduced-motion: reduce`, nada se desloca.
+- **Textos:**
+  - plural sempre com `plural()`, nunca "1 itens";
+  - datas no formato curto ("Sex, 25 dez · 18h");
+  - textos em português do Brasil, no tom da Guilda.
+- **Sem rolagem horizontal** em 360 e 390 px.
+- O Guilherme acha as telas "quadradas demais". Prefira separar seções com linha e ornamento em vez de caixas, e a sensação de saga a cara de painel de sistema.
+
+## Banco: como funciona
+
+- **Ninguém grava direto nas tabelas.** Toda mudança passa por funções em `private.*` com `security definer` e `set search_path to ''`. O front chama a versão pública em `public.*`, que é uma função SQL que só repassa para a privada: `guild_action`, `guild_edit`, `guild_extra`, `guild_vtt`, `guild_member_list` e `guild_master_names`.
+- **Em toda função nova:** `revoke all ... from public, anon, authenticated` e `grant execute ... to authenticated`.
+- **Leitura:** a segurança por linha libera o que é público para todo membro (contratos, relatórios, itens, verbetes, boatos). Do resto, cada um só lê o que é seu: personagens, reservas, créditos, mensagens, compras e assinatura.
+- **Perfis:** o jogador só lê o próprio perfil. O nome dos mestres vem de `guild_master_names()`.
+- **Mensagens automáticas:** gatilhos no banco geram as mensagens do jogador. São sete tipos: `reservation`, `cancellation`, `vacancy`, `reward`, `level`, `purchase` e `sheet`.
+
+**Fluxo de uma migração:**
+1. Crie o arquivo em `supabase/migrations/AAAAMMDDHHMMSS_nome.sql`.
+2. Ela precisa ser compatível com o site em produção: só acrescenta, sem renomear nem remover nada que o front atual use. O preview da Vercel usa o banco de produção.
+3. Não use `begin;` nem `commit;`. Quem aplica abre a transação.
+4. Escreva o script de verificação em `supabase/tests/rodada-N.sql`, com contas fictícias, `set local role authenticated`, `request.jwt.claims` e `rollback` no fim.
+5. Entregue sem aplicar. Depois de aplicada, renomeie o arquivo para a versão que o Supabase registrou.
+
+## Regras do jogo (regulamento da Guilda)
+
+- **PEG** (Pontos de Experiência da Guilda) substitui o XP. O mestre dá de 0 até a dificuldade do contrato: fácil 1, média 2, difícil 3, mortal 4. Ausente recebe 0.
+- **Níveis** pela tabela de PEG: `0, 6, 14, 24, 36, 50, 66, 84, 104, 126, 150, 176, 204, 234, 266, 300, 336, 374, 414, 456`. Os pontos não são descontados ao subir.
+- **Reserva:**
+  - gasta 1 crédito do plano;
+  - cancelamento até 48 horas antes, com devolução do crédito se for do mesmo mês;
+  - contrato lotado tem fila de espera.
+- **Planos mensais:** Aventureiro (2 créditos, R$ 59,90), Explorador (4, R$ 109,90), Veterano (6, R$ 149,90) e Lendário (ilimitado, R$ 199,90).
+- **Staff não paga.** Mestre, ADM e Super ADM têm o Lendário de cortesia. A regra vale pelo cargo no momento da ação, e não pela assinatura.
+- **Mestre também é jogador.** Mas ninguém reserva o próprio contrato, revisa a própria ficha ou dá recompensa ao próprio personagem.
+- **Assinatura** em `guild_subscriptions`, com as situações `active`, `past_due` e `canceled`. Fora de `active`, o jogador comum não faz reserva nova, mas cancela e joga as reservas que já tem.
+- **Boatos:** qualquer membro conta. Só o Super ADM confirma ou contesta.
+
+**Decidido para as próximas fases:**
+- O contrato vai ter um nível de sessão e aceitar personagens de 1 nível abaixo a 1 acima. A faixa (Iniciantes 1–4 etc.) vira só um rótulo.
+- Reservar exige a ficha pronta para jogar, mas não aprovada.
+
+## Situação atual
+
+- **Em produção:** V0.12.0. As telas de jogador estão todas na Lanterna.
+- **A migração da Rodada 4** (`20261221213550_guild_rodada4_conta_papeis`) já está aplicada no banco.
+- **O script SQL da Rodada 4 foi executado,** apesar de `docs/redesign-rodada-4.md` dizer o contrário. Rodou em produção dentro de uma transação desfeita no fim, e todos os casos passaram antes da migração ser aplicada.
+- **Rodada 4 (conta e papéis), pronta para merge:** branch `redesign/rodada-4`, [pull request #3](https://github.com/GuilhermeCalifoni-code/Guilda-de-Thal-Maren/pull/3), versão V0.13.0. Traz:
+  - página de perfil `/perfil`;
+  - modo jogador e modo mestre;
+  - cortesia para staff;
+  - contrato do próprio mestre;
+  - os sete tipos de mensagem;
+  - "Interrompida" nas Crônicas;
+  - compras recentes na ficha;
+  - créditos bloqueados para quem está em atraso.
+
+  Falta só o teste do Guilherme no preview e o merge.
+- **Próximas fases**, uma rodada por vez:
+  1. mural: nível ±1, ficha pronta, penalidades e o mural com cara de saga;
+  2. economia: extrato de ouro e PEG, promoções e devolução de compra;
+  3. personagem: assistente de criação e de evolução, só com o conteúdo do SRD 5.1;
+  4. mensagens: canal do contrato e chamados de suporte.
+- **Dependem de aprovação da chefia:** pagamento pelo Asaas, tarefa agendada com e-mail (confirmação da reserva 3 horas antes) e armazenamento de imagens (retratos).
+
+## Relatório de cada etapa
+
+No fim de cada etapa, mande:
+- o que foi feito e o que ficou de fora, com o motivo;
+- o resultado de `npm run build`;
+- as capturas pedidas (390 e 1440 px);
+- a confirmação de que não há rolagem horizontal em 360 e 390 px;
+- o checklist do VTT;
+- a contagem de linhas de `usePortalFeature.tsx`;
+- os links do commit, do pull request e do preview da Vercel.

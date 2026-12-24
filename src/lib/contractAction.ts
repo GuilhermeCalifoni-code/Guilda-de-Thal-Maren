@@ -1,7 +1,22 @@
-import type { Mission, Char, Credit, Reservation, Wait } from "./types";
+import type {
+  Mission,
+  Char,
+  Credit,
+  Reservation,
+  Wait,
+  Subscription,
+} from "./types";
 import { fmt, plural } from "./format.ts";
 export type ContractStatus =
-  "open" | "reserved" | "full" | "waiting" | "awaiting" | "closed" | "canceled";
+  | "open"
+  | "reserved"
+  | "full"
+  | "waiting"
+  | "awaiting"
+  | "closed"
+  | "canceled"
+  | "own"
+  | "inactive";
 export type ContractAction = {
   status: ContractStatus;
   kind:
@@ -55,8 +70,16 @@ export function getContractAction({
   wait,
   roomOpen = false,
   now,
+  uid,
+  staff = false,
+  subscription = "active",
+  subscriptionReady = true,
 }: {
   mission: Mission;
+  uid?: string;
+  staff?: boolean;
+  subscription?: Subscription["status"] | null;
+  subscriptionReady?: boolean;
   character?: Char;
   wallet?: Credit;
   reservation?: Reservation;
@@ -128,6 +151,35 @@ export function getContractAction({
       label: "Sair da lista de espera",
       variant: "secondary",
     };
+  if (uid && m.gm_id === uid)
+    return {
+      status: "own",
+      kind: "disabled",
+      label: "Você mestra este contrato",
+      legend:
+        "Mestres não reservam vagas nas próprias mesas. Para editar o contrato ou ver quem reservou, use o modo mestre.",
+      to: "/mestres",
+    };
+  if (!staff && !subscriptionReady)
+    return {
+      ...base,
+      kind: "disabled",
+      label: "Consultando assinatura",
+      legend: "Aguarde a confirmação da situação da conta.",
+    };
+  if (!staff && subscription !== "active")
+    return {
+      status: "inactive",
+      kind: "disabled",
+      label:
+        subscription === "past_due"
+          ? "Assinatura em atraso"
+          : subscription === "canceled"
+            ? "Assinatura cancelada"
+            : "Assinatura inativa",
+      legend:
+        "Você não pode fazer reservas novas até regularizar. Suas reservas atuais continuam valendo.",
+    };
   if (!c)
     return {
       ...base,
@@ -152,7 +204,7 @@ export function getContractAction({
       variant: "secondary",
       legend: "Não usa crédito. Avisamos se abrir uma vaga.",
     };
-  if (!wallet?.unlimited && (wallet?.balance ?? 0) <= 0)
+  if (!staff && !wallet?.unlimited && (wallet?.balance ?? 0) <= 0)
     return {
       ...base,
       kind: "disabled",
@@ -165,12 +217,13 @@ export function getContractAction({
     kind: "reserve",
     label: "Reservar com " + c.name,
     variant: "primary",
-    legend: wallet?.unlimited
-      ? "Plano ilimitado"
-      : "Usa 1 crédito · " +
-        plural(balance, "resta", "restam") +
-        " " +
-        balance +
-        " neste mês",
+    legend:
+      staff || wallet?.unlimited
+        ? "Créditos ilimitados"
+        : "Usa 1 crédito · " +
+          plural(balance, "resta", "restam") +
+          " " +
+          balance +
+          " neste mês",
   };
 }

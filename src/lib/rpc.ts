@@ -81,6 +81,10 @@ export async function invalidateAction(
 ) {
   const keys = new Set(affected[action] || []);
   if (role === "admin" || role === "super_admin") keys.add("events");
+  if (action === "mission_create")
+    await client.invalidateQueries({
+      queryKey: ["guild-master-names", uid, role],
+    });
   await Promise.all(
     [...keys].map((key) =>
       client.invalidateQueries({ queryKey: resourceKey({ uid, role }, key) }),

@@ -1,5 +1,5 @@
 export type Role = "player" | "gm" | "admin" | "super_admin";
-export type Profile = { display_name: string; role: Role };
+export type Profile = { display_name: string; role: Role; created_at?: string };
 export const roleNames: Record<Role, string> = {
   player: "Jogador",
   gm: "Mestre",
@@ -25,6 +25,12 @@ export const sections: Section[] = [
     label: "Salão",
     icon: "home",
     desc: "Visão geral da sua jornada.",
+  },
+  {
+    id: "profile",
+    label: "Perfil",
+    icon: "character",
+    desc: "Seu registro na Guilda.",
   },
   {
     id: "notifications",

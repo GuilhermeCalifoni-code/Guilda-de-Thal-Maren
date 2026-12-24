@@ -7,6 +7,7 @@ import type { Notice } from "../../lib/types";
 import { paths } from "../routes";
 import { rank, roleNames, sections, type Profile } from "../roles";
 import { ShellIcon } from "./Icon";
+import { ModeSwitch, useMode } from "./Mode";
 
 const mainIds = [
   "home",
@@ -20,14 +21,12 @@ const mainIds = [
 export function Header({
   uid,
   profile,
-  onSecurity,
   onLogout,
   logoutBusy,
   logoutError,
 }: {
   uid: string;
   profile: Profile;
-  onSecurity: () => void;
   onLogout: () => void;
   logoutBusy: boolean;
   logoutError: string;
@@ -39,12 +38,15 @@ export function Header({
   const unread = ((notices.data || []) as Notice[]).filter(
     (n) => !n.read_at,
   ).length;
-  const destinations = mainIds.map((id) =>
-    sections.find((section) => section.id === id)!,
-  );
-  const management = sections.filter(
-    (section) => section.min !== undefined && rank[profile.role] >= section.min,
-  );
+  const { mode } = useMode();
+  const staff = rank[profile.role] >= 1;
+  const ids =
+    mode === "master"
+      ? ["master", "admin", "accounts", "library", "rumors", "archive"]
+      : mainIds;
+  const destinations = ids
+    .map((id) => sections.find((section) => section.id === id)!)
+    .filter((section) => rank[profile.role] >= (section.min ?? 0));
   const initials =
     profile.display_name
       .trim()
@@ -93,18 +95,29 @@ export function Header({
       </NavLink>
     ));
   return (
-    <header ref={root} className="ln-header">
-      <Link className="ln-brand" aria-label="Salão" to="/">
-        <img
-          src="/assets/guild-mark.webp"
-          alt="Guilda de Thal’Maren"
-          height={48}
-        />
-      </Link>
+    <header
+      ref={root}
+      className={
+        "ln-header" +
+        (staff ? " ln-header-staff" : "") +
+        (mode === "master" ? " ln-header-master" : "")
+      }
+    >
+      <div className="ln-brand-group">
+        <Link className="ln-brand" aria-label="Salão" to="/">
+          <img
+            src="/assets/guild-mark.webp"
+            alt="Guilda de Thal’Maren"
+            height={48}
+          />
+        </Link>
+        {mode === "master" && <span className="ln-mode-mark">Modo mestre</span>}
+      </div>
       <nav className="ln-nav" aria-label="Navegação principal">
         {list()}
       </nav>
       <div className="ln-header-actions">
+        {staff && <ModeSwitch className="ln-mode-desktop" />}
         <button
           className="ln-round ln-menu-toggle"
           type="button"
@@ -154,25 +167,19 @@ export function Header({
         <div id="ln-avatar-menu" className="ln-popup ln-avatar-menu">
           <div className="ln-account-name">
             <strong>{profile.display_name}</strong>
-            <span>{roleNames[profile.role]}</span>
+            <span>
+              {staff ? "Jogador e " + roleNames[profile.role] : "Jogador"}
+            </span>
           </div>
-          <button
-            onClick={() => {
-              setMenu(null);
-              onSecurity();
-            }}
-          >
-            <ShellIcon name="shield" size={20} /> Segurança da conta
-          </button>
-          {management.map((section) => (
-            <NavLink
-              key={section.id}
-              to={paths[section.id]}
-              onClick={() => setMenu(null)}
-            >
-              {section.label}
-            </NavLink>
-          ))}
+          {staff && (
+            <div className="ln-account-mode">
+              <span>Modo de uso</span>
+              <ModeSwitch />
+            </div>
+          )}
+          <NavLink to="/perfil" onClick={() => setMenu(null)}>
+            Meu perfil
+          </NavLink>
           <button
             onClick={() => {
               if (canLeaveDraft()) onLogout();

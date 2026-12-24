@@ -9,8 +9,16 @@ import {
   useReports,
   useRumors,
   useCredits,
+  useMasterNames,
+  useSubscription,
 } from "../../lib/queries";
 import { formatContractDate, money, plural } from "../../lib/format";
+import {
+  effectiveWallet,
+  isStaff,
+  subscriptionStatus,
+} from "../../lib/account";
+import { SubscriptionNotice } from "../profile/SubscriptionNotice";
 import { peg } from "../../lib/rules";
 import { supabase } from "../../lib/supabase";
 import type {
@@ -68,23 +76,8 @@ export function HomeScreen({
     refetchInterval: 30000,
     retry: false,
   });
-  const master = useQuery({
-    queryKey: ["guild-master-name", uid, next?.gm_id],
-    enabled: !!supabase && !!next && next.gm_id !== uid,
-    queryFn: async () => {
-      if (!supabase || !next) return null;
-      const result = await supabase
-        .from("profiles")
-        .select("display_name")
-        .eq("id", next.gm_id)
-        .single();
-      return result.error
-        ? null
-        : (result.data?.display_name as string | undefined);
-    },
-    staleTime: 30000,
-    retry: false,
-  });
+  const masterNames = useMasterNames(scope);
+  const subscription = useSubscription(scope, !isStaff(profile.role));
   const upcomingHours = next
     ? Math.max(0, Math.floor((Date.parse(next.starts_at) - now) / 3600000))
     : 0;
@@ -93,11 +86,14 @@ export function HomeScreen({
       !!char &&
       char.level >= m.band &&
       char.level <= m.band + 3 &&
+      m.gm_id !== uid &&
       m.booked < m.capacity &&
       !reserved.has(m.id),
   ).length;
-  const wallet = ((credits.data || []) as Credit[]).find(
-    (c) => c.owner_id === uid,
+  const wallet = effectiveWallet(
+    profile.role,
+    ((credits.data || []) as Credit[]).find((c) => c.owner_id === uid),
+    uid,
   );
   const balance = wallet?.balance ?? 0;
   const reportCount = ((reports.data || []) as Report[]).length;
@@ -171,120 +167,133 @@ export function HomeScreen({
     },
   ];
   return (
-    <section className="ln-hall" aria-label="Salão interativo da Guilda">
-      <div className="ln-hall-scene" aria-hidden="true" />
-      <aside className="ln-next-table" aria-label="Sua próxima mesa">
-        {error && (
-          <p role="alert" className="ln-hall-error">
-            Não foi possível carregar todos os registros.{" "}
-            <button
-              className="ln-text-button"
-              onClick={() => dataQueries.forEach((q) => void q.refetch())}
-            >
-              Tentar novamente
-            </button>
-          </p>
+    <>
+      <SubscriptionNotice
+        role={profile.role}
+        status={subscriptionStatus(
+          profile.role,
+          subscription.data ?? undefined,
         )}
-        {loading && !next ? (
-          <p role="status">Consultando registros…</p>
-        ) : next ? (
-          <>
-            <p className="ln-panel-kicker">
-              <ShellIcon name="clock" size={16} /> Sua próxima mesa · em{" "}
-              {Math.floor(upcomingHours / 24)}d {upcomingHours % 24}h
+        ready={subscription.isSuccess}
+      />
+      <section className="ln-hall" aria-label="Salão interativo da Guilda">
+        <div className="ln-hall-scene" aria-hidden="true" />
+        <aside className="ln-next-table" aria-label="Sua próxima mesa">
+          {error && (
+            <p role="alert" className="ln-hall-error">
+              Não foi possível carregar todos os registros.{" "}
+              <button
+                className="ln-text-button"
+                onClick={() => dataQueries.forEach((q) => void q.refetch())}
+              >
+                Tentar novamente
+              </button>
             </p>
-            <h2>{next.title}</h2>
-            <p className="ln-next-meta">
-              <ShellIcon name="calendar" size={17} />
-              {formatContractDate(next.starts_at)}
-            </p>
-            <p className="ln-next-meta">
-              <ShellIcon name="characters" size={17} />
-              {next.gm_id === uid
-                ? profile.display_name
-                : master.data || "Mestre da Guilda"}
-            </p>
-            <Link
-              className="ln-primary-link"
-              to={
-                room.data?.open
-                  ? "/mesa/" + encodeURIComponent(next.id)
-                  : "/contratos/" + encodeURIComponent(next.id)
-              }
-            >
-              {room.data?.open ? "Entrar na mesa" : "Ver contrato"}{" "}
-              <ShellIcon name="arrow" size={18} />
-            </Link>
-          </>
-        ) : (
-          <>
-            <p className="ln-panel-kicker">
-              <ShellIcon name="clock" size={16} /> Sua próxima mesa
-            </p>
-            <h2>Nenhuma mesa marcada</h2>
-            <Link className="ln-primary-link" to="/contratos">
-              Ver contratos <ShellIcon name="arrow" size={18} />
-            </Link>
-          </>
-        )}
-      </aside>
-      <div className="ln-hall-places" aria-label="Locais da Guilda">
-        {destinations.map((d) => (
-          <Link key={d.id} to={d.url} className={"ln-place ln-place-" + d.id}>
-            <span className="ln-emblem">
-              <ShellIcon name={d.id} size={24} />
-            </span>
-            <span className="ln-place-plaque">
-              <strong>{d.name}</strong>
-              <small>{d.live}</small>
-            </span>
-          </Link>
-        ))}
-      </div>
-      <Link
-        className="ln-character-pill"
-        to={
-          char ? "/personagens/" + encodeURIComponent(char.id) : "/personagens"
-        }
-      >
-        <span className="ln-peg-ring">
-          <svg width="48" height="48" viewBox="0 0 48 48" aria-hidden="true">
-            <circle
-              cx="24"
-              cy="24"
-              r="20"
-              stroke="var(--ln-line-strong)"
-              fill="none"
-              strokeWidth="3"
-            />
-            <circle
-              cx="24"
-              cy="24"
-              r="20"
-              stroke="var(--ln-brass)"
-              fill="none"
-              strokeWidth="3"
-              pathLength="100"
-              strokeDasharray={progress * 100 + " 100"}
-              transform="rotate(-90 24 24)"
-              strokeLinecap="round"
-            />
-          </svg>
-          <span>{char ? char.level : "+"}</span>
-        </span>
-        <span>
-          <strong>{char ? char.name : "Crie seu primeiro personagem"}</strong>
-          {char && (
-            <small>
-              {char.peg}/{nextPeg} PEG · {money(char.gold_cp)} ·{" "}
-              {wallet?.unlimited
-                ? "Créditos ilimitados"
-                : `${balance} ${plural(balance, "crédito", "créditos")}`}
-            </small>
           )}
-        </span>
-        <ShellIcon name="arrow" size={18} />
-      </Link>
-    </section>
+          {loading && !next ? (
+            <p role="status">Consultando registros…</p>
+          ) : next ? (
+            <>
+              <p className="ln-panel-kicker">
+                <ShellIcon name="clock" size={16} /> Sua próxima mesa · em{" "}
+                {Math.floor(upcomingHours / 24)}d {upcomingHours % 24}h
+              </p>
+              <h2>{next.title}</h2>
+              <p className="ln-next-meta">
+                <ShellIcon name="calendar" size={17} />
+                {formatContractDate(next.starts_at)}
+              </p>
+              <p className="ln-next-meta">
+                <ShellIcon name="characters" size={17} />
+                {next.gm_id === uid
+                  ? profile.display_name
+                  : masterNames.data?.find((m) => m.id === next.gm_id)
+                      ?.display_name || "Mestre da Guilda"}
+              </p>
+              <Link
+                className="ln-primary-link"
+                to={
+                  room.data?.open
+                    ? "/mesa/" + encodeURIComponent(next.id)
+                    : "/contratos/" + encodeURIComponent(next.id)
+                }
+              >
+                {room.data?.open ? "Entrar na mesa" : "Ver contrato"}{" "}
+                <ShellIcon name="arrow" size={18} />
+              </Link>
+            </>
+          ) : (
+            <>
+              <p className="ln-panel-kicker">
+                <ShellIcon name="clock" size={16} /> Sua próxima mesa
+              </p>
+              <h2>Nenhuma mesa marcada</h2>
+              <Link className="ln-primary-link" to="/contratos">
+                Ver contratos <ShellIcon name="arrow" size={18} />
+              </Link>
+            </>
+          )}
+        </aside>
+        <div className="ln-hall-places" aria-label="Locais da Guilda">
+          {destinations.map((d) => (
+            <Link key={d.id} to={d.url} className={"ln-place ln-place-" + d.id}>
+              <span className="ln-emblem">
+                <ShellIcon name={d.id} size={24} />
+              </span>
+              <span className="ln-place-plaque">
+                <strong>{d.name}</strong>
+                <small>{d.live}</small>
+              </span>
+            </Link>
+          ))}
+        </div>
+        <Link
+          className="ln-character-pill"
+          to={
+            char
+              ? "/personagens/" + encodeURIComponent(char.id)
+              : "/personagens"
+          }
+        >
+          <span className="ln-peg-ring">
+            <svg width="48" height="48" viewBox="0 0 48 48" aria-hidden="true">
+              <circle
+                cx="24"
+                cy="24"
+                r="20"
+                stroke="var(--ln-line-strong)"
+                fill="none"
+                strokeWidth="3"
+              />
+              <circle
+                cx="24"
+                cy="24"
+                r="20"
+                stroke="var(--ln-brass)"
+                fill="none"
+                strokeWidth="3"
+                pathLength="100"
+                strokeDasharray={progress * 100 + " 100"}
+                transform="rotate(-90 24 24)"
+                strokeLinecap="round"
+              />
+            </svg>
+            <span>{char ? char.level : "+"}</span>
+          </span>
+          <span>
+            <strong>{char ? char.name : "Crie seu primeiro personagem"}</strong>
+            {char && (
+              <small>
+                {char.peg}/{nextPeg} PEG · {money(char.gold_cp)} ·{" "}
+                {wallet?.unlimited
+                  ? "Créditos ilimitados"
+                  : `${balance} ${plural(balance, "crédito", "créditos")}`}
+              </small>
+            )}
+          </span>
+          <ShellIcon name="arrow" size={18} />
+        </Link>
+      </section>
+    </>
   );
 }

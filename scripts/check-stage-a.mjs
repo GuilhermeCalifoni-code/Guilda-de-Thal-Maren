@@ -18,7 +18,7 @@ try {
   if(url.includes('mock-lore-1'))await expect(page.locator('.ln-r3-record')).toContainText('Eridan, o Vigia');
   console.log('URL e F5:',url);
  }
- for(const path of ['/mestres','/admin','/acessos']){await page.goto(base+path+'?mock=player');await expect(page).toHaveURL(base+'/');await expect(page.locator('.ln-hall')).toBeVisible();}
+ for(const path of ['/mestres','/admin','/acessos']){const guard=await browser.newPage({viewport:{width:1440,height:900},reducedMotion:'reduce'});try{await guard.goto(base+path+'?mock=player');await expect(guard).toHaveURL(base+'/');await expect(guard.locator('.ln-hall')).toBeVisible();}finally{await guard.close();}}
  console.log('guarda de cargos: OK');
  await page.goto(base+'/contratos?mock=player');await ready();
  await expect(page.locator('.ln-contract-card').first()).toBeVisible();
