@@ -19,6 +19,8 @@ const messageActions = [
   "support_close",
   "support_delete",
 ];
+/** Ações do ciclo 10, das promoções do mercado. */
+const promotionActions = ["promotion_create", "promotion_end"];
 export async function guildRpc(
   action: string,
   body: Record<string, unknown>,
@@ -45,7 +47,9 @@ export async function guildRpc(
           ? "guild_player"
           : messageActions.includes(action)
             ? "guild_message"
-            : "guild_action",
+            : promotionActions.includes(action)
+              ? "guild_promotion"
+              : "guild_action",
     { a: action, b: body },
   );
   if (error)
@@ -122,6 +126,10 @@ const alsoRead: Record<string, string[]> = {
   item_use: ["guild-item-uses"],
   terms_accept: ["guild-terms", "guild-terms-status"],
   terms_publish: ["guild-terms", "guild-terms-status"],
+  buy: ["guild-promotions"],
+  item_offer: ["guild-promotions"],
+  promotion_create: ["guild-promotions"],
+  promotion_end: ["guild-promotions"],
 };
 export async function invalidateAction(
   client: QueryClient,
@@ -141,9 +149,11 @@ export async function invalidateAction(
     });
   // Recusada porque foi desligada? A tela deixa de oferecer.
   // Reserva recusada por regra que acabou de ligar? A tela passa a explicá-la.
+  // Compra recusada porque as promoções acabaram de ligar? O mercado passa a lê-las.
   if (
-    ["purchase_refund", "reserve", "wait_join"].includes(action) ||
-    playerActions.includes(action)
+    ["purchase_refund", "reserve", "wait_join", "buy"].includes(action) ||
+    playerActions.includes(action) ||
+    promotionActions.includes(action)
   )
     await client.invalidateQueries({ queryKey: ["guild-features", uid, role] });
   await Promise.all(

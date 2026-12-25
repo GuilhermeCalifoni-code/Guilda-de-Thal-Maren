@@ -209,12 +209,15 @@ export function ConfirmDialog({
   title,
   children,
   confirm = "Confirmar",
+  blocked,
   onConfirm,
   onClose,
 }: {
   title: string;
   children: ReactNode;
   confirm?: string;
+  /** Por que não dá para confirmar agora. */
+  blocked?: string;
   onConfirm: () => void;
   onClose: () => void;
 }) {
@@ -245,7 +248,12 @@ export function ConfirmDialog({
       <div>{children}</div>
       <div className="ln-ui-dialog-actions">
         <Button onClick={onClose}>Voltar</Button>
-        <Button variant="primary" onClick={onConfirm}>
+        <Button
+          variant="primary"
+          disabled={!!blocked}
+          reason={blocked}
+          onClick={onConfirm}
+        >
           {confirm}
         </Button>
       </div>

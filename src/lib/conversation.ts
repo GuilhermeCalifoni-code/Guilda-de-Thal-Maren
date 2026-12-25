@@ -22,7 +22,7 @@ type Scope = { uid: string; role: string };
 const refreshEvery = 15000;
 /** O servidor respondeu que não: repetir a pergunta não muda a resposta. */
 export class Refused extends Error {}
-async function read<T>(name: string, args: Record<string, unknown>) {
+export async function read<T>(name: string, args: Record<string, unknown>) {
   if (!supabase) throw new Error("Banco indisponível.");
   const { data, error } = await supabase.rpc(name, args);
   if (error?.code === "P0001") throw new Refused(error.message);

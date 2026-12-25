@@ -87,7 +87,8 @@ export function AdminScreen({
   const opener = useRef<HTMLElement | null>(null);
   // Sem a resposta desta consulta, "sem linha" não significa "sem créditos".
   const credits = useCredits({ uid, role: profile.role }, admin);
-  const support = useFeature({ uid, role: profile.role }, "support", admin);
+  const support = useFeature({ uid, role: profile.role }, "support", admin),
+    promotions = useFeature({ uid, role: profile.role }, "promotions", admin);
   const client = useQueryClient();
   /** O act() só recarrega quando dá certo; na recusa, busca aqui o valor atual. */
   const send = async (
@@ -216,6 +217,24 @@ export function AdminScreen({
                 </span>
                 <Link className="small-action ln-chat-link" to="/admin/suporte">
                   Abrir os chamados
+                </Link>
+              </li>
+            </ul>
+          </section>
+        )}
+        {promotions && (
+          <section className="ln-overdue" aria-labelledby="promotions-title">
+            <ul>
+              <li>
+                <span>
+                  <strong id="promotions-title">Promoções do mercado</strong>
+                  <small>Dê desconto a um item, com começo e fim.</small>
+                </span>
+                <Link
+                  className="small-action ln-chat-link"
+                  to="/admin/promocoes"
+                >
+                  Abrir as promoções
                 </Link>
               </li>
             </ul>
@@ -438,6 +457,8 @@ export function AdminScreen({
                       subscription_set: "Plano atualizado",
                       item_create: "Item criado",
                       item_offer: "Oferta atualizada",
+                      promotion_create: "Promoção criada",
+                      promotion_end: "Promoção encerrada",
                       lore_create: "Verbete publicado",
                       rumor_create: "Boato publicado",
                       rumor_review: "Boato revisado",

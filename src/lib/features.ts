@@ -12,7 +12,8 @@ export type Feature =
   | "hp_no_review"
   | "terms"
   | "contract_chat"
-  | "support";
+  | "support"
+  | "promotions";
 type Result = { data?: unknown; error: unknown };
 
 /** Só `true` liga. Banco sem a função, erro ou resposta estranha: desligada. */

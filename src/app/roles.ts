@@ -122,4 +122,10 @@ export const openSections: Section[] = [
     icon: "rumors",
     desc: "Chamados para a administração.",
   },
+  {
+    id: "promotions",
+    label: "Promoções",
+    icon: "shield",
+    desc: "Descontos com prazo no mercado.",
+  },
 ];
