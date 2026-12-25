@@ -11,6 +11,14 @@ import {
   type Reward,
 } from "../../lib/attendance";
 import type { ServerSupport } from "../../lib/monthlyCredits";
+import {
+  closeDraftKey,
+  emptyCloseDraft,
+  readCloseDraft,
+  rosterChange,
+  writeCloseDraft,
+  type CloseDraft,
+} from "../../lib/closeDraft";
 import type { Char, Mission, Reservation } from "../../lib/types";
 
 type Report = {
@@ -19,6 +27,8 @@ type Report = {
   rewards: Record<string, Reward>;
 };
 export function CloseMission({
+  uid,
+  listed,
   mission,
   participants,
   characters,
@@ -27,6 +37,9 @@ export function CloseMission({
   onRecheck,
   onClose,
 }: {
+  uid: string;
+  /** A lista de inscritos já foi lida. */
+  listed: boolean;
   mission: Mission;
   participants: Reservation[];
   characters: Char[];
@@ -36,17 +49,31 @@ export function CloseMission({
   onRecheck: () => void;
   onClose: (body: Report & { mission_id: string }) => void;
 }) {
-  const [marks, setMarks] = useState<Record<string, Attendance>>({}),
+  const key = closeDraftKey(uid, mission.id),
+    [saved] = useState(() => readCloseDraft(key)),
+    [draft, setDraft] = useState<CloseDraft>(saved ?? emptyCloseDraft),
     [report, setReport] = useState<Report | null>(null),
     [problem, setProblem] = useState("");
   const markOf = (id: string): Attendance =>
-    marks[id] ?? { peg: String(mission.difficulty), gold: "0" };
+    draft.marks[id] ?? { peg: String(mission.difficulty), gold: "0" };
   const change = (id: string, part: Partial<Attendance>) => {
     setProblem("");
-    setMarks((all) => ({ ...all, [id]: { ...markOf(id), ...part } }));
+    save({ marks: { ...draft.marks, [id]: { ...markOf(id), ...part } } });
   };
   const nameOf = (r: Reservation) =>
     characters.find((c) => c.id === r.character_id)?.name || "Aventureiro";
+  const roster = Object.fromEntries(participants.map((r) => [r.id, nameOf(r)])),
+    changed = listed ? rosterChange(draft.roster, roster) : "";
+  const save = (part: Partial<CloseDraft>) => {
+    // A lista de partida só muda quando o mestre diz que conferiu.
+    const next = {
+      ...draft,
+      roster: draft.roster ?? (listed ? roster : undefined),
+      ...part,
+    };
+    setDraft(next);
+    writeCloseDraft(key, next);
+  };
   const notStarted = Date.parse(mission.starts_at) > Date.now();
   return (
     <>
@@ -79,8 +106,34 @@ export function CloseMission({
       >
         <p className="ln-staff-note">
           Marque quem esteve na sessão. Quem esteve presente pode ficar com 0
-          PEG; quem faltou não recebe PEG nem ouro.
+          PEG; quem faltou não recebe PEG nem ouro. O que você preencher fica
+          guardado nesta aba até encerrar ou sair da conta. Nada é enviado
+          sozinho.
         </p>
+        {saved && !changed && (
+          <p role="status" className="ln-staff-note">
+            Rascunho recuperado. Confira antes de encerrar.
+          </p>
+        )}
+        {changed && (
+          <div className="ln-draft-note">
+            <p role="alert">
+              <strong>A lista de inscritos mudou desde o seu rascunho.</strong>{" "}
+              {changed} O que você marcou para quem continua foi mantido.
+            </p>
+            <button
+              type="button"
+              className="small-action"
+              onClick={(e) => {
+                save({ roster });
+                // O botão some: o foco segue para a presença.
+                e.currentTarget.form?.querySelector("input")?.focus();
+              }}
+            >
+              Conferi a lista
+            </button>
+          </div>
+        )}
         {participants.length ? (
           participants.map((r) => {
             const mark = markOf(r.id),
@@ -144,6 +197,8 @@ export function CloseMission({
           Resultado
           <Select
             name="result"
+            value={draft.result}
+            onChange={(result) => save({ result })}
             options={[
               "Sucesso",
               "Sucesso parcial",
@@ -154,7 +209,14 @@ export function CloseMission({
         </label>
         <label>
           Relatório narrativo
-          <textarea name="narrative" rows={6} required maxLength={10000} />
+          <textarea
+            name="narrative"
+            rows={6}
+            required
+            maxLength={10000}
+            value={draft.narrative}
+            onChange={(e) => save({ narrative: e.target.value })}
+          />
         </label>
         {problem && (
           <p role="alert" className="ln-staff-alert">
