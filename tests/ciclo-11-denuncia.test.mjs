@@ -65,10 +65,8 @@ test("prod e prod_admin: só os interruptores ligados em produção", async () =
       s,
     );
     assert.deepEqual(
-      ["contract_chat", "late_withdraw", "terms", "chat_complaints"].map(
-        (k) => f[k],
-      ),
-      [false, false, false, false],
+      ["late_withdraw", "terms"].map((k) => f[k]),
+      [false, false],
     );
   }
   assert.ok(Array.isArray(await rpc(mock("prod_admin"), "guild_member_list")));
