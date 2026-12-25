@@ -17,6 +17,7 @@ import { VttMapArt } from "./VttMapArt";
 import {
   distanceMeters,
   formatRoll,
+  pollDelay,
   conditionsList,
   validDiceConfig,
   type Point,
@@ -40,6 +41,25 @@ type Room = {
   chat?: Message[];
 };
 type Mode = "player" | "gm";
+/** Sem resposta neste prazo, a mesa avisa e segue: nada fica preso esperando. */
+const PATIENCE = 15000;
+function answered<T>(pending: PromiseLike<T>): Promise<T> {
+  let timer = 0;
+  return Promise.race([
+    pending,
+    new Promise<never>((_, reject) => {
+      timer = window.setTimeout(
+        () =>
+          reject(
+            new Error(
+              "A mesa demorou a responder. Confira antes de repetir a ação.",
+            ),
+          ),
+        PATIENCE,
+      );
+    }),
+  ]).finally(() => window.clearTimeout(timer));
+}
 type DiceMode = "normal" | "advantage" | "disadvantage";
 export function GuildVtt({
   missionId,
@@ -69,87 +89,157 @@ export function GuildVtt({
   const [conditionsOpen, setConditionsOpen] = useState(false),
     [mobilePanel, setMobilePanel] = useState<"map" | "sheet" | "tools">("map");
   const alive = useRef(true),
-    inflight = useRef<Promise<boolean> | null>(null),
-    actionPending = useRef(false);
+    polling = useRef(false),
+    actionPending = useRef(false),
+    // Ações na fila ou em curso. Uma leitura que cruzou com elas já nasceu velha.
+    pendingActions = useRef(0),
+    epoch = useRef(0),
+    tail = useRef<Promise<unknown>>(Promise.resolve()),
+    lastRoom = useRef(""),
+    // Aviso de ação recusada: a leitura seguinte não o apaga antes de dar tempo de ler.
+    warnedAt = useRef(0),
+    pace = useRef({ open: false, failed: false, changedAt: 0 });
+  // Destino de cada token que o servidor ainda não confirmou: o mapa já o mostra lá.
+  const [moving, setMoving] = useState<Record<string, Point>>({}),
+    wanted = useRef(new Map<string, Point>());
+  const showRoom = useCallback((next: Room) => {
+    const text = JSON.stringify(next);
+    pace.current.open = next.open;
+    if (text === lastRoom.current) return;
+    lastRoom.current = text;
+    pace.current.changedAt = Date.now();
+    setRoom(next);
+    if (!next.open) setFullSheet(null);
+  }, []);
+  const call = useCallback(
+    async (action: string, extra: Record<string, unknown>) => {
+      const started = epoch.current,
+        stale = () => action === "state" && started !== epoch.current;
+      try {
+        const { data, error } = await answered(
+          supabase!.rpc("guild_vtt", {
+            a: action,
+            b: { mission_id: missionId, mode, ...extra },
+          }),
+        );
+        if (!alive.current || stale()) return !error;
+        if (error) throw error;
+        pace.current.failed = false;
+        if (action === "sheet") setFullSheet(data.sheet as FullSheet);
+        else showRoom(data as Room);
+        if (action !== "state" || Date.now() - warnedAt.current > 5000) {
+          warnedAt.current = 0;
+          setError("");
+        }
+        return true;
+      } catch (e) {
+        if (!alive.current || stale()) return false;
+        const { message, code } = e as { message?: string; code?: string };
+        setError(message || "Não foi possível acessar a mesa.");
+        if (action !== "state") warnedAt.current = Date.now();
+        else {
+          pace.current.failed = true;
+          // P0001 é recusa do servidor. Falha de rede não apaga o mapa.
+          if (code === "P0001") {
+            lastRoom.current = "";
+            setRoom(null);
+            setFullSheet(null);
+          }
+        }
+        return false;
+      }
+    },
+    [missionId, mode, showRoom],
+  );
+  /** Uma ação por vez, na ordem dos cliques. `skip` descarta a que já perdeu o sentido. */
+  const enqueue = useCallback(
+    (
+      action: string,
+      extra: Record<string, unknown>,
+      skip?: () => boolean,
+    ): Promise<boolean> => {
+      pendingActions.current++;
+      const run = tail.current.then(async () => {
+        try {
+          // Sair da mesa não cancela o que a pessoa já mandou fazer.
+          if (skip?.()) return false;
+          epoch.current++;
+          return await call(action, extra);
+        } finally {
+          pendingActions.current--;
+        }
+      });
+      tail.current = run;
+      return run;
+    },
+    [call],
+  );
   const request = useCallback(
     async (
       action = "state",
       extra: Record<string, unknown> = {},
     ): Promise<boolean> => {
       if (!supabase) return false;
-      const db = supabase;
-      if (action === "state" && (inflight.current || actionPending.current))
-        return false;
-      if (action !== "state") {
-        if (actionPending.current) return false;
-        actionPending.current = true;
-        setBusy(true);
-        if (inflight.current) await inflight.current;
+      if (action === "state") {
+        if (polling.current || pendingActions.current) return false;
+        polling.current = true;
+        const ok = await call(action, extra);
+        polling.current = false;
+        return ok;
       }
-      if (!alive.current) {
-        actionPending.current = false;
-        return false;
-      }
-      const pending = (async () => {
-        try {
-          const { data, error } = await db.rpc("guild_vtt", {
-            a: action,
-            b: { mission_id: missionId, mode, ...extra },
-          });
-          if (error) throw new Error(error.message);
-          if (alive.current) {
-            if (action === "sheet") setFullSheet(data.sheet as FullSheet);
-            else {
-              setRoom(data as Room);
-              if (!data.open) setFullSheet(null);
-            }
-            setError("");
-          }
-          return true;
-        } catch (e) {
-          if (alive.current) {
-            setError(
-              e instanceof Error
-                ? e.message
-                : "Não foi possível acessar a mesa.",
-            );
-            if (action === "state") {
-              setRoom(null);
-              setFullSheet(null);
-            }
-          }
-          return false;
-        }
-      })();
-      inflight.current = pending;
-      const ok = await pending;
-      if (inflight.current === pending) inflight.current = null;
-      if (action !== "state") {
-        actionPending.current = false;
-        if (alive.current) setBusy(false);
-      }
+      if (actionPending.current) return false;
+      actionPending.current = true;
+      setBusy(true);
+      const ok = await enqueue(action, extra);
+      actionPending.current = false;
+      if (alive.current) setBusy(false);
       return ok;
     },
-    [missionId, mode],
+    [call, enqueue],
   );
+  const move = async (id: string, to: Point) => {
+    if (!supabase) return;
+    wanted.current.set(id, to);
+    setMoving(Object.fromEntries(wanted.current));
+    // Cliques seguidos: só o último destino vai ao servidor.
+    await enqueue(
+      "move",
+      { character_id: id, ...to },
+      () => wanted.current.get(id) !== to,
+    );
+    if (wanted.current.get(id) !== to) return;
+    wanted.current.delete(id);
+    if (alive.current) setMoving(Object.fromEntries(wanted.current));
+  };
   useEffect(() => {
     alive.current = true;
-    void request();
-    const timer = window.setInterval(() => {
-      if (!document.hidden) void request();
-    }, 5000);
+    let timer = 0,
+      stopped = false;
+    const next = () => {
+      if (!stopped)
+        timer = window.setTimeout(tick, pollDelay(pace.current, Date.now()));
+    };
+    const tick = async () => {
+      if (!document.hidden) await request();
+      next();
+    };
+    void tick();
     const resume = () => {
       if (!document.hidden) void request();
     };
     document.addEventListener("visibilitychange", resume);
     return () => {
+      stopped = true;
       alive.current = false;
-      window.clearInterval(timer);
+      window.clearTimeout(timer);
       document.removeEventListener("visibilitychange", resume);
     };
   }, [request]);
   const gm = mode === "gm",
-    movable = room?.tokens.filter((t) => gm || t.mine) || [],
+    tokens =
+      room?.tokens.map((t) => (moving[t.id] ? { ...t, ...moving[t.id] } : t)) ||
+      [],
+    movable = tokens.filter((t) => gm || t.mine),
     active = movable.find((t) => t.id === selected) || movable[0];
   const quick =
     room?.characters?.find((c) => c.id === active?.id) || room?.characters?.[0];
@@ -167,8 +257,8 @@ export function GuildVtt({
       } else setEnd(p);
       return;
     }
-    if (active && room?.open && !busy)
-      void request("move", { character_id: active.id, x, y });
+    if (active && room?.open && (active.x !== x || active.y !== y))
+      void move(active.id, { x, y });
   };
   const changeTool = (next: "move" | "measure") => {
     setTool(next);
@@ -479,9 +569,7 @@ export function GuildVtt({
                     {Array.from({ length: 160 }, (_, n) => {
                       const xx = n % 16,
                         yy = Math.floor(n / 16),
-                        at = room.tokens.filter(
-                          (t) => t.x === xx && t.y === yy,
-                        );
+                        at = tokens.filter((t) => t.x === xx && t.y === yy);
                       return (
                         <button
                           key={n}
@@ -492,7 +580,7 @@ export function GuildVtt({
                               ? "active"
                               : "")
                           }
-                          disabled={tool === "move" && (busy || !active)}
+                          disabled={tool === "move" && !active}
                           aria-label={
                             "Casa " +
                             (xx + 1) +
@@ -597,8 +685,8 @@ export function GuildVtt({
                 </p>
               )}
               <p className="vtt-map-caption">
-                1 casa = 1,5 m · diagonais contam como uma casa · atualização a
-                cada 5 s.
+                1 casa = 1,5 m · diagonais contam como uma casa · o mapa se
+                atualiza sozinho.
               </p>
             </main>
             <aside className="vtt-panel vtt-dice">
