@@ -8,6 +8,9 @@ import { currentCycle } from "./rules";
 import { loadCredits, supportOf } from "./monthlyCredits";
 import { isEnabled, loadFeatures, type Feature } from "./features";
 import { loadLedgerPage } from "./ledger";
+import { cancelHoursOf } from "./reservationRules";
+import type { SessionInfo } from "./sessionInfo";
+import type { Acceptance, Terms, TermsStatus } from "./terms";
 import type { Data } from "./types";
 type Resource = keyof Data;
 type Scope = { uid: string; role: string };
@@ -143,14 +146,131 @@ export function useLedger(scope: Scope, characterId: string) {
     getNextPageParam: (page) => page.next,
   });
 }
-/** A função está ligada no servidor? Falso até ele responder que sim. */
-export function useFeature(scope: Scope, feature: Feature): boolean {
-  const { data } = useQuery({
+const useFeatures = (scope: Scope) =>
+  useQuery({
     queryKey: ["guild-features", scope.uid, scope.role],
     enabled: !!supabase,
     queryFn: () => loadFeatures(async () => supabase!.rpc("guild_features")),
   });
-  return isEnabled(data, feature);
+/** A função está ligada no servidor? Falso até ele responder que sim. */
+export function useFeature(scope: Scope, feature: Feature): boolean {
+  return isEnabled(useFeatures(scope).data, feature);
+}
+/**
+ * O Super ADM lê e publica os textos antes de a exigência ligar. Indefinido enquanto o
+ * servidor não responde; falso se o banco ainda não tem a função.
+ */
+export function useTermsAccess(scope: Scope) {
+  const { data } = useFeatures(scope);
+  if (data === undefined) return undefined;
+  return (
+    isEnabled(data, "terms") ||
+    (scope.role === "super_admin" && "terms" in (data as object))
+  );
+}
+/** Horas antes da sessão em que termina o prazo de cancelamento. */
+export const useCancelHours = (scope: Scope) =>
+  cancelHoursOf(useFeatures(scope).data);
+/** Link e instruções da sessão. Nulo: nada publicado, ou a pessoa não participa. */
+export function useSessionInfo(
+  scope: Scope,
+  missionId: string,
+  enabled: boolean,
+) {
+  return useQuery({
+    queryKey: ["guild-session-info", scope.uid, scope.role, missionId],
+    enabled: enabled && !!supabase,
+    queryFn: async () => {
+      const { data, error } = await supabase!
+        .from("guild_session_info")
+        .select("*")
+        .eq("mission_id", missionId);
+      if (error) throw new Error(error.message);
+      return (data?.[0] ?? null) as SessionInfo | null;
+    },
+  });
+}
+export type PartyMember = {
+  name: string;
+  class_name: string;
+  level: number;
+  mine: boolean;
+};
+export function useParty(scope: Scope, missionId: string, enabled: boolean) {
+  return useQuery({
+    queryKey: ["guild-party", scope.uid, scope.role, missionId],
+    enabled: enabled && !!supabase,
+    queryFn: async () => {
+      const { data, error } = await supabase!.rpc("guild_party", {
+        mission: missionId,
+      });
+      if (error) throw new Error(error.message);
+      return (data ?? []) as PartyMember[];
+    },
+  });
+}
+export type ItemUse = {
+  id: number;
+  item_id: string;
+  quantity: number;
+  created_at: string;
+};
+export function useItemUses(
+  scope: Scope,
+  characterId: string,
+  enabled: boolean,
+) {
+  return useQuery({
+    queryKey: ["guild-item-uses", scope.uid, scope.role, characterId],
+    enabled: enabled && !!supabase,
+    queryFn: async () => {
+      const { data, error } = await supabase!
+        .from("guild_item_uses")
+        .select("*")
+        .eq("character_id", characterId)
+        .order("id", { ascending: false })
+        .limit(20);
+      if (error) throw new Error(error.message);
+      return (data ?? []) as ItemUse[];
+    },
+  });
+}
+/** O que falta aceitar e se isso impede reservar. */
+export function useTermsStatus(scope: Scope, enabled: boolean) {
+  return useQuery({
+    queryKey: ["guild-terms-status", scope.uid, scope.role],
+    enabled: enabled && !!supabase,
+    queryFn: async () => {
+      const { data, error } = await supabase!.rpc("guild_terms_status");
+      if (error) throw new Error(error.message);
+      return data as TermsStatus;
+    },
+  });
+}
+/** Todos os textos publicados e os próprios aceites. */
+export function useTerms(scope: Scope, enabled: boolean) {
+  return useQuery({
+    queryKey: ["guild-terms", scope.uid, scope.role],
+    enabled: enabled && !!supabase,
+    queryFn: async () => {
+      const [texts, accepted] = await Promise.all([
+        supabase!
+          .from("guild_terms")
+          .select("*")
+          .order("version", { ascending: false }),
+        supabase!
+          .from("guild_terms_acceptances")
+          .select("*")
+          .eq("owner_id", scope.uid),
+      ]);
+      const error = texts.error ?? accepted.error;
+      if (error) throw new Error(error.message);
+      return {
+        texts: (texts.data ?? []) as Terms[],
+        accepted: (accepted.data ?? []) as Acceptance[],
+      };
+    },
+  });
 }
 const needs: Record<string, Resource[]> = {
   notifications: ["notifications"],

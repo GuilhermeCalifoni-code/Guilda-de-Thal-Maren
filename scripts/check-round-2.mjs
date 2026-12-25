@@ -22,7 +22,7 @@ try{
  await click("Personagem ativo");await page.locator(".ln-active-options").getByRole("button",{name:/Aldric/}).click();
  await page.getByRole("searchbox",{name:"Buscar contratos"}).fill("Ecos");await expect(page.locator(".ln-contract-card")).toHaveCount(1);
  await page.locator(".ln-contract-card").click();await expect(page).toHaveURL(base+"/contratos/mock-mission-2");
- await action("Reservar com Aldric Vale");await expect(page.getByRole("dialog")).toContainText("Será consumido um crédito");await click("Confirmar");
+ await action("Reservar com Aldric Vale");await expect(page.getByRole("dialog")).toContainText("Será consumido 1 crédito");await click("Confirmar");
  await expect(page.locator(".ln-contract-action")).toContainText("Cancelar reserva");
  await expect(page.locator(".ln-active-trigger")).toContainText("19 créditos");
  await action("Cancelar reserva");await expect(page.getByRole("dialog")).toBeVisible();await click("Confirmar");await expect(page.locator(".ln-contract-action")).toContainText("Reservar com Aldric Vale");await expect(page.locator(".ln-active-trigger")).toContainText("20 créditos");

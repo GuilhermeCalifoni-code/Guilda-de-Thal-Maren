@@ -17,8 +17,10 @@ import {
   type Training,
 } from "../../lib/sheet";
 import {
+  identityKeys,
   identityOf,
   detailsOf,
+  hpOnlyDetails,
   mergeDraft,
   validateDetails,
   type Identity,
@@ -26,6 +28,7 @@ import {
 import { sheetFields } from "../../lib/rules";
 import { firstMissingHp } from "../../lib/sessionLevel";
 import { plural } from "../../lib/format";
+import { useFeature } from "../../lib/queries";
 import { guildRpc, invalidateAction } from "../../lib/rpc";
 import { supabase } from "../../lib/supabase";
 import { registerDraftGuard } from "../../lib/draftGuard";
@@ -158,6 +161,13 @@ export function CharacterEditor({
         ? baseDetails.saving_throws
         : serializeSavingThrows(saveTraining),
   };
+  // Com a função ligada, o servidor não pede revisão se só o PV atual mudou.
+  const hpFree = useFeature({ uid, role }, "hp_no_review"),
+    onlyHp =
+      hpFree &&
+      !pendingReview &&
+      identityKeys.every((key) => identity[key] === baseIdentity[key]) &&
+      !!hpOnlyDetails({ ...char, sheet_details: baseDetails }, outgoing);
   const changes =
     Object.keys(identity).filter(
       (key) =>
@@ -298,7 +308,10 @@ export function CharacterEditor({
       const latestSheet = checked.data as Char;
       const merged = mergeDraft(baseDetails, outgoing, detailsOf(latestSheet));
       validateDetails(latestSheet, merged);
-      await guildRpc("sheet_save", { id: char.id, details: merged });
+      await guildRpc("sheet_save", {
+        id: char.id,
+        details: (onlyHp && hpOnlyDetails(latestSheet, merged)) || merged,
+      });
       await invalidateAction(client, uid, role, "sheet_save");
       bypass.current = true;
       dirtyRef.current = false;
@@ -337,6 +350,8 @@ export function CharacterEditor({
         Ao salvar, a ficha volta para revisão do mestre. Enquanto isso ela
         aparece como “Aguardando revisão”, mas você continua podendo reservar
         contratos.
+        {hpFree &&
+          " Se você mudar só os PV atuais, a ficha não volta para revisão."}
       </Notice>
       {error && <Notice alert>{error}</Notice>}
       <form
@@ -492,7 +507,7 @@ export function CharacterEditor({
               busy ? "Salvando a ficha…" : "Faça uma alteração para salvar."
             }
           >
-            Salvar e enviar para revisão
+            {onlyHp ? "Salvar os PV atuais" : "Salvar e enviar para revisão"}
           </Button>
         </StickyActionBar>
       </form>

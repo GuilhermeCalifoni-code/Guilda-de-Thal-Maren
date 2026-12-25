@@ -674,3 +674,24 @@
     color: var(--ln-text);
   }
 }
+.ln-profile-terms {
+  list-style: none;
+  margin: 0 0 8px;
+  padding: 0;
+}
+.ln-profile-terms li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 16px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--ln-line);
+}
+.ln-profile-terms span {
+  color: var(--ln-text-2);
+}
+.ln-profile #regras > a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}

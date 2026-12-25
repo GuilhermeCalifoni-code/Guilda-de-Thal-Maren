@@ -7,6 +7,8 @@ import type {
   Subscription,
 } from "./types";
 import { fmt, plural } from "./format.ts";
+import { DEFAULT_CANCEL_HOURS, cancelLimit } from "./reservationRules.ts";
+import { termsPath } from "./terms.ts";
 import {
   hasSessionLevel,
   levelRange,
@@ -29,6 +31,7 @@ export type ContractAction = {
     | "link"
     | "reserve"
     | "cancel"
+    | "withdraw"
     | "wait_join"
     | "wait_leave"
     | "disabled"
@@ -40,6 +43,8 @@ export type ContractAction = {
   variant?: "primary" | "secondary";
   /** Abriu vaga para quem espera: além de reservar, ainda pode sair da fila. */
   canLeaveWait?: boolean;
+  /** Prazo encerrado e mesa aberta: além de entrar, ainda pode desistir. */
+  canWithdraw?: boolean;
 };
 export function compatible(m: Mission, c?: Char) {
   const [min, max] = levelRange(m);
@@ -69,6 +74,11 @@ type ContractInput = {
   reservation?: Reservation;
   wait?: Wait;
   roomOpen?: boolean;
+  /** Horas do prazo de cancelamento em vigor no servidor. */
+  cancelHours?: number;
+  lateWithdraw?: boolean;
+  /** Falta o aceite das regras, e isso impede reservar e entrar na fila. */
+  termsBlock?: boolean;
   now: number;
 };
 export function getContractAction(input: ContractInput): ContractAction {
@@ -84,15 +94,22 @@ export function getContractAction(input: ContractInput): ContractAction {
     staff = false,
     subscription = "active",
     subscriptionReady = true,
+    cancelHours = DEFAULT_CANCEL_HOURS,
+    lateWithdraw = false,
+    termsBlock = false,
   } = input;
   const status = contractStatus(m, reservation, wait, now),
-    base = { status };
+    base = { status },
+    limit = cancelLimit(m, cancelHours),
+    canWithdraw =
+      (lateWithdraw && now >= limit && now < Date.parse(m.starts_at)) ||
+      undefined;
   // Existing VTT access persists while the GM keeps the room open, including after start.
   if (
     m.status === "open" &&
     reservation?.status === "reserved" &&
     roomOpen &&
-    Date.parse(m.starts_at) - now <= 48 * 3600000
+    now >= limit
   )
     return {
       ...base,
@@ -102,6 +119,7 @@ export function getContractAction(input: ContractInput): ContractAction {
       to: "/mesa/" + encodeURIComponent(m.id),
       variant: "primary",
       legend: "Prazo de cancelamento encerrado",
+      canWithdraw,
     };
   if (status === "closed") return { ...base, kind: "none" };
   if (status === "canceled")
@@ -120,7 +138,6 @@ export function getContractAction(input: ContractInput): ContractAction {
           : "Sessão realizada · aguardando encerramento",
     };
   if (status === "reserved") {
-    const limit = Date.parse(m.starts_at) - 48 * 3600000;
     if (now < limit)
       return {
         ...base,
@@ -129,7 +146,9 @@ export function getContractAction(input: ContractInput): ContractAction {
         roomLink: roomOpen ? "/mesa/" + encodeURIComponent(m.id) : undefined,
         variant: "secondary",
         legend:
-          "Sem perder o crédito até " + fmt(new Date(limit).toISOString()),
+          "Sem perder o crédito até " +
+          fmt(new Date(limit).toISOString()) +
+          " (horário de Brasília)",
       };
     if (roomOpen)
       return {
@@ -139,6 +158,16 @@ export function getContractAction(input: ContractInput): ContractAction {
         to: "/mesa/" + encodeURIComponent(m.id),
         variant: "primary",
         legend: "Prazo de cancelamento encerrado",
+        canWithdraw,
+      };
+    if (canWithdraw)
+      return {
+        ...base,
+        kind: "withdraw",
+        label: "Desistir da vaga",
+        variant: "secondary",
+        legend:
+          "Prazo de cancelamento encerrado: a vaga é liberada, sem o crédito de volta.",
       };
     return { ...base, kind: "none", legend: "Prazo de cancelamento encerrado" };
   }
@@ -153,7 +182,12 @@ export function getContractAction(input: ContractInput): ContractAction {
     // O servidor aceita a reserva de quem espera e encerra a fila sozinho.
     const direct = getContractAction({ ...input, wait: undefined });
     // Ficha incompleta não prende na fila: o link leva a preencher os PV e voltar.
-    if (direct.kind === "reserve" || direct.to?.endsWith("#pv"))
+    // O mesmo vale para o aceite das regras.
+    if (
+      direct.kind === "reserve" ||
+      direct.to?.endsWith("#pv") ||
+      direct.to?.startsWith(termsPath())
+    )
       return {
         ...direct,
         status,
@@ -232,6 +266,15 @@ export function getContractAction(input: ContractInput): ContractAction {
       legend:
         "Falta preencher: " + missing + ". Não é preciso esperar a aprovação.",
     };
+  if (termsBlock && !staff)
+    return {
+      ...base,
+      kind: "link",
+      label: "Ler e aceitar as regras",
+      to: termsPath(m.id),
+      variant: "primary",
+      legend: "Falta o seu aceite das regras da Guilda para reservar.",
+    };
   // Existing waitlist does not use credits, even when the wallet has no balance.
   if (status === "full")
     return {
@@ -246,7 +289,8 @@ export function getContractAction(input: ContractInput): ContractAction {
       ...base,
       kind: "disabled",
       label: "Sem créditos neste mês",
-      legend: "Os créditos de cada mês são lançados pela administração.",
+      legend:
+        "Seu saldo se renova sozinho no dia 1º, conforme o seu plano. Para mudar de plano, fale com a administração.",
     };
   const balance = wallet?.balance ?? 0;
   return {

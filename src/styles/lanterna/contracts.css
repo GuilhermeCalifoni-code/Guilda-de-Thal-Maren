@@ -560,3 +560,37 @@
     padding: 0;
   }
 }
+
+/* Ciclo 8: cinco filtros quebram a linha; resposta, sessão e companhia. */
+.ln-contracts .ln-ui-chips {
+  flex-wrap: wrap;
+}
+.ln-contract-feedback {
+  scroll-margin-top: 90px;
+}
+.ln-session-info {
+  padding-left: 16px;
+  border-left: 2px solid var(--ln-brass);
+  overflow-wrap: anywhere;
+}
+.ln-r2 .ln-session-call {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--ln-brass-hi);
+  font-weight: 700;
+}
+.ln-party {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+}
+.ln-party li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--ln-line);
+  overflow-wrap: anywhere;
+}

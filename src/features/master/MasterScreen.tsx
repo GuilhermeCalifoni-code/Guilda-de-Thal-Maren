@@ -58,9 +58,10 @@ import type {
   Event,
   Data,
 } from "../../lib/types";
-import { useServerSupport } from "../../lib/queries";
+import { useFeature, useServerSupport } from "../../lib/queries";
 import { isOverdue } from "../../lib/overdueMission";
 import { CloseMission } from "./CloseMission";
+import { SessionInfoEditor } from "./SessionInfoEditor";
 import { SessionNotHeld } from "./SessionNotHeld";
 import { SheetReview } from "./SheetReview";
 import { SessionLevelField } from "./SessionLevelField";
@@ -91,6 +92,7 @@ export function MasterScreen({
     submit,
     setVtt,
   } = feature;
+  const sessionInfo = useFeature({ uid, role: profile.role }, "session_info");
   const support = useServerSupport({ uid, role: profile.role }, staff);
   const panel = useRef<HTMLDivElement>(null),
     // Conta os cliques, para que reabrir o mesmo contrato também leve ao painel.
@@ -609,6 +611,21 @@ export function MasterScreen({
                   </label>
                 </FormBox>
               </section>
+            )}
+            {sessionInfo && (
+              <SessionInfoEditor
+                uid={uid}
+                role={profile.role}
+                mission={mission}
+                busy={busy}
+                onSave={(body) =>
+                  void act(
+                    "session_info_set",
+                    { mission_id: mission.id, ...body },
+                    "Informações da sessão salvas.",
+                  )
+                }
+              />
             )}
             {admin && !notStarted && (
               <SessionNotHeld

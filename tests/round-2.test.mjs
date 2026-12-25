@@ -41,8 +41,8 @@ const reservation={status:"reserved"},wait={status:"waiting"};
 const action=(changes={})=>getContractAction({mission,character,wallet,now,...changes});
 test("contrato: nenhum personagem",()=>assert.equal(action({character:undefined}).to,"/personagens"));
 test("contrato: nível incompatível",()=>assert.equal(action({character:{...character,level:5}}).label,"Nível fora da faixa"));
-// Os créditos são lançados à mão: o texto não pode prometer data de renovação.
-test("contrato: sem crédito, sem prometer renovação",()=>{const a=action({wallet:{balance:0}});assert.equal(a.label,"Sem créditos neste mês");assert.equal(a.kind,"disabled");assert.match(a.legend,/administração/);assert.doesNotMatch(a.legend,/Renova|\d/);});
+// Desde o ciclo 4 o crédito do mês sai sozinho do plano: o texto diz quando e de quê depende.
+test("contrato: sem crédito, diz quando o saldo volta",()=>{const a=action({wallet:{balance:0}});assert.equal(a.label,"Sem créditos neste mês");assert.equal(a.kind,"disabled");assert.match(a.legend,/dia 1º, conforme o seu plano/);assert.match(a.legend,/administração/);});
 test("contrato: reserva permitida mesmo sem ficha aprovada",()=>{assert.equal(action().label,"Reservar com Aldric");assert.equal(action().legend,"Usa 1 crédito · restam 3 neste mês");assert.equal(action({wallet:{unlimited:true,balance:0}}).kind,"reserve");});
 test("contrato: mesa cheia e lista de espera sem crédito",()=>{assert.equal(action({mission:{...mission,booked:4},wallet:{balance:0}}).kind,"wait_join");assert.equal(action({mission:{...mission,booked:4},wait}).kind,"wait_leave");});
 test("contrato: cancelamento >48h; limiar exato e janela fechada",()=>{assert.equal(action({reservation}).kind,"cancel");assert.equal(action({mission:{...mission,starts_at:future(48)},reservation}).kind,"none");assert.equal(action({mission:{...mission,starts_at:future(2)},reservation}).legend,"Prazo de cancelamento encerrado");});

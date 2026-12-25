@@ -165,6 +165,17 @@ async function open({ skew = 0, ttl = 3600, banned = false } = {}) {
     name: page.getByLabel("Nome de exibição"),
   };
 }
+/**
+ * Espera a tela parar de consultar. Uma consulta ainda em curso na página antiga renova
+ * o login, e a recarga renova de novo: seriam duas páginas, não uma repetição.
+ */
+const quiet = async (page, state) => {
+  let seen = -1;
+  while (seen !== state.calls.length) {
+    seen = state.calls.length;
+    await page.waitForTimeout(800);
+  }
+};
 // Troca de rota sem recarregar, como o clique em um link.
 const visit = async (page, path) => {
   await page.evaluate((to) => {
@@ -201,7 +212,8 @@ try {
         await expect(name).toBeVisible();
         await page.waitForTimeout(12000);
         const first = state.calls.length;
-        expect(first).toBeLessThanOrEqual(10);
+        // Onze desde o ciclo 8: o Perfil pergunta uma vez quais funções estão ligadas.
+        expect(first).toBeLessThanOrEqual(11);
         // Portal em uso: um minuto do aparelho, com troca de telas.
         state.calls.length = 0;
         const start = Date.now();
@@ -298,7 +310,7 @@ try {
       section("relógio corrigido e login vencido, " + when, async () => {
         const { page, state, count, name } = await open({ skew: 40 * 60000 });
         await expect(name).toBeVisible();
-        await page.waitForTimeout(500);
+        await quiet(page, state);
         if (when === "durante o uso") await name.fill("Rascunho Vivo");
         state.offset += 62 * 60000;
         await page.clock.setSystemTime(Date.now() + state.offset);
@@ -354,7 +366,7 @@ try {
       section(`servidor recusa sempre (${services.join(" e ")})`, async () => {
         const { page, state, count, name } = await open();
         await expect(name).toBeVisible();
-        await page.waitForTimeout(500);
+        await quiet(page, state);
         state.calls.length = 0;
         state.refusing = services;
         await page.reload();

@@ -13,6 +13,7 @@ export function createMockSupabase() {
     scenario === "c4_gm" ||
     scenario === "c5_gm" ||
     scenario === "c7_gm" ||
+    scenario === "c8_gm" ||
     ["r4_gm", "r4_gm_reward", "r4_gm_no_credits", "r4_gm_past_due"].includes(
       scenario,
     )
@@ -29,6 +30,7 @@ export function createMockSupabase() {
         ? "admin"
         : scenario === "super_admin" ||
             scenario === "r3_super_admin" ||
+            scenario === "c8_super_admin" ||
             scenario.startsWith("c4_super")
           ? "super_admin"
           : "player";
@@ -876,7 +878,28 @@ export function createMockSupabase() {
   // Banco ainda sem a migração do ciclo 6: sem extrato, prazo ou devolução.
   const noLedger = scenario === "c6_no_migration";
   // Mirrors private.guild_features: off by default, as delivered.
-  const features = { purchase_refund: scenario.startsWith("c6_refund_on") };
+  // c8_<nome> liga só essa função; c8_all liga todas, com os textos já aceitos.
+  const featureOn = (name: string, ...also: string[]) =>
+    ["c8_" + name, "c8_all", ...also].includes(scenario);
+  // Banco ainda sem a migração do ciclo 8.
+  const noPlayer = scenario === "c8_no_migration";
+  const features: Record<string, boolean> = {
+    purchase_refund:
+      scenario.startsWith("c6_refund_on") || featureOn("refund", "c8_item_use"),
+    ...(noPlayer
+      ? {}
+      : {
+          cancel_24h: featureOn("cancel_24h"),
+          late_withdraw: featureOn("late_withdraw"),
+          session_info: featureOn("session_info", "c8_gm"),
+          no_overlap: featureOn("no_overlap", "c8_gm"),
+          party: featureOn("party"),
+          item_use: featureOn("item_use"),
+          hp_no_review: featureOn("hp_no_review"),
+          terms: featureOn("terms", "c8_super_admin"),
+        }),
+  };
+  const cancelHours = features.cancel_24h ? 24 : 48;
   if (scenario.startsWith("c6_")) {
     const [aldric, lyra] = characters;
     const purchase = (
@@ -1018,6 +1041,99 @@ export function createMockSupabase() {
       Object.assign(c, { gold_cp: 0, peg: 0 });
       changeBalance(c, "inicial", gold_cp, peg);
     }
+  if (!noPlayer)
+    Object.assign(rows, {
+      guild_session_info: [],
+      guild_item_uses: [],
+      guild_terms: [],
+      guild_terms_acceptances: [],
+    });
+  if (scenario.startsWith("c8_")) {
+    const hours = (n: number) =>
+      new Date(today.getTime() + n * 3600000).toISOString();
+    // Reserva a 30 horas: fora do prazo de 48 e dentro do de 24.
+    Object.assign(missions[0], { starts_at: hours(30), booked: 3 });
+    // Mesmo horário que a reserva, com vaga; o outro começa quando ela termina.
+    Object.assign(missions[1], { starts_at: hours(31) });
+    Object.assign(missions[3], { starts_at: hours(33) });
+    // Lotado e no mesmo horário: a fila só avisa.
+    Object.assign(missions[2], { starts_at: hours(32) });
+    if (role === "gm") {
+      // O mestre conduz a primeira mesa e não tem reserva.
+      missions[0].gm_id = uid;
+      missions[0].booked = 2;
+      rows.guild_reservations = [];
+    }
+    for (const [id, name, class_name, level] of [
+      ["mock-c8-ayla", "Ayla", "Ladina", 3],
+      ["mock-c8-bento", "Bento", "Clérigo", 1],
+    ] as const) {
+      members.push({ id, display_name: "Conta de " + name, role: "player" });
+      rows.guild_characters.push({
+        ...character(id + "-char", name, level, "approved", id),
+        class_name,
+        gold_cp: 0,
+        peg: 0,
+      });
+      rows.guild_reservations.push({
+        id: id + "-res",
+        mission_id: missions[0].id,
+        owner_id: id,
+        character_id: id + "-char",
+        status: "reserved",
+        peg_awarded: 0,
+        gold_awarded_cp: 0,
+      });
+    }
+    if (!noPlayer) {
+      rows.guild_session_info.push(
+        {
+          mission_id: missions[0].id,
+          call_url: "https://chamada.example/mesa-1",
+          instructions: "Entre 10 minutos antes e deixe a ficha aberta.",
+          updated_at: hours(-2),
+        },
+        // Sem reserva nesta: o jogador não pode ler.
+        {
+          mission_id: missions[1].id,
+          call_url: "https://chamada.example/mesa-2",
+          instructions: null,
+          updated_at: hours(-2),
+        },
+      );
+      if (features.terms && scenario !== "c8_super_admin")
+        rows.guild_terms.push(
+          {
+            id: "mock-terms-regulamento-1",
+            kind: "regulamento",
+            version: 1,
+            body: "TEXTO DE TESTE. Regras da Guilda usadas só no modo de teste; não é o texto aprovado.",
+            hash: "efc72861034833bca09472775de71f3aaebfceb7dfb8c738861af25b159aaa4a",
+            published_at: hours(-48),
+          },
+          {
+            id: "mock-terms-privacidade-1",
+            kind: "privacidade",
+            version: 1,
+            body: "TEXTO DE TESTE. Política de privacidade usada só no modo de teste; não é o texto aprovado.",
+            hash: "29c93ac6ffa035d0c0648959dd2263deb0259c41bba5ecf8de8ca3d67761d161",
+            published_at: hours(-48),
+          },
+        );
+      if (scenario === "c8_all")
+        rows.guild_terms_acceptances = rows.guild_terms.map((t, i) => ({
+          id: i + 1,
+          owner_id: uid,
+          terms_id: t.id,
+          kind: t.kind,
+          version: t.version,
+          hash: t.hash,
+          age_confirmed: true,
+          accepted_at: hours(-24),
+        }));
+    }
+    characters[0].sheet_review = "approved";
+  }
   if (scenario === "empty") {
     rows.guild_characters = [];
     rows.guild_ledger = [];
@@ -1029,6 +1145,7 @@ export function createMockSupabase() {
   for (const r of rows.guild_reservations) {
     r.spent ??= true;
     r.cycle ??= currentCycle();
+    if (!noPlayer) r.withdrawn_at ??= null;
   }
   const room = {
     open: scenario !== "closed",
@@ -1156,6 +1273,77 @@ export function createMockSupabase() {
     return new Date(Date.UTC(year, month, 1)).toISOString().slice(0, 10);
   };
   const releaseText = () => absenceRelease().split("-").reverse().join("/");
+  // Ciclo 8: mirrors private.guild_overlap, guild_session_member, guild_terms_* and guild_only_hp.
+  const notAvailable = "Esta função ainda não está disponível";
+  const overlap = (m: Row) => {
+    const span = (x: Row) => {
+      const start = Date.parse(x.starts_at);
+      return [start, start + x.duration_minutes * 60000];
+    };
+    const [start, end] = span(m);
+    const other = missions
+      .filter((o) => {
+        const [from, to] = span(o);
+        return (
+          o.id !== m.id &&
+          o.status === "open" &&
+          from < end &&
+          start < to &&
+          (o.gm_id === uid || activeBooking(o.id))
+        );
+      })
+      .sort((x, y) => Date.parse(x.starts_at) - Date.parse(y.starts_at))[0];
+    if (!other) return null;
+    const when = new Intl.DateTimeFormat("pt-BR", {
+      timeZone: "America/Sao_Paulo",
+      day: "2-digit",
+      month: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23",
+    })
+      .format(new Date(other.starts_at))
+      .replace(/,? /, " às ");
+    return `${other.gm_id === uid ? "Você mestra" : "Você já tem reserva em"} ${other.title} nesse horário (${when})`;
+  };
+  const activeBooking = (mission_id: string) =>
+    rows.guild_reservations.some(
+      (r) =>
+        r.mission_id === mission_id &&
+        r.owner_id === uid &&
+        r.status === "reserved",
+    );
+  const sessionMember = (mission_id: string) =>
+    isAdmin() ||
+    (role === "gm" &&
+      missions.some((m) => m.id === mission_id && m.gm_id === uid)) ||
+    activeBooking(mission_id);
+  /** The published version in force of each text that this account has not accepted. */
+  const currentTerms = () =>
+    ["regulamento", "privacidade"].flatMap(
+      (kind) =>
+        rows.guild_terms
+          .filter((t) => t.kind === kind)
+          .sort((x, y) => y.version - x.version)[0] ?? [],
+    );
+  const pendingTerms = () =>
+    features.terms
+      ? currentTerms().filter(
+          (t) =>
+            !rows.guild_terms_acceptances.some(
+              (x) => x.owner_id === uid && x.terms_id === t.id,
+            ),
+        )
+      : [];
+  const onlyHp = (before: Row, after: Row) => {
+    const rest = ({ hp_current: _, ...others }: Row) =>
+      JSON.stringify(Object.entries(others).sort());
+    return (
+      rest(before) === rest(after) &&
+      before.hp_current !== after.hp_current &&
+      /^[0-9]{1,4}$/.test(String(after.hp_current ?? ""))
+    );
+  };
   // Ciclo 7: mirrors private.guild_ability_bonus, guild_sheet_check and guild_clip.
   const noAbilities = scenario === "c7_no_migration";
   const abilityBonusError = (source: string, bonus: unknown) => {
@@ -1326,6 +1514,14 @@ export function createMockSupabase() {
       "notifications_read",
     ],
   };
+  if (!noPlayer)
+    actionsOf.guild_player = [
+      "withdraw",
+      "session_info_set",
+      "item_use",
+      "terms_accept",
+      "terms_publish",
+    ];
   const clone = (data: any) => structuredClone(data);
   const getRoom = () => ({
     ...room,
@@ -1454,12 +1650,29 @@ export function createMockSupabase() {
         result = result.filter((row) => row.owner_id === uid);
       // Super ADM without a verified factor reads nothing but the own profile.
       if (table !== "profiles" && missingFactor()) result = [];
+      if (table === "guild_session_info")
+        result = result.filter(
+          (row) => features.session_info && sessionMember(row.mission_id),
+        );
+      if (table === "guild_item_uses")
+        result = result.filter((row) => row.owner_id === uid);
+      if (table === "guild_terms" && !features.terms && role !== "super_admin")
+        result = [];
+      if (table === "guild_terms_acceptances" && !isAdmin())
+        result = result.filter((row) => row.owner_id === uid);
       let single = false;
       let writeError = false;
       let readError =
-        noLedger && table === "guild_ledger"
+        (noLedger && table === "guild_ledger") ||
+        (noPlayer &&
+          [
+            "guild_session_info",
+            "guild_item_uses",
+            "guild_terms",
+            "guild_terms_acceptances",
+          ].includes(table))
           ? reject(
-              "Could not find the table 'public.guild_ledger' in the schema cache",
+              `Could not find the table 'public.${table}' in the schema cache`,
               "PGRST205",
             )
           : null;
@@ -1578,7 +1791,46 @@ export function createMockSupabase() {
             "PGRST202",
           );
         if (!authorized()) return reject("Acesso não autorizado");
-        return ok({ ...features });
+        return ok({
+          ...features,
+          ...(noPlayer ? {} : { cancel_hours: cancelHours }),
+        });
+      }
+      if (["guild_party", "guild_terms_status"].includes(name)) {
+        if (noPlayer)
+          return reject(
+            `Could not find the function public.${name}`,
+            "PGRST202",
+          );
+        if (!authorized()) return reject("Acesso não autorizado");
+        if (name === "guild_terms_status") {
+          const pending = pendingTerms().map(({ body: _, ...t }) => t);
+          return ok(
+            clone({ pending, blocks: !isStaff() && pending.length > 0 }),
+          );
+        }
+        const mission_id = (args as Row | undefined)?.mission;
+        if (!features.party) return reject(notAvailable);
+        if (!sessionMember(mission_id))
+          return reject("Só quem tem reserva neste contrato vê a companhia");
+        return ok(
+          rows.guild_reservations
+            .filter(
+              (r) => r.mission_id === mission_id && r.status === "reserved",
+            )
+            .map((r) => {
+              const c = rows.guild_characters.find(
+                (x) => x.id === r.character_id,
+              )!;
+              return {
+                name: c.name,
+                class_name: c.class_name,
+                level: c.level,
+                mine: r.owner_id === uid,
+              };
+            })
+            .sort((x, y) => x.name.localeCompare(y.name)),
+        );
       }
       if (name === "guild_credits_ensure") {
         if (!authorized()) return reject("Acesso não autorizado");
@@ -1809,6 +2061,17 @@ export function createMockSupabase() {
         const carried = rows.guild_inventory.find(
           (x) => x.character_id === c.id && x.item_id === item.id,
         );
+        if (
+          !carried &&
+          !noPlayer &&
+          rows.guild_item_uses.some(
+            (x) =>
+              x.character_id === c.id &&
+              x.item_id === item.id &&
+              Date.parse(x.created_at) >= Date.parse(bought.created_at),
+          )
+        )
+          return reject("Este item já foi usado e não pode ser devolvido");
         if (!carried)
           return reject(`O item não está mais na mochila de ${c.name}`);
         if (--carried.quantity === 0)
@@ -1966,8 +2229,10 @@ export function createMockSupabase() {
         if (!c) return reject("Personagem não encontrado");
         const wrong = sheetError(b.details);
         if (wrong) return reject(wrong);
+        const keep =
+          features.hp_no_review && onlyHp(c.sheet_details, b.details);
         c.sheet_details = clone(b.details);
-        reopenSheet(c);
+        if (!keep) reopenSheet(c);
         return done(c.id);
       }
       if (a === "level_up") {
@@ -2382,12 +2647,19 @@ export function createMockSupabase() {
               ? "Missão indisponível"
               : "A lista de espera só está disponível para mesas lotadas",
           );
+        if (!isStaff() && pendingTerms().length)
+          return reject(
+            "Aceite as regras da Guilda e a política de privacidade antes de " +
+              (a === "reserve" ? "reservar" : "entrar na lista de espera"),
+          );
         if (!isStaff() && !ownSubscriptionActive())
           return reject(subscriptionDenied);
         if (!isStaff() && overLimit(uid))
           return reject(
             `Você teve ${absenceLimit} ou mais faltas neste mês. Novas reservas voltam a partir de ${releaseText()}.`,
           );
+        const clash = features.no_overlap ? overlap(m) : null;
+        if (a === "reserve" && clash) return reject(clash);
         const c = rows.guild_characters.find(
           (character) =>
             character.id === b.character_id && character.owner_id === uid,
@@ -2442,7 +2714,12 @@ export function createMockSupabase() {
           character_id: b.character_id,
           status: "waiting",
         });
-        return done(id);
+        const result = done(id);
+        const warning = features.no_overlap
+          ? overlap(missions.find((x) => x.id === b.mission_id)!)
+          : null;
+        if (warning) Object.assign(result.data, { warning });
+        return result;
       }
       if (a === "wait_leave") {
         const w = rows.guild_waitlist.find(
@@ -2473,6 +2750,178 @@ export function createMockSupabase() {
         leaveQueue(b.mission_id, "fulfilled", uid);
         return done(id);
       }
+      if (name === "guild_player") {
+        const feature: Record<string, string> = {
+          withdraw: "late_withdraw",
+          session_info_set: "session_info",
+          item_use: "item_use",
+          terms_accept: "terms",
+        };
+        // Publishing works while off: the text must exist before the rule.
+        if (a !== "terms_publish" && !features[feature[String(a)]])
+          return reject(notAvailable);
+      }
+      if (a === "withdraw") {
+        const r = rows.guild_reservations.find(
+          (x) => x.id === b.reservation_id && x.owner_id === uid,
+        );
+        if (!r) return reject("Reserva não encontrada");
+        const m = missions.find((x) => x.id === r.mission_id);
+        if (!m || r.status !== "reserved" || m.status !== "open")
+          return reject("Esta reserva não está mais ativa");
+        if (!future(m.starts_at))
+          return reject("A sessão já começou: não dá mais para desistir");
+        if (Date.parse(m.starts_at) >= Date.now() + cancelHours * 3600000)
+          return reject("Ainda dá tempo de cancelar com o crédito de volta");
+        Object.assign(r, {
+          status: "canceled",
+          withdrawn_at: new Date().toISOString(),
+        });
+        m.booked--;
+        notify(
+          uid,
+          "cancellation",
+          `Você desistiu de ${m.title} e a vaga foi liberada.${r.spent ? " O crédito desta reserva não volta." : ""}`,
+          m.id,
+        );
+        return done(r.id);
+      }
+      if (a === "session_info_set") {
+        const m = missions.find((x) => x.id === b.mission_id);
+        if (!m || !(isAdmin() || (role === "gm" && m.gm_id === uid)))
+          return reject(
+            "Só o mestre do contrato e a administração mudam as informações da sessão",
+          );
+        if (m.status !== "open")
+          return reject("Este contrato já foi encerrado ou cancelado");
+        const call_url = String(b.call_url ?? "").trim() || null,
+          instructions = String(b.instructions ?? "").trim() || null;
+        if (
+          call_url &&
+          (call_url.length > 500 ||
+            !/^https:\/\/[a-z0-9]([a-z0-9.-]*[a-z0-9])?(:[0-9]{1,5})?([/?#]\S*)?$/i.test(
+              call_url,
+            ))
+        )
+          return reject("Informe um link completo, começando com https://");
+        if (instructions && instructions.length > 4000)
+          return reject("As instruções vão até 4000 caracteres");
+        const info = rows.guild_session_info.find((x) => x.mission_id === m.id);
+        if (
+          call_url === (info?.call_url ?? null) &&
+          instructions === (info?.instructions ?? null)
+        )
+          return ok({ ok: true, id: m.id });
+        const values = {
+          call_url,
+          instructions,
+          updated_at: new Date().toISOString(),
+        };
+        if (info) Object.assign(info, values);
+        else rows.guild_session_info.push({ mission_id: m.id, ...values });
+        const message = `As informações da sessão de ${m.title} mudaram. Confira no contrato.`;
+        for (const r of rows.guild_reservations)
+          if (
+            r.mission_id === m.id &&
+            r.status === "reserved" &&
+            r.owner_id !== uid &&
+            // Someone who has not read the previous notice gets no other.
+            !rows.guild_notifications.some(
+              (n) =>
+                n.owner_id === r.owner_id &&
+                n.target_id === m.id &&
+                n.message === message &&
+                !n.read_at,
+            )
+          )
+            notify(r.owner_id, "notice", message, m.id);
+        return done(m.id);
+      }
+      if (a === "item_use") {
+        if (typeof b.quantity !== "number" || !int(b.quantity, 1, 1000000))
+          return reject("Informe uma quantidade inteira a partir de 1");
+        const c = ownCharacter(b.character_id);
+        if (!c) return reject("Personagem não encontrado");
+        const carried = rows.guild_inventory.find(
+          (x) => x.character_id === c.id && x.item_id === b.item_id,
+        );
+        if (!carried || carried.quantity < b.quantity)
+          return reject(
+            `A mochila de ${c.name} não tem essa quantidade do item`,
+          );
+        carried.quantity -= b.quantity;
+        if (!carried.quantity)
+          rows.guild_inventory.splice(rows.guild_inventory.indexOf(carried), 1);
+        rows.guild_item_uses.push({
+          id: ++sequence,
+          character_id: c.id,
+          owner_id: uid,
+          item_id: b.item_id,
+          quantity: b.quantity,
+          created_at: new Date().toISOString(),
+        });
+        return done(b.item_id);
+      }
+      if (a === "terms_accept") {
+        if (b.age_confirmed !== true)
+          return reject("Confirme a sua idade para aceitar");
+        const documents = Array.isArray(b.documents) ? b.documents : [];
+        if (documents.length < 1 || documents.length > 2)
+          return reject("Informe os textos aceitos");
+        const accepted = documents.map((d: Row) =>
+          currentTerms().find((t) => t.id === d.id && t.hash === d.hash),
+        );
+        if (accepted.some((t) => !t))
+          return reject("O texto mudou. Leia a versão atual antes de aceitar");
+        for (const t of accepted as Row[])
+          if (
+            !rows.guild_terms_acceptances.some(
+              (x) => x.owner_id === uid && x.terms_id === t.id,
+            )
+          )
+            rows.guild_terms_acceptances.push({
+              id: ++sequence,
+              owner_id: uid,
+              terms_id: t.id,
+              kind: t.kind,
+              version: t.version,
+              hash: t.hash,
+              age_confirmed: true,
+              accepted_at: new Date().toISOString(),
+            });
+        return done(uid);
+      }
+      if (a === "terms_publish") {
+        if (role !== "super_admin")
+          return reject("Somente Super ADM publica as regras e a política");
+        if (!["regulamento", "privacidade"].includes(b.kind))
+          return reject("Tipo de texto inválido");
+        if (
+          typeof b.body !== "string" ||
+          !b.body.trim() ||
+          b.body.length > 200000
+        )
+          return reject("Informe o texto completo, com até 200000 caracteres");
+        const current = currentTerms().find((t) => t.kind === b.kind);
+        if (current?.body === b.body)
+          return reject("Este texto já é a versão em vigor");
+        const digest = await crypto.subtle.digest(
+          "SHA-256",
+          new TextEncoder().encode(b.body),
+        );
+        const id = "mock-terms-" + ++sequence;
+        rows.guild_terms.push({
+          id,
+          kind: b.kind,
+          version: (current?.version ?? 0) + 1,
+          body: b.body,
+          hash: [...new Uint8Array(digest)]
+            .map((x) => x.toString(16).padStart(2, "0"))
+            .join(""),
+          published_at: new Date().toISOString(),
+        });
+        return done(id);
+      }
       if (a === "cancel") {
         const r = rows.guild_reservations.find(
           (x) => x.id === b.reservation_id && x.owner_id === uid,
@@ -2483,9 +2932,11 @@ export function createMockSupabase() {
           !m ||
           r.status !== "reserved" ||
           m.status !== "open" ||
-          Date.parse(m.starts_at) < Date.now() + 48 * 3600000
+          Date.parse(m.starts_at) < Date.now() + cancelHours * 3600000
         )
-          return reject("Cancelamento permitido até 48 horas antes da missão");
+          return reject(
+            `Cancelamento permitido até ${cancelHours} horas antes da missão`,
+          );
         r.status = "canceled";
         m.booked--;
         refund(r);

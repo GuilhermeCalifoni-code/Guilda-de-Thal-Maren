@@ -3,7 +3,8 @@ import type { Session } from "@supabase/supabase-js";
 import { Link, Navigate, useLocation, useNavigate } from "react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { resourceKey } from "../lib/queries";
-import { creditsSection, rank, sections, type Profile } from "./roles";
+import { useReturnRefresh } from "../lib/useReturnRefresh";
+import { openSections, rank, sections, type Profile } from "./roles";
 import { Accounts } from "../features/accounts/Accounts";
 import { GuildVtt } from "../features/vtt/GuildVtt";
 import "../portal.css";
@@ -39,11 +40,13 @@ export function Layout({
     client = useQueryClient();
   const tab = screenForPath(location.pathname);
   const vtt = location.pathname.startsWith("/mesa/");
-  const permitted = [...sections, creditsSection].filter(
+  const permitted = [...sections, ...openSections].filter(
     (section) => rank[profile.role] >= (section.min ?? 0),
   );
   const current =
     permitted.find((section) => section.id === tab) || sections[0];
+  // A mesa virtual tem a própria atualização.
+  useReturnRefresh(session.user.id, profile.role, !vtt);
   const navigate = (id: string) => {
     if (permitted.some((section) => section.id === id)) {
       router(paths[id]);
@@ -152,7 +155,11 @@ export function Layout({
               </div>
               {current.id !== "home" && (
                 <footer className="dash-footer">
-                  THAL’MAREN · Compatível com a quinta edição · V0.17.1 ·{" "}
+                  THAL’MAREN · Compatível com a quinta edição · V0.18.0 ·{" "}
+                  <Link className="ln-footer-link" to="/como-funciona">
+                    Como funciona
+                  </Link>{" "}
+                  ·{" "}
                   <Link className="ln-footer-link" to="/creditos">
                     Créditos
                   </Link>

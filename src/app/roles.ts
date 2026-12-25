@@ -96,10 +96,24 @@ export const sections: Section[] = [
     min: 3,
   },
 ];
-/** Página aberta a todos pelo rodapé, fora do menu. */
-export const creditsSection: Section = {
-  id: "credits",
-  label: "Créditos",
-  icon: "library",
-  desc: "Origem das regras usadas nas fichas.",
-};
+/** Páginas abertas a todos, fora do menu principal. */
+export const openSections: Section[] = [
+  {
+    id: "credits",
+    label: "Créditos",
+    icon: "library",
+    desc: "Origem das regras usadas nas fichas.",
+  },
+  {
+    id: "guide",
+    label: "Como funciona",
+    icon: "library",
+    desc: "Planos, reservas, presença e níveis.",
+  },
+  {
+    id: "terms",
+    label: "Regras da Guilda",
+    icon: "library",
+    desc: "Regulamento e política de privacidade.",
+  },
+];

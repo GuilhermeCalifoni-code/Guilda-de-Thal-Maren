@@ -394,3 +394,33 @@
     padding-bottom: 175px;
   }
 }
+/* Mochila com uso de item (ciclo 8). */
+.ln-backpack li {
+  align-items: center;
+  gap: 12px;
+}
+.ln-r2 .ln-backpack .ln-ui-button {
+  min-height: 44px;
+}
+.ln-item-uses {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.ln-item-uses li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 12px;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--ln-line);
+}
+.ln-use-amount {
+  display: grid;
+  gap: 6px;
+  margin-top: 12px;
+}
+.ln-r2 .ln-use-amount input {
+  width: 120px;
+  min-height: 44px;
+}
