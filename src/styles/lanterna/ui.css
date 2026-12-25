@@ -322,6 +322,7 @@
   border: 1px solid var(--ln-line-strong);
   border-radius: 8px;
   padding: 8px 12px;
+  min-height: 44px;
   font: 500 17px/1.2 var(--ln-body);
   width: 100%;
 }

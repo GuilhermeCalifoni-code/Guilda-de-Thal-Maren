@@ -44,9 +44,12 @@
   text-decoration: none;
   border-radius: 8px;
 }
+/* Em janelas altas e estreitas a cena é cortada dos lados: os locais param a
+   16 px da borda visível. */
 .ln-place-characters {
-  left: 26.6%;
-  top: 35.8%;
+  left: max(26.6%, calc(50% - 50cqw + 39px));
+  /* Em janelas baixas, desce para não ficar sob a próxima mesa. */
+  top: max(35.8%, calc(50% - 50cqh + 268px));
 }
 .ln-place-missions {
   left: 51.5%;
@@ -54,19 +57,19 @@
   transform: translate(-26px, -50%);
 }
 .ln-place-archive {
-  left: 78.5%;
+  left: min(78.5%, calc(50% + 50cqw - 39px));
   top: 27.3%;
 }
 .ln-place-market {
-  left: 86.6%;
+  left: min(86.6%, calc(50% + 50cqw - 39px));
   top: 50.3%;
 }
 .ln-place-rumors {
-  left: 79.4%;
+  left: min(79.4%, calc(50% + 50cqw - 39px));
   top: 75.2%;
 }
 .ln-place-library {
-  left: 12.4%;
+  left: max(12.4%, calc(50% - 50cqw + 39px));
   top: 58%;
 }
 .ln-place:is(.ln-place-archive, .ln-place-market, .ln-place-rumors) {
@@ -125,11 +128,35 @@
   top: 24px;
   width: 320px;
   z-index: 3;
-  padding: 16px;
-  background: rgba(31, 23, 18, 0.96);
-  border: 1px solid var(--ln-line-strong);
-  border-radius: 8px;
-  box-shadow: 0 8px 24px #0007;
+  padding: 19px 0 0;
+}
+/* Penumbra no lugar da caixa: firme atrás do texto, some nas bordas da cena.
+   A linha do topo vem junto, porque a penumbra cobriria a borda do painel. */
+.ln-next-table::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -24px -72px -24px -32px;
+  background:
+    linear-gradient(var(--ln-line-strong), var(--ln-line-strong)) 32px 24px /
+      calc(100% - 104px) 1px no-repeat,
+    var(--ln-bg);
+  opacity: 0.94;
+  mask-image:
+    linear-gradient(90deg, black calc(100% - 72px), transparent),
+    linear-gradient(black calc(100% - 24px), transparent);
+  mask-composite: intersect;
+  pointer-events: none;
+}
+.ln-next-table::after {
+  content: "";
+  position: absolute;
+  top: -5px;
+  left: 4px;
+  width: 9px;
+  height: 9px;
+  background: var(--ln-brass);
+  transform: rotate(45deg);
 }
 .ln-panel-kicker {
   display: flex;
@@ -258,10 +285,16 @@
     background-position: center;
   }
   .ln-next-table {
-    position: static;
+    position: relative;
+    left: auto;
+    top: auto;
     width: auto;
-    margin: 0 16px;
-    padding: 16px;
+    margin: 4px 16px 0;
+    padding: 18px 4px 20px;
+    border-block: 1px solid var(--ln-line-strong);
+  }
+  .ln-next-table::before {
+    display: none;
   }
   .ln-hall-places {
     position: static;
