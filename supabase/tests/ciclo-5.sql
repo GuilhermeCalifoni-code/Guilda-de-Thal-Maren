@@ -33,7 +33,9 @@ $$ select coalesce(session_level::text,'-')||'/'||band from public.guild_mission
 create function pg_temp.fila(contrato int) returns text language sql security definer as
 $$ select string_agg(right(owner_id::text,2)||':'||status,',' order by owner_id) from public.guild_waitlist where mission_id=('c5000000-0000-4000-8000-'||lpad(contrato::text,12,'0'))::uuid $$;
 create function pg_temp.avisos(n int,tipo text) returns text language sql security definer as
-$$ select string_agg(message,'|' order by message) from public.guild_notifications where owner_id=('c5000000-0000-4000-8000-'||lpad(n::text,12,'0'))::uuid and kind=tipo $$;
+$$ select string_agg(message,'|' order by message) from public.guild_notifications where owner_id=('c5000000-0000-4000-8000-'||lpad(n::text,12,'0'))::uuid and kind=tipo
+   -- Aviso simples de falta, que existe a partir do ciclo 7 e não faz parte destas regras.
+   and message not like '%fale com a administração da Guilda.' $$;
 create function pg_temp.saldo(n int) returns int language sql security definer as
 $$ select balance from public.guild_credits where owner_id=('c5000000-0000-4000-8000-'||lpad(n::text,12,'0'))::uuid $$;
 create function pg_temp.corrigir(reserva int,motivo text) returns text language sql as

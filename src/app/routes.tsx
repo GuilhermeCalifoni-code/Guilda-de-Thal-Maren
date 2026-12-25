@@ -10,6 +10,7 @@ import { RumorsScreen } from "../features/rumors/RumorsScreen";
 import { ArchiveScreen } from "../features/archive/ArchiveScreen";
 import { MasterScreen } from "../features/master/MasterScreen";
 import { AdminScreen } from "../features/admin/AdminScreen";
+import { CreditsScreen } from "../features/credits/CreditsScreen";
 export const paths: Record<string, string> = {
   home: "/",
   profile: "/perfil",
@@ -32,6 +33,7 @@ const routeDefinitions = [
   { id: "library", path: "/biblioteca/:id" },
   { id: "archive", path: "/cronicas/:missionId" },
   { id: "missions", path: "/mesa/:missionId" },
+  { id: "credits", path: "/creditos" },
 ];
 export function screenForPath(path: string) {
   return matchRoutes(routeDefinitions, path)?.at(-1)?.route.id;
@@ -51,6 +53,7 @@ const screens = {
   archive: ArchiveScreen,
   master: MasterScreen,
   admin: AdminScreen,
+  credits: CreditsScreen,
 };
 export function FeatureScreen({
   page,

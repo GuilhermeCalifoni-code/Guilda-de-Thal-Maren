@@ -224,3 +224,16 @@
     grid-column: 1 / -1;
   }
 }
+.ln-shell.game-world .dash-content .ln-review-comment {
+  display: block;
+  width: 100%;
+  min-height: 64px;
+  margin-top: 6px;
+  padding: 10px 12px;
+  background: var(--ln-bg);
+  border: 1px solid var(--ln-line-strong);
+  border-radius: var(--ln-control-radius);
+  color: var(--ln-text);
+  font: 400 17px/1.4 var(--ln-body);
+  resize: vertical;
+}
