@@ -2,7 +2,30 @@
 
 Atualizado em 25/12/2026. Plano da Vercel e painel do Supabase não foram conferidos.
 
-Legenda: esforço P/M/G · prioridade P0 (mais urgente) a P3. "Migração" significa arquivo no repositório; aplicar só com o ok do Guilherme.
+Legenda: esforço P/M/G · prioridade P0 (mais urgente) a P3. "Migração" significa arquivo no repositório; aplicar conforme a autorização em vigor (`STATUS.md`).
+
+## 0. Agora
+
+- Ciclo 15, em andamento: telas menos quadradas (ficha, Salão no celular e Perfil), só aparência.
+- Manter pelo menos dois ADMs ativos para atender denúncia.
+- Aplicar `20270103120000_guild_ciclo14_compras`: a confirmação na tela expirou e espera o Guilherme.
+
+### Mestre: fila, sem decisão
+- Ver os inscritos com a ficha antes da sessão.
+- Histórico da administração com ação, autor e alvo.
+- Separar o `MasterScreen` e trocar o CSS antigo, por tela.
+
+### Mestre: perguntas abertas para o Guilherme
+- Como remarcar um contrato que já tem reservas?
+- Quem corrige uma recompensa errada?
+- O mestre pode ter duas mesas no mesmo horário?
+- O ADM pode criar conta de jogador?
+- O ADM pode mudar preço e nome de item?
+
+### Pendências conhecidas
+- Hora errada no aparelho esconde contratos.
+- Personagens, fila e mochila limitados a 1.000 linhas.
+- Telas ainda "quadradas": ficha, Salão no celular, Perfil, Boatos, Crônicas e Biblioteca.
 
 ## 1. Entregue, falta concluir
 
@@ -105,9 +128,8 @@ Mural, economia, personagem e jornada do jogador estão no ar, com a punição p
 - **Promoções:** ligadas em 25/12/2026 (V0.20.0). Limite conhecido: enquanto a consulta das funções falha, o item aparece com o preço cheio e a compra é recusada, sem cobrança errada.
 
 ### 4. Mensagens · P3
-- **Situação:** suporte ligado em 25/12/2026; conversa do contrato pronta e desligada (V0.19.0).
-- **Decidir antes de ligar a conversa:** denúncia e moderação, tempo de guarda do texto apagado e leitura da conversa quando o contrato é cancelado (hoje, só o mestre).
-- Valor: combinar a mesa e pedir ajuda no site. · Esforço G · Risco: privacidade e moderação.
+- **Situação:** suporte ligado em 25/12/2026. Conversa do contrato com denúncia no ar e ligada (V0.22.0).
+- **Ainda a decidir, se não estiver coberto pela regra aprovada:** tempo de guarda do texto apagado e leitura da conversa quando o contrato é cancelado (hoje, só o mestre).
 - **Aceite:** só participantes e o mestre leem o canal; só o autor e a staff leem o chamado.
 
 ## Jogador 100% redondo (levantado em 25/12/2026)
