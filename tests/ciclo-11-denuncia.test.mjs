@@ -51,6 +51,8 @@ test("prod e prod_admin: só os interruptores ligados em produção", async () =
         .sort(),
       [
         "cancel_24h",
+        "chat_complaints",
+        "contract_chat",
         "hp_no_review",
         "item_use",
         "no_overlap",
