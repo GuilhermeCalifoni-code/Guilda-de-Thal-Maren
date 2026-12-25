@@ -13,6 +13,10 @@ A devolução de compra está na lista, então sai desligada junto com o extrato
 - Responsável no texto: **Mestres da Lorota**, com o nome do Guilherme por enquanto.
 - Os demais dados e decisões (documento, contato, pagamento, prazos) ficam em espera, porque o portal ainda não vai ao ar de verdade. A tela de aceite é construída e fica desligada; só liga com o texto completo.
 
+## 25/12/2026 — Repositório público por enquanto
+
+O Guilherme só quer deixar o repositório privado se isso não exigir pagamento. No plano gratuito da Vercel, publicar de repositório privado é limitado aos commits do dono da conta. Fica público até a contratação do plano pago. Enquanto isso, não escrever aqui detalhes de falhas de segurança em aberto.
+
 ## 24/12/2026 — Faltas
 
 - **Bloqueio por 3 faltas no mês: desligado.** O Guilherme definiu a regra e, no mesmo dia, pediu para deixá-la de lado enquanto discute com um interessado no projeto. O código do servidor existe atrás de um interruptor (`private.guild_absence_limit()`, nulo = desligado) e a tela não a menciona.
