@@ -25,6 +25,8 @@ export type Mission = {
   capacity: number;
   booked: number;
   band: number;
+  /** Nulo: vale a faixa. Ausente: banco anterior ao ciclo 5. */
+  session_level?: number | null;
   difficulty: number;
   theme: string;
   hotmart_url: string | null;

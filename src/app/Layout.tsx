@@ -152,7 +152,7 @@ export function Layout({
               </div>
               {current.id !== "home" && (
                 <footer className="dash-footer">
-                  THAL’MAREN · D&D 5e — 2014 · V0.14.0
+                  THAL’MAREN · D&D 5e — 2014 · V0.15.0
                 </footer>
               )}
             </div>

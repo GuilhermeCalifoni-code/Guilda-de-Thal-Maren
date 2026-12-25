@@ -144,11 +144,10 @@ export const noticeKinds: Record<string, NoticeKind> = {
     link: "Ver ficha",
     path: "/personagens/",
   },
+  notice: { icon: "◇", title: "Aviso da Guilda", contract: false },
 };
 export const noticeKind = (kind: string): NoticeKind =>
-  Object.hasOwn(noticeKinds, kind)
-    ? noticeKinds[kind]
-    : { icon: "◇", title: "Aviso da Guilda", contract: false };
+  Object.hasOwn(noticeKinds, kind) ? noticeKinds[kind] : noticeKinds.notice;
 export function groupNotices(notices: Notice[], now = new Date()) {
   const groups: Record<string, Notice[]> = {
     Hoje: [],

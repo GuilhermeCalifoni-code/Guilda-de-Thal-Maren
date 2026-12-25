@@ -1,3 +1,4 @@
+import { levelText } from "../lib/sessionLevel";
 import {
   useEffect,
   useId,
@@ -556,9 +557,7 @@ export function MissionCard({
         )}
         <div className="portal-meta">
           <span>{formatContractDate(m.starts_at)}</span>
-          <span>
-            Níveis {m.band}–{m.band + 3}
-          </span>
+          <span>{levelText(m)}</span>
           <span>{m.difficulty} PEG</span>
           <span>{m.duration_minutes} min</span>
         </div>

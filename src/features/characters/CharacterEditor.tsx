@@ -24,6 +24,7 @@ import {
   type Identity,
 } from "../../lib/sheetDraft";
 import { sheetFields } from "../../lib/rules";
+import { firstMissingHp } from "../../lib/sessionLevel";
 import { plural } from "../../lib/format";
 import { guildRpc, invalidateAction } from "../../lib/rpc";
 import { supabase } from "../../lib/supabase";
@@ -188,6 +189,14 @@ export function CharacterEditor({
       unregister();
       window.removeEventListener("beforeunload", unload);
     };
+  }, []);
+  useEffect(() => {
+    if (window.location.hash !== "#pv") return;
+    const input = document.getElementById(
+      firstMissingHp({ sheet_details: baseDetails }),
+    );
+    input?.focus({ preventScroll: true });
+    input?.scrollIntoView({ block: "center", behavior: "instant" });
   }, []);
   function setField(key: string, value: string) {
     setDetails((prev) => ({ ...prev, [key]: value }));
@@ -369,6 +378,7 @@ export function CharacterEditor({
                 <label key={key}>
                   {sheetFields.find(([k]) => k === key)?.[1]}
                   <input
+                    id={key}
                     type="number"
                     min={0}
                     step="1"
