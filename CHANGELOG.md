@@ -2,6 +2,14 @@
 
 Versões anteriores estão no `README.md` e nos relatórios em `docs/`.
 
+## V0.21.0 — Ciclo 12, primeira etapa do mestre
+
+Só telas da Sala dos Mestres; o banco não muda.
+- **Duplicar contrato:** qualquer contrato próprio, inclusive encerrado ou cancelado, abre a publicação já preenchida e sem data. Nada é publicado sem confirmar, e o link da chamada não é copiado.
+- **Horário de Brasília:** publicar e editar valem como Brasília, em qualquer aparelho.
+- **Mesas no mesmo horário:** aviso com título e hora, sem impedir.
+- **Rascunho do encerramento:** presença, recompensa e relatório sobrevivem a recarga e falha de rede, na mesma aba. Se a lista de inscritos mudou, a tela diz quem entrou e quem saiu.
+
 ## V0.20.0 — Ciclo 10, promoções
 
 ### Promoções do mercado

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import "../../styles/legacy-admin.css";
 import type { Profile } from "../../app/roles";
@@ -38,7 +38,6 @@ import {
   money,
   field,
   n,
-  localDate,
   plural,
   formatContractDate,
 } from "../../lib/format";
@@ -61,13 +60,33 @@ import type {
 } from "../../lib/types";
 import { useFeature, useServerSupport } from "../../lib/queries";
 import { isOverdue } from "../../lib/overdueMission";
+import { sessionStart } from "../../lib/schedule";
+import { closeDraftKey, removeCloseDraft } from "../../lib/closeDraft";
 import { CloseMission } from "./CloseMission";
+import { ScheduleFields } from "./ScheduleFields";
 import { SessionInfoEditor } from "./SessionInfoEditor";
 import { SessionNotHeld } from "./SessionNotHeld";
 import { SheetReview } from "./SheetReview";
 import { SessionLevelField } from "./SessionLevelField";
 import { AbsenceFix } from "./AbsenceFix";
 import { hasSessionLevel, levelBody } from "../../lib/sessionLevel";
+const arts: [string, string][] = [
+  ["0", "Cidade"],
+  ["1", "Fortaleza"],
+  ["2", "Floresta"],
+  ["3", "Biblioteca"],
+  ["4", "Mercado"],
+  ["7", "Crônicas"],
+];
+function showPanel(panel: HTMLElement | null) {
+  panel?.focus({ preventScroll: true });
+  panel?.scrollIntoView({
+    block: "start",
+    behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
+      ? "instant"
+      : "smooth",
+  });
+}
 export function MasterScreen({
   uid,
   profile,
@@ -99,16 +118,22 @@ export function MasterScreen({
   const panel = useRef<HTMLDivElement>(null),
     // Conta os cliques, para que reabrir o mesmo contrato também leve ao painel.
     [reveal, setReveal] = useState(0);
+  const publish = useRef<HTMLDivElement>(null),
+    // A chave recria os campos: a cada cópia, e quando a publicação dá certo.
+    [copy, setCopy] = useState<{ key: number; from?: Mission; show?: boolean }>(
+      { key: 0 },
+    );
   useEffect(() => {
-    if (!reveal || !panel.current) return;
-    panel.current.focus({ preventScroll: true });
-    panel.current.scrollIntoView({
-      block: "start",
-      behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
-        ? "instant"
-        : "smooth",
-    });
+    if (reveal) showPanel(panel.current);
   }, [reveal]);
+  useEffect(() => {
+    if (copy.show) showPanel(publish.current);
+  }, [copy]);
+  useEffect(() => {
+    // Encerrado ou cancelado, por aqui ou por outra pessoa: o rascunho não serve mais.
+    for (const m of data.missions)
+      if (m.status !== "open") removeCloseDraft(closeDraftKey(uid, m.id));
+  }, [data.missions, uid]);
   if (page === "master" && staff) {
     const managed = data.missions.filter((m) => admin || m.gm_id === uid),
       mission = managed.find((m) => m.id === selected),
@@ -134,6 +159,26 @@ export function MasterScreen({
       setEditing("");
       setReveal((count) => count + 1);
     };
+    const startForm = (from?: Mission) =>
+      setCopy((c) => ({ key: c.key + 1, from, show: true }));
+    const duplicate = (m: Mission) => {
+      // Data e duração ficam de fora: são rápidas de refazer.
+      const typed = [
+        ...(publish.current?.querySelectorAll<
+          HTMLInputElement | HTMLTextAreaElement
+        >("input:not([name=starts_at], [name=duration]), textarea") ?? []),
+      ].some((el) => el.value !== el.defaultValue);
+      if (!typed) return startForm(m);
+      ask(
+        "Trocar o que está preenchido?",
+        <p>
+          A publicação já tem um contrato em preenchimento. A cópia de {m.title}{" "}
+          entra no lugar dele.
+        </p>,
+        () => startForm(m),
+      );
+    };
+    const source = copy.from;
     const waitingCount = data.waitlist.filter(
       (w) => w.mission_id === mission?.id && w.status === "waiting",
     ).length;
@@ -201,109 +246,151 @@ export function MasterScreen({
             e cria o relatório em Crônicas; não pode ser repetido.
           </p>
         </details>
-        <FormBox
-          title="Publicar nova missão"
-          busy={busy}
-          submit="Publicar contrato"
-          onSubmit={(e) =>
-            submit(
-              e,
-              "mission_create",
-              (d) => ({
-                title: field(d, "title"),
-                description: field(d, "description"),
-                starts_at: new Date(field(d, "starts_at")).toISOString(),
-                duration_minutes: n(d, "duration"),
-                capacity: n(d, "capacity"),
-                ...levelBody(d),
-                difficulty: n(d, "difficulty"),
-                theme: field(d, "theme"),
-                hotmart_url: field(d, "hotmart_url"),
-                art: n(d, "art"),
-              }),
-              "Missão publicada em Contratos.",
-            )
+        <div
+          ref={publish}
+          tabIndex={-1}
+          role="region"
+          aria-label={
+            source
+              ? "Publicar cópia de " + source.title
+              : "Publicar nova missão"
           }
+          style={{ scrollMarginTop: 88 }}
+          // Só a publicação aceita pelo servidor limpa o formulário.
+          onReset={() => setCopy((c) => ({ key: c.key + 1 }))}
         >
-          <div className="portal-form-grid">
-            <label>
-              Título
-              <input required name="title" maxLength={120} />
-            </label>
-            <label>
-              Data e horário (fuso do dispositivo)
-              <input type="datetime-local" name="starts_at" required />
-            </label>
-            <SessionLevelField missions={data.missions} />
-            <label>
-              Dificuldade
-              <Select
-                name="difficulty"
-                options={difficulty
-                  .slice(1)
-                  .map((d, i) => [String(i + 1), d + " · " + (i + 1) + " PEG"])}
-              />
-            </label>
-            <label>
-              Vagas
-              <input
-                type="number"
-                name="capacity"
-                min={1}
-                max={6}
-                defaultValue={6}
-                required
-              />
-            </label>
-            <label>
-              Duração em minutos
-              <input
-                type="number"
-                name="duration"
-                min={30}
-                max={720}
-                defaultValue={240}
-                required
-              />
-            </label>
-            <label>
-              Tema
-              <input
-                name="theme"
-                required
-                defaultValue="Exploração"
-                maxLength={80}
-              />
-            </label>
-            <label>
-              Arte
-              <Select
-                name="art"
-                options={[
-                  ["0", "Cidade"],
-                  ["1", "Fortaleza"],
-                  ["2", "Floresta"],
-                  ["3", "Biblioteca"],
-                  ["4", "Mercado"],
-                  ["7", "Crônicas"],
-                ]}
-                defaultValue="1"
-              />
-            </label>
-            <label>
-              Link Hotmart (opcional)
-              <input
-                type="url"
-                name="hotmart_url"
-                placeholder="https://pay.hotmart.com/…"
-              />
-            </label>
-          </div>
-          <label>
-            Sinopse
-            <textarea name="description" required rows={4} maxLength={5000} />
-          </label>
-        </FormBox>
+          <FormBox
+            title={
+              source ? "Publicar cópia de contrato" : "Publicar nova missão"
+            }
+            busy={busy}
+            submit="Publicar contrato"
+            onSubmit={(e) =>
+              submit(
+                e,
+                "mission_create",
+                (d) => ({
+                  title: field(d, "title"),
+                  description: field(d, "description"),
+                  starts_at: sessionStart(field(d, "starts_at")),
+                  duration_minutes: n(d, "duration"),
+                  capacity: n(d, "capacity"),
+                  ...levelBody(d),
+                  difficulty: n(d, "difficulty"),
+                  theme: field(d, "theme"),
+                  hotmart_url: field(d, "hotmart_url"),
+                  art: n(d, "art"),
+                }),
+                "Missão publicada em Contratos.",
+              )
+            }
+          >
+            <Fragment key={copy.key}>
+              {source && (
+                <div className="ln-draft-note">
+                  <p>
+                    <strong>Cópia de {source.title}.</strong> Escolha a nova
+                    data
+                    {source.session_level === null && " e o nível da sessão"} e
+                    confira o resto. Nada é publicado até você confirmar.
+                  </p>
+                  <button
+                    type="button"
+                    className="small-action"
+                    onClick={() => startForm()}
+                  >
+                    Começar em branco
+                  </button>
+                </div>
+              )}
+              <div className="portal-form-grid">
+                <label className="ln-form-wide">
+                  Título
+                  <input
+                    required
+                    name="title"
+                    maxLength={120}
+                    defaultValue={source?.title}
+                  />
+                </label>
+                <ScheduleFields
+                  missions={data.missions}
+                  gmId={uid}
+                  own
+                  duration={source?.duration_minutes}
+                />
+                <SessionLevelField
+                  missions={data.missions}
+                  // Contrato antigo, sem nível: a cópia pede um.
+                  mission={source?.session_level === null ? undefined : source}
+                />
+                <label>
+                  Dificuldade
+                  <Select
+                    name="difficulty"
+                    options={difficulty
+                      .slice(1)
+                      .map((d, i) => [
+                        String(i + 1),
+                        d + " · " + (i + 1) + " PEG",
+                      ])}
+                    defaultValue={source && String(source.difficulty)}
+                  />
+                </label>
+                <label>
+                  Vagas
+                  <input
+                    type="number"
+                    name="capacity"
+                    min={1}
+                    max={6}
+                    defaultValue={source?.capacity ?? 6}
+                    required
+                  />
+                </label>
+                <label>
+                  Tema
+                  <input
+                    name="theme"
+                    required
+                    defaultValue={source?.theme ?? "Exploração"}
+                    maxLength={80}
+                  />
+                </label>
+                <label>
+                  Arte
+                  <Select
+                    name="art"
+                    options={arts}
+                    defaultValue={
+                      arts.find(([id]) => id === String(source?.art))?.[0] ??
+                      "1"
+                    }
+                  />
+                </label>
+                <label>
+                  Link Hotmart (opcional)
+                  <input
+                    type="url"
+                    name="hotmart_url"
+                    defaultValue={source?.hotmart_url ?? ""}
+                    placeholder="https://pay.hotmart.com/…"
+                  />
+                </label>
+              </div>
+              <label>
+                Sinopse
+                <textarea
+                  name="description"
+                  required
+                  rows={4}
+                  maxLength={5000}
+                  defaultValue={source?.description}
+                />
+              </label>
+            </Fragment>{" "}
+          </FormBox>
+        </div>
         <section className="dash-card review-desk">
           <h3>Registros de aventureiros para revisão</h3>
           <p>
@@ -406,6 +493,17 @@ export function MasterScreen({
                   )}
                 </>
               )}
+              {m.gm_id === uid && (
+                <button
+                  type="button"
+                  className="small-action"
+                  aria-label={"Duplicar contrato " + m.title}
+                  disabled={busy}
+                  onClick={() => duplicate(m)}
+                >
+                  Duplicar contrato
+                </button>
+              )}
               {chat && m.gm_id === uid && (
                 <Link
                   className="small-action ln-chat-link"
@@ -493,9 +591,7 @@ export function MasterScreen({
                         id: mission.id,
                         title: field(d, "title"),
                         description: field(d, "description"),
-                        starts_at: new Date(
-                          field(d, "starts_at"),
-                        ).toISOString(),
+                        starts_at: sessionStart(field(d, "starts_at")),
                         duration_minutes: n(d, "duration"),
                         capacity: n(d, "capacity"),
                         ...levelBody(d, mission.band),
@@ -507,7 +603,7 @@ export function MasterScreen({
                     }
                   >
                     <div className="portal-form-grid">
-                      <label>
+                      <label className="ln-form-wide">
                         Título
                         <input
                           name="title"
@@ -516,15 +612,14 @@ export function MasterScreen({
                           maxLength={120}
                         />
                       </label>
-                      <label>
-                        Data e hora local
-                        <input
-                          type="datetime-local"
-                          name="starts_at"
-                          defaultValue={localDate(mission.starts_at)}
-                          required
-                        />
-                      </label>
+                      <ScheduleFields
+                        missions={data.missions}
+                        gmId={mission.gm_id}
+                        own={mission.gm_id === uid}
+                        editing={mission.id}
+                        startsAt={mission.starts_at}
+                        duration={mission.duration_minutes}
+                      />
                       <label>
                         Vagas
                         <input
@@ -533,17 +628,6 @@ export function MasterScreen({
                           min={1}
                           max={6}
                           defaultValue={mission.capacity}
-                          required
-                        />
-                      </label>
-                      <label>
-                        Duração
-                        <input
-                          type="number"
-                          name="duration"
-                          min={30}
-                          max={720}
-                          defaultValue={mission.duration_minutes}
                           required
                         />
                       </label>
@@ -654,6 +738,12 @@ export function MasterScreen({
               />
             )}
             <CloseMission
+              key={uid}
+              uid={uid}
+              // Lista ainda não lida não é lista vazia.
+              listed={
+                participants.length > 0 || !(feature.loading || feature.error)
+              }
               mission={mission}
               participants={participants}
               characters={data.characters}
