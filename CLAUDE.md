@@ -28,7 +28,7 @@ O dono do projeto é o Guilherme. As sessões do Claude Code planejam, implement
 ## Como trabalhamos
 
 - **Ciclo:** auditar, priorizar, implementar, testar, revisar de forma independente, documentar e abrir o pull request.
-- **Equipe:** dez perfis de agente em `.claude/agents/`. Use quantos o trabalho pedir e crie outros se faltar função. Evite dois agentes editando os mesmos arquivos.
+- **Equipe:** onze perfis de agente em `.claude/agents/`. Use quantos o trabalho pedir e crie outros se faltar função. Evite dois agentes editando os mesmos arquivos.
 - **Ordem comum:** `backend-database-engineer` (servidor e modo de teste), `ui-ux-designer` (desenho), `frontend-engineer` (telas) e `qa-code-reviewer` (teste em uma cópia, antes do pull request). Entrega reprovada volta para correção e é testada de novo.
 - **Conversa com o Guilherme:** em português simples, sem jargão, dizendo o que muda para quem usa e o que depende dele.
 - **Prioridade atual:** terminar primeiro tudo o que é do **jogador**. As melhorias e regras da parte do mestre serão discutidas com ele depois.
@@ -88,7 +88,7 @@ O dono do projeto é o Guilherme. As sessões do Claude Code planejam, implement
 - **Em toda função nova:** `revoke all ... from public, anon, authenticated` e `grant execute ... to authenticated`.
 - **Leitura:** a segurança por linha libera o que é público para todo membro (contratos, relatórios, itens, verbetes, boatos). Do resto, cada um só lê o que é seu: personagens, reservas, créditos, mensagens, compras e assinatura.
 - **Perfis:** o jogador só lê o próprio perfil. O nome dos mestres vem de `guild_master_names()`.
-- **Mensagens automáticas:** gatilhos no banco geram as mensagens do jogador. São sete tipos: `reservation`, `cancellation`, `vacancy`, `reward`, `level`, `purchase` e `sheet`. O ciclo 5 acrescenta `notice`, para avisos gerais.
+- **Mensagens automáticas:** gatilhos no banco geram as mensagens do jogador. São oito tipos: `reservation`, `cancellation`, `vacancy`, `reward`, `level`, `purchase`, `sheet` e `notice` (avisos gerais).
 
 **Fluxo de uma migração:**
 1. Crie o arquivo em `supabase/migrations/AAAAMMDDHHMMSS_nome.sql`.
@@ -118,7 +118,7 @@ O dono do projeto é o Guilherme. As sessões do Claude Code planejam, implement
 
 - **Super ADM:** sempre resta pelo menos um ativo. O autenticador será obrigatório depois que todos cadastrarem.
 
-**Decidido para o mural (ciclo 5):**
+**Mural (no ar desde 25/12/2026):**
 - O contrato tem um nível de sessão e aceita personagens de 1 nível abaixo a 1 acima. A faixa (Iniciantes 1–4 etc.) vira só um rótulo. Contrato antigo, sem nível, segue pela faixa.
 - Reservar exige a ficha pronta para jogar, mas não aprovada. Pronta significa PV máximos e PV atuais preenchidos.
 - ADM e Super ADM corrigem falta lançada por engano: vira presença sem recompensa, com motivo.
@@ -142,14 +142,14 @@ Cada um fica atrás de um interruptor no banco (`private.guild_features`). Ligar
 
 ## Situação atual
 
-- **Em produção:** V0.14.0, com as migrações dos ciclos 1 a 4 aplicadas e a Edge Function `guild-accounts` publicada em 24/12/2026.
+- **No ar:** V0.15.0, o mural (PR #8), com as migrações dos ciclos 1 a 5 aplicadas (a do mural, `20261225002948`, em 25/12/2026) e a Edge Function `guild-accounts` publicada em 24/12/2026. A punição por faltas segue desligada. Para reservar, o jogador precisa ter os PV preenchidos.
+- **Pronto, não publicado** (migrações não aplicadas):
+  - V0.16.0, economia (`claude/ciclo-6`), em teste independente: extrato de ouro e PEG, compras recentes e devolução desligada. Migração `20261227120000`.
+  - V0.17.0, personagem (`claude/ciclo-7`), na fila do teste: assistente de criação e evolução (SRD 5.1) e melhorias de ficha e créditos. Migração `20261228120000`, que precisa entrar **antes** do site.
+- **Em andamento:** ciclo 8 (`claude/ciclo-8`). O servidor das melhorias desligadas está pronto (migração `20261229120000`); em construção estão as telas e o que vai ligado: "Como funciona", primeiros passos, "Já joguei", agenda e textos da reserva.
 - **Escrita e não aplicada:** `20261225120000_guild_ciclo4_mfa_super_adm`. Só depois que todos os Super ADM cadastrarem o autenticador.
-- **Falta o Guilherme:** registrar o plano da conta de jogador, na Administração, e cadastrar os autenticadores.
-- **Em andamento:** ciclo 5, o mural, na branch `claude/ciclo-5`.
-- **Próximas fases,** sempre começando pela parte do jogador:
-  1. economia: extrato de ouro e PEG, promoções e devolução de compra;
-  2. personagem: assistente de criação e de evolução, só com o conteúdo do SRD 5.1;
-  3. mensagens: canal do contrato e chamados de suporte.
+- **Falta o Guilherme:** dar o ok para cada migração, registrar o plano da conta de jogador, na Administração, e cadastrar os autenticadores.
+- **Depois,** sempre começando pela parte do jogador: promoções na economia e mensagens (canal do contrato e chamados de suporte).
 - **Dependem de aprovação da chefia:** pagamento pelo Asaas, tarefa agendada com e-mail (confirmação da reserva 3 horas antes) e armazenamento de imagens (retratos).
 
 ## Relatório de cada etapa

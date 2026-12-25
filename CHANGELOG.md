@@ -14,7 +14,7 @@ Versões anteriores estão no `README.md` e nos relatórios em `docs/`.
 - O mestre escolhe o nível da sessão. Contrato antigo pode continuar com a faixa.
 - ADM e Super ADM corrigem falta lançada por engano: vira presença sem recompensa, com motivo registrado.
 
-Nível, ficha pronta e correção dependem da migração `20261226120000`. Sem ela, o mural usa a faixa de nível, como antes.
+Nível, ficha pronta e correção dependem da migração `20261225002948`. Sem ela, o mural usa a faixa de nível, como antes.
 
 ## V0.14.0 — Ciclo 4
 
