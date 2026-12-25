@@ -2,6 +2,15 @@
 
 Versões anteriores estão no `README.md` e nos relatórios em `docs/`.
 
+## V0.16.0 — Ciclo 6, economia
+
+- Extrato de ouro e PEG na ficha: cada mudança com motivo, data e saldo. Começa no dia em que a migração entrar; o passado não é reconstruído.
+- "Compras recentes" também no Mercado.
+- Devolução de compra em até 24 horas, pronta e **desligada**.
+- Interruptores no banco (`private.guild_features`) para funções prontas que esperam aprovação.
+
+O extrato depende da migração `20261227120000`. Sem ela, a seção não aparece.
+
 ## V0.15.0 — Ciclo 5, o mural
 
 ### Jogador
