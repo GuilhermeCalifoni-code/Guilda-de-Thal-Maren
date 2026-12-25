@@ -6,7 +6,7 @@ Legenda: esforço P/M/G · prioridade P0 (mais urgente) a P3. "Migração" signi
 
 ## 1. Entregue, falta concluir
 
-- Aplicar `20261229120000` (funções desligadas), com o ok do Guilherme. Ligar cada uma é outra decisão.
+- Ligar cada função desligada, só quando o Guilherme mandar.
 - Provar no site real: mesa com duas pessoas, criação de personagem e o `.ics` num aplicativo de agenda.
 - Registrar o plano de cada jogador na Administração.
 - Super ADMs cadastram o autenticador; depois, aplicar `20261225120000` (MFA obrigatório).
@@ -118,7 +118,7 @@ Mural, economia, personagem e jornada do jogador estão no ar, com a punição p
 
 Feito por leitura do código, a pedido do Guilherme. O que ia ligado foi entregue nas versões V0.17.0 e V0.18.0.
 
-**Desligado até o Guilherme mandar ligar:** as funções listadas no `CLAUDE.md`, em "Regras do jogo", com o regulamento e a política de privacidade. As telas estão no site; o servidor depende da migração `20261229120000`. A devolução de compra já está no banco, desligada.
+**Desligado até o Guilherme mandar ligar:** as funções listadas no `CLAUDE.md`, em "Regras do jogo", com o regulamento e a política de privacidade. Telas e servidor estão em produção; falta só ligar o interruptor de cada uma.
 
 **Com a chefia:** saída da Guilda e dados pessoais.
 
