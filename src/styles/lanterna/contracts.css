@@ -571,6 +571,7 @@
 .ln-session-info {
   padding-left: 16px;
   border-left: 2px solid var(--ln-brass);
+  overflow-wrap: anywhere;
 }
 .ln-r2 .ln-session-call {
   display: flex;

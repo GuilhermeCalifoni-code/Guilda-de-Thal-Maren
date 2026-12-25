@@ -66,7 +66,7 @@ try {
  await p.locator('.ln-next-table a').click();await expect(p.locator('.vtt-grid')).toBeVisible();await expect(p.locator('.ln-header')).toHaveCount(0);
  await p.getByRole('button',{name:/Sair da mesa/}).click();await expect(p).toHaveURL(base+'/contratos/mock-mission-1');
  await p.goto(base+'/?mock=closed');await expect(p.locator('.ln-next-table a')).toHaveText('Ver contrato');await expect(p.locator('.ln-next-table a')).toHaveAttribute('href','/contratos/mock-mission-1');
- await p.goto(base+'/?mock=empty');await expect(p.locator('.ln-next-table h2')).toHaveText('Nenhuma mesa marcada');await expect(p.locator('.ln-next-table a')).toHaveAttribute('href','/contratos');await expect(p.locator('.ln-character-pill')).toContainText('Crie seu primeiro personagem');await expect(p.locator('.ln-character-pill')).toHaveAttribute('href','/personagens');
+ await p.goto(base+'/?mock=empty');await expect(p.locator('.ln-next-table h2')).toHaveText('Sua entrada na Guilda');await expect(p.locator('.ln-next-table .ln-primary-link')).toHaveAttribute('href','/personagens');await expect(p.locator('.ln-next-table .ln-steps-help')).toHaveAttribute('href','/como-funciona');await expect(p.locator('.ln-character-pill')).toContainText('Crie seu primeiro personagem');await expect(p.locator('.ln-character-pill')).toHaveAttribute('href','/personagens');
  await expect(p.locator('.ln-place-missions small')).toHaveText('Nenhum contrato aberto');
  await expect(p.locator('.ln-place-archive small')).toHaveText('Nenhuma aventura registrada');
  await expect(p.locator('.ln-place-rumors small')).toHaveText('Nenhum boato novo');

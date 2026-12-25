@@ -7,7 +7,12 @@ import { Button, Notice } from "../../components/ui";
 import { RecordError } from "../../components/ui/LanternaRecords";
 import { formatPastDate } from "../../lib/format";
 import { useLanternaAction } from "../../lib/lanternaActions";
-import { useFeatureAnswer, useTerms, useTermsStatus } from "../../lib/queries";
+import {
+  useFeature,
+  useTerms,
+  useTermsAccess,
+  useTermsStatus,
+} from "../../lib/queries";
 import {
   currentTerms,
   readable,
@@ -101,7 +106,8 @@ export default function TermsScreen({
   profile: Profile;
 }) {
   const scope = { uid, role: profile.role },
-    on = useFeatureAnswer(scope, "terms"),
+    on = useTermsAccess(scope),
+    required = useFeature(scope, "terms"),
     status = useTermsStatus(scope, on === true),
     terms = useTerms(scope, on === true),
     heading = useRef<HTMLHeadingElement>(null);
@@ -110,7 +116,7 @@ export default function TermsScreen({
   useEffect(() => {
     if (accepted) heading.current?.focus();
   }, [accepted]);
-  // Desligado, o endereço não existe, como hoje.
+  // Desligado, o endereço só existe para quem prepara os textos.
   if (on === false)
     return <Navigate to="/" replace state={{ routeNotice: "missing" }} />;
   if (status.isError || terms.isError)
@@ -155,6 +161,14 @@ export default function TermsScreen({
           >
             {contract ? "Voltar ao contrato" : "Ver os contratos"}
           </Link>
+        </Notice>
+      )}
+      {!required && (
+        <Notice>
+          <p>
+            O aceite está desligado. Os jogadores ainda não veem esta página e
+            nada é exigido deles.
+          </p>
         </Notice>
       )}
       {!current.length && <p>Nenhum texto publicado ainda.</p>}

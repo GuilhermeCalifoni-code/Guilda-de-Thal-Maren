@@ -21,9 +21,24 @@ export function SessionInfoEditor({
       call_url: query.data?.call_url ?? "",
       instructions: query.data?.instructions ?? "",
     };
-  // Nulo: sem rascunho, o campo acompanha o que está gravado.
-  const [draft, setDraft] = useState<typeof saved | null>(null);
-  const value = draft ?? saved,
+  // Só o campo editado vira rascunho; o outro acompanha o que está gravado.
+  const [draft, setDraft] = useState<Partial<typeof saved>>({}),
+    // O que estava gravado quando a edição começou.
+    [base, setBase] = useState(saved);
+  const value = { ...saved, ...draft },
+    changed = (["call_url", "instructions"] as const).some(
+      (k) => draft[k] !== undefined && base[k] !== saved[k],
+    ),
+    edit = (change: Partial<typeof saved>) => {
+      setBase((old) => ({
+        call_url: draft.call_url === undefined ? saved.call_url : old.call_url,
+        instructions:
+          draft.instructions === undefined
+            ? saved.instructions
+            : old.instructions,
+      }));
+      setDraft({ ...draft, ...change });
+    },
     link = value.call_url.trim(),
     wrong = !!link && !callLink(link),
     same =
@@ -31,7 +46,7 @@ export function SessionInfoEditor({
       value.instructions.trim() === saved.instructions;
   // Gravou: o que voltou do servidor passa a valer.
   useEffect(() => {
-    if (draft && same) setDraft(null);
+    if (same) setDraft({});
   }, [saved.call_url, saved.instructions]);
   return (
     <section className="dash-card ln-session-editor">
@@ -73,7 +88,7 @@ export function SessionInfoEditor({
               placeholder="https://"
               aria-invalid={wrong || undefined}
               aria-describedby="session-call-help"
-              onChange={(e) => setDraft({ ...value, call_url: e.target.value })}
+              onChange={(e) => edit({ call_url: e.target.value })}
             />
           </label>
           <small id="session-call-help">
@@ -87,11 +102,22 @@ export function SessionInfoEditor({
               rows={5}
               maxLength={4000}
               value={value.instructions}
-              onChange={(e) =>
-                setDraft({ ...value, instructions: e.target.value })
-              }
+              onChange={(e) => edit({ instructions: e.target.value })}
             />
           </label>
+          {changed && !same && (
+            <p role="alert">
+              Outra pessoa salvou uma mudança aqui enquanto você escrevia.
+              Salvar agora troca o texto dela pelo seu.{" "}
+              <button
+                type="button"
+                className="small-action"
+                onClick={() => setDraft({})}
+              >
+                Ver o que foi salvo
+              </button>
+            </p>
+          )}
           <button
             type="submit"
             className="dash-action"

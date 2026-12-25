@@ -18,7 +18,7 @@
 -- A transação é controlada pelo executor da migração.
 --
 -- Reversão: basta deixar tudo desligado. Para voltar o código, reaplicar private.guild_action,
--- private.guild_extra e private.guild_reservation_notice do ciclo 7 (20261228120000) e
+-- private.guild_extra e private.guild_reservation_notice do ciclo 7 (20261225131122) e
 -- private.guild_features() do ciclo 6 (20261225124603). Tabelas e colunas podem ficar; os
 -- aceites já registrados não devem ser apagados.
 
@@ -27,7 +27,7 @@ do $$
 begin
  if to_regprocedure('private.guild_sheet_check(jsonb)') is null
     or position('ability_apply' in pg_get_functiondef('private.guild_action(text,jsonb)'::regprocedure))=0 then
-   raise exception 'Ciclo 8 não aplicado: falta a migração do ciclo 7 (20261228120000). Nada foi alterado.';
+   raise exception 'Ciclo 8 não aplicado: falta a migração do ciclo 7 (20261225131122). Nada foi alterado.';
  end if;
  if to_regprocedure('private.guild_cancel_hours()') is not null or to_regclass('public.guild_terms') is not null then
    raise exception 'Ciclo 8 não aplicado: as funções do ciclo 8 já existem neste banco. Nada foi alterado.';
@@ -292,7 +292,7 @@ revoke all on function public.guild_player(text,jsonb) from public,anon,authenti
 grant execute on function public.guild_player(text,jsonb) to authenticated;
 
 -- 5. Reservar, cancelar e devolver compra ------------------------------------
--- Cópia da definição do ciclo 7 (20261228120000); muda só "reserve" (aceite e choque de
+-- Cópia da definição do ciclo 7 (20261225131122); muda só "reserve" (aceite e choque de
 -- horário), "cancel" (prazo) e, em "purchase_refund", o texto quando o item foi usado.
 CREATE OR REPLACE FUNCTION private.guild_action(a text, b jsonb)
  RETURNS jsonb
@@ -524,7 +524,7 @@ begin
 end $function$;
 
 -- 6. Ficha e fila de espera --------------------------------------------------
--- Cópia da definição do ciclo 7 (20261228120000); muda só "sheet_save" (PV atuais) e
+-- Cópia da definição do ciclo 7 (20261225131122); muda só "sheet_save" (PV atuais) e
 -- "wait_join" (aceite e aviso de choque de horário).
 CREATE OR REPLACE FUNCTION private.guild_extra(a text, b jsonb)
  RETURNS jsonb
@@ -590,7 +590,7 @@ begin
 end $function$;
 
 -- 7. Mensagem da desistência -------------------------------------------------
--- Cópia da definição do ciclo 7 (20261228120000); acrescenta a desistência.
+-- Cópia da definição do ciclo 7 (20261225131122); acrescenta a desistência.
 create or replace function private.guild_reservation_notice() returns trigger language plpgsql security definer set search_path='' as $$
 declare title text; gold text; started boolean; this_month boolean; absences int; lim int:=private.guild_absence_limit();
 begin

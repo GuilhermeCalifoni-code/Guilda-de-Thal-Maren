@@ -156,10 +156,17 @@ const useFeatures = (scope: Scope) =>
 export function useFeature(scope: Scope, feature: Feature): boolean {
   return isEnabled(useFeatures(scope).data, feature);
 }
-/** Como useFeature, mas indefinido enquanto o servidor não responde. */
-export function useFeatureAnswer(scope: Scope, feature: Feature) {
+/**
+ * O Super ADM lê e publica os textos antes de a exigência ligar. Indefinido enquanto o
+ * servidor não responde; falso se o banco ainda não tem a função.
+ */
+export function useTermsAccess(scope: Scope) {
   const { data } = useFeatures(scope);
-  return data === undefined ? undefined : isEnabled(data, feature);
+  if (data === undefined) return undefined;
+  return (
+    isEnabled(data, "terms") ||
+    (scope.role === "super_admin" && "terms" in (data as object))
+  );
 }
 /** Horas antes da sessão em que termina o prazo de cancelamento. */
 export const useCancelHours = (scope: Scope) =>

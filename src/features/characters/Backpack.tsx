@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Button, ConfirmDialog } from "../../components/ui";
 import { formatPastDate } from "../../lib/format";
 import { useLanternaAction } from "../../lib/lanternaActions";
@@ -21,7 +21,8 @@ export function Backpack({
   const uses = useItemUses({ uid, role }, char.id, true),
     { busy, run } = useLanternaAction(uid, role);
   const [asked, setAsked] = useState<Inventory | null>(null),
-    [amount, setAmount] = useState("1");
+    [amount, setAmount] = useState("1"),
+    region = useRef<HTMLDivElement>(null);
   const nameOf = (id: string) =>
     items.find((item) => item.id === id)?.name || "Item";
   const quantity = Number(amount),
@@ -31,7 +32,7 @@ export function Backpack({
       quantity >= 1 &&
       quantity <= asked.quantity;
   return (
-    <>
+    <div ref={region} tabIndex={-1} aria-label="Mochila" role="group">
       {inventory.length ? (
         <ul className="ln-sheet-inventory ln-backpack">
           {inventory.map((entry) => (
@@ -103,6 +104,12 @@ export function Backpack({
                 message: `${char.name} usou ${nameOf(asked.item_id)} ×${quantity}.`,
               },
               true,
+            ).then(() =>
+              // O último saiu com o botão que tinha o foco: a mochila o recebe.
+              window.setTimeout(() => {
+                if (document.activeElement === document.body)
+                  region.current?.focus();
+              }, 50),
             );
           }}
         >
@@ -131,6 +138,6 @@ export function Backpack({
           )}
         </ConfirmDialog>
       )}
-    </>
+    </div>
   );
 }

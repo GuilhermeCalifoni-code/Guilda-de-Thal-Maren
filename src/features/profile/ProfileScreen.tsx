@@ -11,7 +11,7 @@ import {
   useMissions,
   useCredits,
   useSubscription,
-  useFeature,
+  useTermsAccess,
 } from "../../lib/queries";
 import type {
   Char,
@@ -201,7 +201,7 @@ export function ProfileScreen({
     missions = useMissions(scope, staff),
     credits = useCredits(scope, !staff),
     subscription = useSubscription(scope, !staff);
-  const termsOn = useFeature(scope, "terms");
+  const termsOn = !!useTermsAccess(scope);
   const sub = subscription.data ?? undefined;
   const wallet = (credits.data as Credit[] | undefined)?.find(
     (x) => x.owner_id === uid,

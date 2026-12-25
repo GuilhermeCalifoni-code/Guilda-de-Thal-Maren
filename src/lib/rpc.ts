@@ -129,7 +129,11 @@ export async function invalidateAction(
       queryKey: ["guild-subscriptions", uid, role],
     });
   // Recusada porque foi desligada? A tela deixa de oferecer.
-  if (action === "purchase_refund" || playerActions.includes(action))
+  // Reserva recusada por regra que acabou de ligar? A tela passa a explicá-la.
+  if (
+    ["purchase_refund", "reserve", "wait_join"].includes(action) ||
+    playerActions.includes(action)
+  )
     await client.invalidateQueries({ queryKey: ["guild-features", uid, role] });
   await Promise.all(
     (alsoRead[action] ?? []).map((key) =>

@@ -198,7 +198,10 @@ try {
       const [off, old] = await Promise.all(
         ["c8_off", "c8_no_migration"].map((s) => open(1440, path, s)),
       );
-      expect(await html(off)).toBe(await html(old));
+      // As duas páginas terminam de carregar em momentos diferentes.
+      await expect(async () =>
+        expect(await html(off)).toBe(await html(old)),
+      ).toPass({ timeout: 8000 });
       const reads = await off.evaluate(() => window.__reads);
       expect(reads.filter((t) => newTables.includes(t))).toEqual([]);
       const names = await off.evaluate(() => window.__calls.map((c) => c.name));
@@ -365,6 +368,18 @@ try {
           const [sent] = await calls(page, "item_use");
           expect(sent.quantity).toBe(1);
           await accessible(page, ".ln-item-uses");
+          // Último item: o foco fica na mochila, não some.
+          while (await use.count()) {
+            await use.click();
+            await dialog(page)
+              .getByRole("button", { name: "Usar", exact: true })
+              .click();
+            await expect(dialog(page)).toHaveCount(0);
+            await page.waitForTimeout(400);
+          }
+          expect(
+            await page.evaluate(() => document.activeElement !== document.body),
+          ).toBe(true);
           await assertViewport(page, "itens usados " + width);
           await close(page);
         }),
@@ -517,6 +532,18 @@ try {
             "versão 1",
           );
           await close(page);
+          // Com o aceite desligado, o Super ADM já prepara os textos; os outros não.
+          const early = await open(width, "/perfil", "super_admin");
+          await early.getByRole("link", { name: /Ler e publicar/ }).click();
+          await expect(early.locator(".ln-terms")).toContainText(
+            "O aceite está desligado",
+          );
+          await expect(early.locator(".ln-terms-publish")).toBeVisible();
+          await accessible(early, ".ln-terms");
+          await close(early);
+          const other = await open(width, "/regras", "admin");
+          await expect(other.locator(".ln-terms")).toHaveCount(0);
+          await close(other);
           const admin = await open(width, "/regras", "c8_terms");
           await expect(admin.locator(".ln-terms-publish")).toHaveCount(0);
           await close(admin);
