@@ -4,12 +4,11 @@ Atualizado em 24/12/2026, no ciclo 4. Banco de produção, Vercel e painel do Su
 
 Legenda: esforço P/M/G · prioridade P0 (mais urgente) a P3. "Migração" significa arquivo no repositório; aplicar só com o ok do Guilherme.
 
-## 1. Entregue, falta aplicar no banco
+## 1. Entregue, falta concluir
 
-- Rodada 4 e ciclos 1 a 3 estão em produção (V0.13.3). Detalhes no `CHANGELOG.md`.
-- Migrações **não aplicadas**, nesta ordem: `20261224180000`, `20261224210000`, `20261224230000` e, só depois do cadastro dos autenticadores e da publicação da Edge Function, `20261224233000`.
-- Edge Function `guild-accounts` (ciclos 3 e 4) **não publicada**.
-- Depois da `20261224230000`, registrar o plano de cada jogador na Administração. Sem plano não há crédito automático.
+- Rodada 4 e ciclos 1 a 4 estão em produção (V0.14.0), com banco e Edge Function.
+- Registrar o plano de cada jogador na Administração.
+- Super ADMs cadastram o autenticador; depois, aplicar `20261225120000` (MFA obrigatório).
 
 ## 2. Decisões do Guilherme
 
@@ -98,7 +97,7 @@ Uma rodada por vez, nesta ordem.
 
 ### 1. Mural · P1
 - **Problema:** a reserva ainda usa faixa fixa e não exige ficha pronta.
-- Valor: mais contratos abertos a cada personagem. · Esforço G · Risco alto (regra de reserva e fila). Penalidades precisam ser definidas.
+- Valor: mais contratos abertos a cada personagem. · Esforço G · Risco alto (regra de reserva e fila). Punição por faltas desligada, em discussão com o Guilherme.
 - **Aceite:** aceita de nível −1 a +1; exige ficha pronta (não precisa aprovada); faixa vira rótulo; mural com cara de saga.
 
 ### 2. Economia · P2
@@ -117,3 +116,24 @@ Uma rodada por vez, nesta ordem.
 - **Problema:** não há canal do contrato nem chamado de suporte.
 - Valor: combinar a mesa e pedir ajuda no site. · Esforço G · Risco: privacidade e moderação.
 - **Aceite:** só participantes e o mestre leem o canal; só o autor e a staff leem o chamado.
+
+## Jogador 100% redondo (levantado em 25/12/2026)
+
+Feito por leitura do código, a pedido do Guilherme. Entra depois do mural, da economia e do personagem.
+
+**Fazer já (sem decisão pendente):**
+1. Aviso ao jogador quando recebe falta, sem citar bloqueio, com o caminho para pedir correção.
+2. Textos da reserva: data-limite das 48 h, perda do crédito por falta e renovação automática do crédito (`contractAction.ts` ainda diz que a administração lança).
+3. Comentário na revisão da ficha, visível na ficha e na mensagem.
+4. Reler mensagens e contratos ao voltar para a aba.
+5. Página "Como funciona" e passos do primeiro acesso.
+6. "Já joguei" no mural e link nos avisos.
+7. Adicionar à agenda, com "horário de Brasília".
+
+**Decidido em 25/12/2026: construir e deixar desligado** até o Guilherme mandar ligar. A lista e as regras estão no `CLAUDE.md`, em "Regras do jogo". Entram na mesma leva o regulamento e a política de privacidade com aceite.
+
+**Com a chefia:** saída da Guilda e dados pessoais.
+
+**Preparar para a parte do mestre:** situação do personagem (ativo, aposentado, morto), tabela própria para informações privadas da sessão, movimentos de item com origem, e regra para remarcar sessão com reservas.
+
+**Pronto quando:** conta nova chega à primeira reserva sem ajuda; toda mudança em crédito, vaga, ouro, PEG ou ficha gera mensagem com motivo; o jogador sabe custo e prazo antes de confirmar, e hora, acesso e o que levar antes da sessão; vê presença, recompensa, crônica e extrato depois; e um jogador real percorreu tudo no site no ar.

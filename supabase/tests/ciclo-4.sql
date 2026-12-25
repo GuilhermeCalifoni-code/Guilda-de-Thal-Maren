@@ -46,8 +46,8 @@ from (values
   (17,'explorador','active',now()-interval '1 day'),(18,null,'active',null),
   (19,'explorador','active',null),(21,'explorador','active',null)) v(n,plan,status,fim)
 where s.owner_id=pg_temp.id(v.n);
-insert into public.guild_characters(id,owner_id,name,ancestry,class_name)
-select pg_temp.id(n+100),pg_temp.id(n),'P'||n,'Humano','Guerreiro' from generate_series(11,21) n;
+insert into public.guild_characters(id,owner_id,name,ancestry,class_name,sheet_details)
+select pg_temp.id(n+100),pg_temp.id(n),'P'||n,'Humano','Guerreiro','{"hp_max":"10","hp_current":"10"}' from generate_series(11,21) n;
 insert into public.guild_missions(id,gm_id,title,description,starts_at,duration_minutes,capacity,band,difficulty) values
   (pg_temp.id(201),pg_temp.id(1),'Futuro','F',now()+interval '5 days',120,6,1,2),
   (pg_temp.id(202),pg_temp.id(1),'Futuro B','F',now()+interval '6 days',120,6,1,2),

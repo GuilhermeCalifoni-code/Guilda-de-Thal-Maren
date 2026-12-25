@@ -216,6 +216,23 @@ export function useServerSupport(scope: Scope, enabled = true) {
         : ("failed" as const),
   });
 }
+/** Com o mural vazio não há contrato que mostre a coluna do nível: pergunta ao banco. */
+export function useLevelSupport(enabled: boolean) {
+  return useQuery({
+    queryKey: ["guild-level-support"],
+    enabled: enabled && !!supabase,
+    queryFn: async () => {
+      if (!supabase) throw new Error("Banco indisponível.");
+      const { error } = await supabase
+        .from("guild_missions")
+        .select("session_level")
+        .limit(1);
+      // 42703: a coluna não existe, então a migração do ciclo 5 ainda não entrou.
+      if (error && error.code !== "42703") throw new Error(error.message);
+      return !error;
+    },
+  });
+}
 export function useMasterNames(scope: Scope) {
   return useQuery({
     queryKey: ["guild-master-names", scope.uid, scope.role],

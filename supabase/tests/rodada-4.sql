@@ -45,11 +45,11 @@ begin
   raise notice 'PASS: quatro perfis staff Lendário, jogadora ativa sem plano';
 end $$;
 
-insert into public.guild_characters(id,owner_id,name,ancestry,class_name) values
- ('94000000-0000-4000-8000-000000000101','94000000-0000-4000-8000-000000000001','Personagem GM','Humano','Guerreiro'),
- ('94000000-0000-4000-8000-000000000103','94000000-0000-4000-8000-000000000003','Personagem ADM','Humano','Guerreiro'),
- ('94000000-0000-4000-8000-000000000104','94000000-0000-4000-8000-000000000004','Personagem jogadora','Humano','Guerreiro'),
- ('94000000-0000-4000-8000-000000000105','94000000-0000-4000-8000-000000000005','Personagem Super ADM','Humano','Guerreiro');
+insert into public.guild_characters(id,owner_id,name,ancestry,class_name,sheet_details) values
+ ('94000000-0000-4000-8000-000000000101','94000000-0000-4000-8000-000000000001','Personagem GM','Humano','Guerreiro','{"hp_max":"10","hp_current":"10"}'),
+ ('94000000-0000-4000-8000-000000000103','94000000-0000-4000-8000-000000000003','Personagem ADM','Humano','Guerreiro','{"hp_max":"10","hp_current":"10"}'),
+ ('94000000-0000-4000-8000-000000000104','94000000-0000-4000-8000-000000000004','Personagem jogadora','Humano','Guerreiro','{"hp_max":"10","hp_current":"10"}'),
+ ('94000000-0000-4000-8000-000000000105','94000000-0000-4000-8000-000000000005','Personagem Super ADM','Humano','Guerreiro','{"hp_max":"10","hp_current":"10"}');
 
 insert into public.guild_credits(owner_id,cycle,balance,unlimited) values
  ('94000000-0000-4000-8000-000000000001',date_trunc('month',now() at time zone 'America/Sao_Paulo')::date,4,false),

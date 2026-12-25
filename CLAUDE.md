@@ -2,7 +2,9 @@
 
 Portal privado de uma guilda de RPG persistente de D&D 5e (regras de 2014). O jogador assina um plano, cria personagens, reserva contratos (sessões únicas, as "oneshots") com um mestre e joga numa mesa virtual (VTT) dentro do próprio site.
 
-O dono do projeto é o Guilherme. O planejamento, o desenho das telas e a revisão acontecem numa conversa separada com o Claude. As sessões do Claude Code executam as rodadas a partir de um prompt pronto.
+O dono do projeto é o Guilherme. As sessões do Claude Code planejam, implementam, testam e entregam em ciclos, com a equipe de agentes descrita em "Como trabalhamos".
+
+**Comece por aqui:** depois deste arquivo, leia `docs/company/STATUS.md` (onde paramos), `BACKLOG.md` (o que vem) e `DECISIONS.md` (por que está assim), na mesma pasta.
 
 ## Links
 
@@ -15,13 +17,21 @@ O dono do projeto é o Guilherme. O planejamento, o desenho das telas e a revis�
 
 ## Regras que nunca mudam
 
-1. **Nunca faça merge.** Trabalhe numa branch, abra o pull request e pare. O merge é do Guilherme.
-2. **Nunca aplique nada no banco de produção.** Mudança no banco vai numa migração no repositório. O Claude da conversa de planejamento revisa, testa e aplica, só com o ok do Guilherme.
+1. **Merge só com o ok do Guilherme,** dado para aquele pull request. A autorização de um não vale para o próximo.
+2. **Nunca aplique nada no banco de produção.** Mudança no banco vai numa migração no repositório. Aplicar migração ou publicar a Edge Function só com o ok do Guilherme para aquela entrega. Se ele recusar o pedido na tela, não insista: pergunte.
 3. **O VTT não muda,** a não ser que o prompt da rodada peça. Isso cobre `src/vtt.css`, `src/features/vtt/*`, `src/vtt-utils.mjs` e a rota `/mesa/:missionId`. No fim de toda rodada, rode o checklist de regressão do VTT (está nos relatórios em `docs/`).
 4. **`src/features/usePortalFeature.tsx` não passa de 237 linhas.** Um teste de congelamento confere isso. Lógica nova vai para a própria tela, para `src/lib` ou para `src/components/ui`.
 5. **Sem dependência nova** e sem serviço novo (Storage, Realtime, tarefas agendadas, Edge Functions), a menos que o prompt diga que foi aprovado.
-6. **Pare no fim de cada etapa** que o prompt definir e mande o relatório. Não comece a etapa seguinte sem autorização.
+6. **Os ciclos seguem sem pausa.** O Guilherme dispensou a parada entre rodadas em 24/12/2026. Merge e banco de produção continuam pedindo o ok dele.
 7. **Nada de segredo no repositório.** As variáveis `VITE_SUPABASE_URL` e `VITE_SUPABASE_PUBLISHABLE_KEY` ficam na Vercel.
+
+## Como trabalhamos
+
+- **Ciclo:** auditar, priorizar, implementar, testar, revisar de forma independente, documentar e abrir o pull request.
+- **Equipe:** dez perfis de agente em `.claude/agents/`. Use quantos o trabalho pedir e crie outros se faltar função. Evite dois agentes editando os mesmos arquivos.
+- **Ordem comum:** `backend-database-engineer` (servidor e modo de teste), `ui-ux-designer` (desenho), `frontend-engineer` (telas) e `qa-code-reviewer` (teste em uma cópia, antes do pull request). Entrega reprovada volta para correção e é testada de novo.
+- **Conversa com o Guilherme:** em português simples, sem jargão, dizendo o que muda para quem usa e o que depende dele.
+- **Prioridade atual:** terminar primeiro tudo o que é do **jogador**. As melhorias e regras da parte do mestre serão discutidas com ele depois.
 
 ## Stack
 
@@ -78,7 +88,7 @@ O dono do projeto é o Guilherme. O planejamento, o desenho das telas e a revis�
 - **Em toda função nova:** `revoke all ... from public, anon, authenticated` e `grant execute ... to authenticated`.
 - **Leitura:** a segurança por linha libera o que é público para todo membro (contratos, relatórios, itens, verbetes, boatos). Do resto, cada um só lê o que é seu: personagens, reservas, créditos, mensagens, compras e assinatura.
 - **Perfis:** o jogador só lê o próprio perfil. O nome dos mestres vem de `guild_master_names()`.
-- **Mensagens automáticas:** gatilhos no banco geram as mensagens do jogador. São sete tipos: `reservation`, `cancellation`, `vacancy`, `reward`, `level`, `purchase` e `sheet`.
+- **Mensagens automáticas:** gatilhos no banco geram as mensagens do jogador. São sete tipos: `reservation`, `cancellation`, `vacancy`, `reward`, `level`, `purchase` e `sheet`. O ciclo 5 acrescenta `notice`, para avisos gerais.
 
 **Fluxo de uma migração:**
 1. Crie o arquivo em `supabase/migrations/AAAAMMDDHHMMSS_nome.sql`.
@@ -89,43 +99,57 @@ O dono do projeto é o Guilherme. O planejamento, o desenho das telas e a revis�
 
 ## Regras do jogo (regulamento da Guilda)
 
-- **PEG** (Pontos de Experiência da Guilda) substitui o XP. O mestre dá de 0 até a dificuldade do contrato: fácil 1, média 2, difícil 3, mortal 4. Ausente recebe 0.
+- **PEG** (Pontos de Experiência da Guilda) substitui o XP. O mestre dá de 0 até a dificuldade do contrato: fácil 1, média 2, difícil 3, mortal 4.
+- **Presença** é marcada pelo mestre e não depende do PEG. Presente pode receber 0 PEG e ouro. Ausente não recebe nada e perde o crédito da reserva.
+- **Sessão que não aconteceu:** só ADM e Super ADM cancelam, com motivo e depois do fim previsto. Volta só o crédito gasto no mês corrente.
 - **Níveis** pela tabela de PEG: `0, 6, 14, 24, 36, 50, 66, 84, 104, 126, 150, 176, 204, 234, 266, 300, 336, 374, 414, 456`. Os pontos não são descontados ao subir.
 - **Reserva:**
   - gasta 1 crédito do plano;
   - cancelamento até 48 horas antes, com devolução do crédito se for do mesmo mês;
   - contrato lotado tem fila de espera.
 - **Planos mensais:** Aventureiro (2 créditos, R$ 59,90), Explorador (4, R$ 109,90), Veterano (6, R$ 149,90) e Lendário (ilimitado, R$ 199,90).
+- **Crédito do mês:** sai sozinho do plano registrado na Administração, uma vez por mês, na primeira leitura ou reserva.
+  - Lançamento manual nunca é alterado, e troca de plano vale no mês seguinte.
+  - Sem plano, em atraso, cancelado ou com vencimento passado não recebe.
 - **Staff não paga.** Mestre, ADM e Super ADM têm o Lendário de cortesia. A regra vale pelo cargo no momento da ação, e não pela assinatura.
 - **Mestre também é jogador.** Mas ninguém reserva o próprio contrato, revisa a própria ficha ou dá recompensa ao próprio personagem.
 - **Assinatura** em `guild_subscriptions`, com as situações `active`, `past_due` e `canceled`. Fora de `active`, o jogador comum não faz reserva nova, mas cancela e joga as reservas que já tem.
 - **Boatos:** qualquer membro conta. Só o Super ADM confirma ou contesta.
 
-**Decidido para as próximas fases:**
-- O contrato vai ter um nível de sessão e aceitar personagens de 1 nível abaixo a 1 acima. A faixa (Iniciantes 1–4 etc.) vira só um rótulo.
-- Reservar exige a ficha pronta para jogar, mas não aprovada.
+- **Super ADM:** sempre resta pelo menos um ativo. O autenticador será obrigatório depois que todos cadastrarem.
+
+**Decidido para o mural (ciclo 5):**
+- O contrato tem um nível de sessão e aceita personagens de 1 nível abaixo a 1 acima. A faixa (Iniciantes 1–4 etc.) vira só um rótulo. Contrato antigo, sem nível, segue pela faixa.
+- Reservar exige a ficha pronta para jogar, mas não aprovada. Pronta significa PV máximos e PV atuais preenchidos.
+- ADM e Super ADM corrigem falta lançada por engano: vira presença sem recompensa, com motivo.
+
+**Aprovado pelo Guilherme em 25/12/2026 para construir, mas desligado até ele mandar ligar:**
+- Cancelamento com devolução do crédito até **24 horas** antes, no lugar de 48. Enquanto não ligar, valem as 48 horas acima.
+- Depois do prazo, o jogador pode desistir: libera a vaga para a fila e não recebe o crédito de volta.
+- Link da chamada e instruções da sessão, visíveis só para inscritos e mestre.
+- Ninguém reserva duas mesas no mesmo horário.
+- Inscritos veem personagem, classe e nível uns dos outros.
+- Item da mochila pode ser marcado como usado.
+- Mudar só os PV atuais não manda a ficha para revisão.
+- Devolução de compra em até 24 horas, se o personagem não jogou depois.
+- Regulamento e política de privacidade com aceite registrado.
+
+Cada um fica atrás de um interruptor no banco (`private.guild_features`). Ligar é decisão do Guilherme.
+
+**Em discussão, desligado:** bloquear novas reservas até o fim do mês depois de 3 faltas. O Guilherme está avaliando com um interessado no projeto. Não ligue nem mostre essa regra sem o ok dele.
+
+**Em espera, não construir:** limite de duas fichas ativas e aposentar ou excluir personagem. O Guilherme vai debater com o pessoal.
 
 ## Situação atual
 
-- **Em produção:** V0.12.0. As telas de jogador estão todas na Lanterna.
-- **A migração da Rodada 4** (`20261221213550_guild_rodada4_conta_papeis`) já está aplicada no banco.
-- **O script SQL da Rodada 4 foi executado,** apesar de `docs/redesign-rodada-4.md` dizer o contrário. Rodou em produção dentro de uma transação desfeita no fim, e todos os casos passaram antes da migração ser aplicada.
-- **Rodada 4 (conta e papéis), pronta para merge:** branch `redesign/rodada-4`, [pull request #3](https://github.com/GuilhermeCalifoni-code/Guilda-de-Thal-Maren/pull/3), versão V0.13.0. Traz:
-  - página de perfil `/perfil`;
-  - modo jogador e modo mestre;
-  - cortesia para staff;
-  - contrato do próprio mestre;
-  - os sete tipos de mensagem;
-  - "Interrompida" nas Crônicas;
-  - compras recentes na ficha;
-  - créditos bloqueados para quem está em atraso.
-
-  Falta só o teste do Guilherme no preview e o merge.
-- **Próximas fases**, uma rodada por vez:
-  1. mural: nível ±1, ficha pronta, penalidades e o mural com cara de saga;
-  2. economia: extrato de ouro e PEG, promoções e devolução de compra;
-  3. personagem: assistente de criação e de evolução, só com o conteúdo do SRD 5.1;
-  4. mensagens: canal do contrato e chamados de suporte.
+- **Em produção:** V0.14.0, com as migrações dos ciclos 1 a 4 aplicadas e a Edge Function `guild-accounts` publicada em 24/12/2026.
+- **Escrita e não aplicada:** `20261225120000_guild_ciclo4_mfa_super_adm`. Só depois que todos os Super ADM cadastrarem o autenticador.
+- **Falta o Guilherme:** registrar o plano da conta de jogador, na Administração, e cadastrar os autenticadores.
+- **Em andamento:** ciclo 5, o mural, na branch `claude/ciclo-5`.
+- **Próximas fases,** sempre começando pela parte do jogador:
+  1. economia: extrato de ouro e PEG, promoções e devolução de compra;
+  2. personagem: assistente de criação e de evolução, só com o conteúdo do SRD 5.1;
+  3. mensagens: canal do contrato e chamados de suporte.
 - **Dependem de aprovação da chefia:** pagamento pelo Asaas, tarefa agendada com e-mail (confirmação da reserva 3 horas antes) e armazenamento de imagens (retratos).
 
 ## Relatório de cada etapa

@@ -52,7 +52,7 @@ export function Chips({
   label: string;
 }) {
   return (
-    <div className="ln-ui-chips" aria-label={label}>
+    <div className="ln-ui-chips" role="group" aria-label={label}>
       {items.map((item) => (
         <button
           type="button"
@@ -77,6 +77,7 @@ export const states = {
   pending: "Aguardando revisão",
   changes_requested: "Revisão solicitada",
   open: "Disponível",
+  level: "Fora do seu nível",
   own: "Você mestra",
   inactive: "Assinatura inativa",
 } as const;

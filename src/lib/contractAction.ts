@@ -7,6 +7,12 @@ import type {
   Subscription,
 } from "./types";
 import { fmt, plural } from "./format.ts";
+import {
+  hasSessionLevel,
+  levelRange,
+  sheetLink,
+  sheetMissing,
+} from "./sessionLevel.ts";
 export type ContractStatus =
   | "open"
   | "reserved"
@@ -36,7 +42,8 @@ export type ContractAction = {
   canLeaveWait?: boolean;
 };
 export function compatible(m: Mission, c?: Char) {
-  return !!c && c.level >= m.band && c.level <= m.band + 3;
+  const [min, max] = levelRange(m);
+  return !!c && c.level >= min && c.level <= max;
 }
 export function contractStatus(
   m: Mission,
@@ -145,7 +152,8 @@ export function getContractAction(input: ContractInput): ContractAction {
     if (m.booked >= m.capacity) return leave;
     // O servidor aceita a reserva de quem espera e encerra a fila sozinho.
     const direct = getContractAction({ ...input, wait: undefined });
-    if (direct.kind === "reserve")
+    // Ficha incompleta não prende na fila: o link leva a preencher os PV e voltar.
+    if (direct.kind === "reserve" || direct.to?.endsWith("#pv"))
       return {
         ...direct,
         status,
@@ -196,12 +204,33 @@ export function getContractAction(input: ContractInput): ContractAction {
       to: "/personagens",
       variant: "primary",
     };
-  if (!compatible(m, c))
+  if (!compatible(m, c)) {
+    const [min, max] = levelRange(m);
     return {
       ...base,
       kind: "disabled",
-      label: "Nível fora da faixa",
-      legend: "Este contrato aceita níveis " + m.band + " a " + (m.band + 3),
+      ...(m.session_level == null
+        ? {
+            label: "Nível fora da faixa",
+            legend: "Este contrato aceita níveis " + min + " a " + max,
+          }
+        : {
+            label: "Nível incompatível",
+            legend: `${c.name} está no nível ${c.level}. Este contrato aceita personagens do nível ${min} ao ${max}.`,
+          }),
+    };
+  }
+  // O servidor anterior ao ciclo 5 aceita a reserva: a tela não a bloqueia.
+  const missing = hasSessionLevel(m) ? sheetMissing(c) : "";
+  if (missing)
+    return {
+      ...base,
+      kind: "link",
+      label: "Preencher os PV de " + c.name,
+      to: sheetLink(c),
+      variant: "primary",
+      legend:
+        "Falta preencher: " + missing + ". Não é preciso esperar a aprovação.",
     };
   // Existing waitlist does not use credits, even when the wallet has no balance.
   if (status === "full")

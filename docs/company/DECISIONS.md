@@ -1,5 +1,29 @@
 # Decisões técnicas
 
+## 25/12/2026 — Melhorias do jogador
+
+O Guilherme aprovou construir as oito propostas e pediu para não publicar nada delas ainda: ficam salvas para ligar depois. Mudou duas:
+- **Prazo de cancelamento:** 24 horas no lugar de 48.
+- **Personagens:** duas fichas ativas e aposentadoria ficaram em espera. Ele vai debater com o pessoal, então nada disso é construído por enquanto.
+
+A devolução de compra está na lista, então sai desligada junto com o extrato da economia, que fica ligado.
+
+## 25/12/2026 — Regulamento e privacidade
+
+- Responsável no texto: **Mestres da Lorota**, com o nome do Guilherme por enquanto.
+- Os demais dados e decisões (documento, contato, pagamento, prazos) ficam em espera, porque o portal ainda não vai ao ar de verdade. A tela de aceite é construída e fica desligada; só liga com o texto completo.
+
+## 25/12/2026 — Repositório público por enquanto
+
+O Guilherme só quer deixar o repositório privado se isso não exigir pagamento. No plano gratuito da Vercel, publicar de repositório privado é limitado aos commits do dono da conta. Fica público até a contratação do plano pago. Enquanto isso, não escrever aqui detalhes de falhas de segurança em aberto.
+
+## 24/12/2026 — Faltas
+
+- **Bloqueio por 3 faltas no mês: desligado.** O Guilherme definiu a regra e, no mesmo dia, pediu para deixá-la de lado enquanto discute com um interessado no projeto. O código do servidor existe atrás de um interruptor (`private.guild_absence_limit()`, nulo = desligado) e a tela não a menciona.
+- Se for ligada: vale a data da sessão, no horário de São Paulo; reservas já feitas continuam; não vale para a staff; faltas anteriores não contam; o regulamento precisa ser aceito antes.
+- **Correção de falta por engano: aprovada,** só para ADM e Super ADM.
+- **Prioridade:** terminar a parte do jogador antes de discutir a do mestre.
+
 ## 24/12/2026 — Ciclo 4 (regras aprovadas pelo Guilherme)
 
 - **Crédito gerado na leitura e na reserva,** sem tarefa agendada. Um lançamento por mês, nunca alterado: troca de plano vale no mês seguinte. Ativo com vencimento passado não gera, porque nada marca o atraso sozinho.

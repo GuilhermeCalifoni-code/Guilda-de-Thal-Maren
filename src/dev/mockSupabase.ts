@@ -11,17 +11,28 @@ export function createMockSupabase() {
     scenario === "gm" ||
     scenario === "r3_gm" ||
     scenario === "c4_gm" ||
+    scenario === "c5_gm" ||
     ["r4_gm", "r4_gm_reward", "r4_gm_no_credits", "r4_gm_past_due"].includes(
       scenario,
     )
       ? "gm"
-      : ["admin", "admin_conflict", "c4_admin"].includes(scenario)
+      : [
+            "admin",
+            "admin_conflict",
+            "c4_admin",
+            "c5_admin",
+            "c5_absence_fix",
+            "c5_absences_on_admin",
+          ].includes(scenario)
         ? "admin"
         : scenario === "super_admin" ||
             scenario === "r3_super_admin" ||
             scenario.startsWith("c4_super")
           ? "super_admin"
           : "player";
+  const isStaffScenario = role !== "player";
+  // Mirrors private.guild_absence_limit(): off by default, as delivered.
+  const absenceLimit = scenario.startsWith("c5_absences_on") ? 3 : null;
   let logged = scenario !== "login";
   // c4_super_*: banco com a migração do segundo fator obrigatório já aplicada.
   const mfaEnforced = scenario.startsWith("c4_super");
@@ -114,6 +125,7 @@ export function createMockSupabase() {
     capacity: 4,
     booked,
     band: 1,
+    session_level: null,
     difficulty,
     theme: "Exploração",
     hotmart_url: null,
@@ -648,6 +660,119 @@ export function createMockSupabase() {
       unlimited: false,
     });
   }
+  // Ciclo 5, mural: nível da sessão, ficha pronta e faltas do mês.
+  if (scenario.startsWith("c5_")) {
+    // Now, but never before the turn of the month: always a session of this month.
+    const thisMonth = new Date(
+      Math.max(
+        today.getTime() - 3 * 3600000,
+        Date.parse(currentCycle() + "T03:00:00Z"),
+      ),
+    ).toISOString();
+    const absence = (owner_id: string, character_id: string, n: number) => {
+      const past: Row = {
+        ...mission("mock-c5-missed-" + n, "Mesa Perdida " + n, 1, 0, 1),
+        starts_at: thisMonth,
+        status: "closed",
+      };
+      missions.push(past);
+      rows.guild_reservations.push({
+        id: "mock-c5-absent-" + n,
+        mission_id: past.id,
+        owner_id,
+        character_id,
+        status: "absent",
+        absent_at: today.toISOString(),
+        peg_awarded: 0,
+        gold_awarded_cp: 0,
+      });
+    };
+    if (isStaffScenario) {
+      // Fila com um personagem de cada nível; Ayla já faltou duas vezes neste mês.
+      const queued: Row = {
+        ...mission("mock-c5-queue", "O Pacto das Cinzas", 2, 5, 0),
+        band: 1,
+        session_level: 3,
+      };
+      const closing: Row = {
+        ...mission("mock-c5-closing", "A Última Vigília", 2, 0, 1),
+        starts_at: thisMonth,
+      };
+      if (role === "gm") queued.gm_id = closing.gm_id = uid;
+      missions.push(queued, closing);
+      for (const [id, display_name, level] of [
+        ["mock-c5-ayla", "Ayla Ventobravo", 2],
+        ["mock-c5-bento", "Bento Rocha", 4],
+      ] as const) {
+        const member = { id, display_name, role: "player" };
+        members.push(member);
+        rows.profiles.push({ ...member, created_at: date(-20) });
+        rows.guild_subscriptions.push({
+          ...newSubscription(id),
+          plan: "explorador",
+        });
+        rows.guild_characters.push(
+          character(
+            id + "-char",
+            display_name.split(" ")[0],
+            level,
+            "pending",
+            id,
+          ),
+        );
+        rows.guild_waitlist.push({
+          id: id + "-wait",
+          owner_id: id,
+          mission_id: queued.id,
+          character_id: id + "-char",
+          status: "waiting",
+        });
+      }
+      rows.guild_reservations.push({
+        id: "mock-c5-res-closing",
+        mission_id: closing.id,
+        owner_id: "mock-c5-ayla",
+        character_id: "mock-c5-ayla-char",
+        status: "reserved",
+        peg_awarded: 0,
+        gold_awarded_cp: 0,
+      });
+      absence("mock-c5-ayla", "mock-c5-ayla-char", 1);
+      absence("mock-c5-ayla", "mock-c5-ayla-char", 2);
+      // A própria falta do ADM, que ele não pode corrigir.
+      if (scenario === "c5_absence_fix") absence(uid, characters[0].id, 3);
+    } else {
+      // Aldric é nível 2: cabe no 2 e na fila do 3, não no 5. Lyra não tem ficha pronta.
+      missions[1].session_level = 2;
+      missions[2].session_level = 3;
+      Object.assign(missions[3], { session_level: 5, band: 5 });
+      characters[1].sheet_details = {};
+      if (scenario === "c5_sheet")
+        characters[0].sheet_details = { ...details, hp_current: "" };
+      const absences =
+        scenario === "c5_absences_on"
+          ? 3
+          : Number(
+              scenario.match(/^c5_(?:absent|absences_on)_(\d)$/)?.[1] ?? 0,
+            );
+      for (let n = 1; n <= absences; n++) absence(uid, characters[0].id, n);
+      if (absenceLimit && absences >= absenceLimit - 1)
+        rows.guild_notifications.push({
+          id: "mock-c5-notice",
+          owner_id: uid,
+          kind: "notice",
+          message:
+            absences === 2
+              ? "Falta registrada em Mesa Perdida 2. É a 2ª neste mês: com mais uma, novas reservas ficam bloqueadas até o mês que vem."
+              : "Falta registrada em Mesa Perdida 3. É a 3ª neste mês: novas reservas voltam no mês que vem. As que você já tem continuam valendo.",
+          target_id: "mock-c5-missed-" + absences,
+          read_at: null,
+          created_at: today.toISOString(),
+        });
+      // Reserva ainda cancelável, para conferir que o bloqueio não a afeta.
+      missions[0].starts_at = date(5);
+    }
+  }
   if (scenario === "empty") {
     rows.guild_characters = [];
     rows.guild_reservations = [];
@@ -733,13 +858,66 @@ export function createMockSupabase() {
     "Materiais",
   ];
   const loreCategories = ["Locais", "NPCs", "Facções", "Bestiário", "História"];
+  // Ciclo 5: mirrors private.guild_level_*, guild_sheet_missing and guild_absence_*.
+  const badLevel = "O nível da sessão vai de 1 a 20";
+  const validLevel = (b: Row) =>
+    b.session_level == null ||
+    (typeof b.session_level === "number" && int(b.session_level, 1, 20));
+  const levelBand = (level: number) => Math.floor((level - 1) / 4) * 4 + 1;
+  const levelRange = (m: Row): [number, number] =>
+    m.session_level == null
+      ? [m.band, m.band + 3]
+      : [Math.max(1, m.session_level - 1), Math.min(20, m.session_level + 1)];
+  const levelFits = (m: Row, level: number) => {
+    const [min, max] = levelRange(m);
+    return level >= min && level <= max;
+  };
+  const sheetMissing = (c: Row) => {
+    const read = (key: string) => {
+      const value = String(c.sheet_details?.[key] ?? "");
+      return /^[0-9]{1,4}$/.test(value) ? Number(value) : null;
+    };
+    const max = read("hp_max"),
+      hp = read("hp_current");
+    return [
+      !max && "PV máximos",
+      hp === null
+        ? "PV atuais"
+        : max && hp > max && `PV atuais (no máximo ${max})`,
+    ]
+      .filter(Boolean)
+      .join(" e ");
+  };
+  const monthOf = (value: unknown) => currentCycle(Date.parse(String(value)));
+  const absenceCount = (owner: string) =>
+    rows.profiles.find((p) => p.id === owner)?.role !== "player"
+      ? 0
+      : rows.guild_reservations.filter(
+          (r) =>
+            r.owner_id === owner &&
+            r.status === "absent" &&
+            r.absent_at &&
+            missions.some(
+              (m) =>
+                m.id === r.mission_id &&
+                monthOf(m.starts_at) === currentCycle(),
+            ),
+        ).length;
+  const overLimit = (owner: string) =>
+    absenceLimit !== null && absenceCount(owner) >= absenceLimit;
+  const absenceRelease = () => {
+    const [year, month] = currentCycle().split("-").map(Number);
+    return new Date(Date.UTC(year, month, 1)).toISOString().slice(0, 10);
+  };
+  const releaseText = () => absenceRelease().split("-").reverse().join("/");
   const missionFields = (b: Row): Row => ({
     title: String(b.title ?? "").trim(),
     description: String(b.description ?? "").trim(),
     starts_at: new Date(b.starts_at).toISOString(),
     duration_minutes: Number(b.duration_minutes),
     capacity: Number(b.capacity),
-    band: Number(b.band),
+    band: b.session_level == null ? Number(b.band) : levelBand(b.session_level),
+    session_level: b.session_level ?? null,
     difficulty: Number(b.difficulty),
     theme: String(b.theme ?? "Exploração").slice(0, 80),
     hotmart_url: String(b.hotmart_url ?? "").trim() || null,
@@ -837,6 +1015,7 @@ export function createMockSupabase() {
       "reserve",
       "cancel",
       "mission_close",
+      "absence_fix",
       "level_up",
       "item_create",
       "item_offer",
@@ -1084,6 +1263,15 @@ export function createMockSupabase() {
         else if (!isStaff()) grantCredits(uid);
         return ok({ ok: true });
       }
+      if (name === "guild_absences") {
+        if (!authorized()) return reject("Acesso não autorizado");
+        const count = absenceCount(uid);
+        return ok({
+          count,
+          limit: absenceLimit,
+          blocked_until: overLimit(uid) ? absenceRelease() : null,
+        });
+      }
       if (name === "guild_member_list")
         return authorized() && isAdmin()
           ? ok(clone(members))
@@ -1200,12 +1388,13 @@ export function createMockSupabase() {
       if (!actionsOf[name]?.includes(String(a)))
         return reject("Operação desconhecida");
       /** Same tail as the server: records the event and returns the target. */
-      const done = (target: string) => {
+      const done = (target: string, detail: string | null = null) => {
         rows.guild_events.push({
           id: ++sequence,
           actor_id: uid,
           action: a,
           target_id: target,
+          detail,
           created_at: new Date().toISOString(),
         });
         return ok({ ok: true, id: target });
@@ -1437,6 +1626,7 @@ export function createMockSupabase() {
       if (a === "mission_create") {
         if (!isStaff()) return reject("Acesso restrito aos mestres");
         if (!future(b.starts_at)) return reject("Escolha uma data futura");
+        if (!validLevel(b)) return reject(badLevel);
         const values = missionFields(b);
         if (!validMission(values)) return invalid();
         const id = "mock-mission-new-" + ++sequence;
@@ -1474,9 +1664,40 @@ export function createMockSupabase() {
               "Não é possível editar um contrato com reservas ativas",
             );
           if (!future(b.starts_at)) return reject("Escolha uma data futura");
-          const values = missionFields(b);
+          if (!validLevel(b)) return reject(badLevel);
+          // Without the field the level stays, unless the band changed.
+          const session_level =
+            "session_level" in b
+              ? b.session_level
+              : Number(b.band) === m.band
+                ? m.session_level
+                : null;
+          const values = missionFields({ ...b, session_level });
           if (!validMission(values)) return invalid();
+          const ruleChanged =
+            values.session_level !== (m.session_level ?? null) ||
+            values.band !== m.band;
           Object.assign(m, values);
+          if (ruleChanged)
+            for (const w of rows.guild_waitlist) {
+              const c = rows.guild_characters.find(
+                (x) => x.id === w.character_id,
+              );
+              if (
+                w.mission_id !== m.id ||
+                w.status !== "waiting" ||
+                !c ||
+                levelFits(m, c.level)
+              )
+                continue;
+              w.status = "left";
+              notify(
+                w.owner_id,
+                "notice",
+                `Você saiu da lista de espera de ${m.title}: o contrato agora aceita níveis ${levelRange(m).join(" a ")}, e ${c.name} não se encaixa.`,
+                m.id,
+              );
+            }
           return done(m.id);
         }
         if (!text(b.reason, 500))
@@ -1646,9 +1867,27 @@ export function createMockSupabase() {
           }
           Object.assign(r, {
             status: present ? "attended" : "absent",
+            absent_at: present ? null : new Date().toISOString(),
             peg_awarded: peg,
             gold_awarded_cp: gold,
           });
+          const absences =
+            !present && monthOf(m.starts_at) === currentCycle()
+              ? absenceCount(r.owner_id)
+              : 0;
+          if (
+            absenceLimit &&
+            (absences === absenceLimit - 1 || absences === absenceLimit)
+          )
+            notify(
+              r.owner_id,
+              "notice",
+              `Falta registrada em ${m.title}. ` +
+                (absences < absenceLimit
+                  ? `É a ${absences}ª neste mês: com mais uma, novas reservas ficam bloqueadas até ${releaseText()}.`
+                  : `É a ${absences}ª neste mês: novas reservas voltam a partir de ${releaseText()}. As que você já tem continuam valendo.`),
+              m.id,
+            );
           if (present && peg === 0)
             notify(
               r.owner_id,
@@ -1670,6 +1909,33 @@ export function createMockSupabase() {
         leaveQueue(m.id, "left");
         return done(m.id);
       }
+      if (a === "absence_fix") {
+        if (!isAdmin()) return reject(adminOnly);
+        if (!text(b.reason, 500))
+          return reject("Informe o motivo da correção, com até 500 caracteres");
+        const r = rows.guild_reservations.find(
+          (x) => x.id === b.reservation_id,
+        );
+        if (!r) return reject("Reserva não encontrada");
+        if (r.owner_id === uid)
+          return reject("Você não pode corrigir a própria falta");
+        if (r.status !== "absent")
+          return reject("Esta reserva não tem falta para corrigir");
+        Object.assign(r, {
+          status: "attended",
+          peg_awarded: 0,
+          gold_awarded_cp: 0,
+          absent_at: null,
+        });
+        const m = missions.find((x) => x.id === r.mission_id);
+        notify(
+          r.owner_id,
+          "notice",
+          `Sua falta em ${m?.title} foi corrigida: a presença está registrada.`,
+          r.mission_id,
+        );
+        return done(r.id, b.reason.trim());
+      }
       if (a === "reserve" || a === "wait_join") {
         const m = missions.find((mission) => mission.id === b.mission_id);
         if (m?.gm_id === uid) return reject("Você mestra este contrato");
@@ -1686,15 +1952,21 @@ export function createMockSupabase() {
           );
         if (!isStaff() && !ownSubscriptionActive())
           return reject(subscriptionDenied);
+        if (!isStaff() && overLimit(uid))
+          return reject(
+            `Você teve ${absenceLimit} ou mais faltas neste mês. Novas reservas voltam a partir de ${releaseText()}.`,
+          );
         const c = rows.guild_characters.find(
           (character) =>
             character.id === b.character_id && character.owner_id === uid,
         );
-        if (!c || c.level < m.band || c.level > m.band + 3)
+        if (!c || !levelFits(m, c.level))
           return reject(
-            a === "reserve"
-              ? "Personagem incompatível com a faixa de nível"
-              : "Personagem incompatível",
+            c && m.session_level != null
+              ? `Este contrato aceita personagens de nível ${levelRange(m).join(" a ")}`
+              : a === "reserve"
+                ? "Personagem incompatível com a faixa de nível"
+                : "Personagem incompatível",
           );
         if (
           rows.guild_reservations.some(
@@ -1715,6 +1987,11 @@ export function createMockSupabase() {
           )
         )
           return reject("Você já está na lista de espera");
+        const missing = sheetMissing(c);
+        if (missing)
+          return reject(
+            `A ficha de ${c.name} ainda não está pronta para jogar. Falta preencher: ${missing}.`,
+          );
         if (a === "reserve" && !isStaff()) grantCredits(uid);
         const credits = ownCredits();
         if (
