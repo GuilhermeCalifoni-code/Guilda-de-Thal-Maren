@@ -41,6 +41,25 @@ type Room = {
   chat?: Message[];
 };
 type Mode = "player" | "gm";
+/** Sem resposta neste prazo, a mesa avisa e segue: nada fica preso esperando. */
+const PATIENCE = 15000;
+function answered<T>(pending: PromiseLike<T>): Promise<T> {
+  let timer = 0;
+  return Promise.race([
+    pending,
+    new Promise<never>((_, reject) => {
+      timer = window.setTimeout(
+        () =>
+          reject(
+            new Error(
+              "A mesa demorou a responder. Confira antes de repetir a ação.",
+            ),
+          ),
+        PATIENCE,
+      );
+    }),
+  ]).finally(() => window.clearTimeout(timer));
+}
 type DiceMode = "normal" | "advantage" | "disadvantage";
 export function GuildVtt({
   missionId,
@@ -77,6 +96,8 @@ export function GuildVtt({
     epoch = useRef(0),
     tail = useRef<Promise<unknown>>(Promise.resolve()),
     lastRoom = useRef(""),
+    // Aviso de ação recusada: a leitura seguinte não o apaga antes de dar tempo de ler.
+    warnedAt = useRef(0),
     pace = useRef({ open: false, failed: false, changedAt: 0 });
   // Destino de cada token que o servidor ainda não confirmou: o mapa já o mostra lá.
   const [moving, setMoving] = useState<Record<string, Point>>({}),
@@ -95,22 +116,28 @@ export function GuildVtt({
       const started = epoch.current,
         stale = () => action === "state" && started !== epoch.current;
       try {
-        const { data, error } = await supabase!.rpc("guild_vtt", {
-          a: action,
-          b: { mission_id: missionId, mode, ...extra },
-        });
+        const { data, error } = await answered(
+          supabase!.rpc("guild_vtt", {
+            a: action,
+            b: { mission_id: missionId, mode, ...extra },
+          }),
+        );
         if (!alive.current || stale()) return !error;
         if (error) throw error;
         pace.current.failed = false;
         if (action === "sheet") setFullSheet(data.sheet as FullSheet);
         else showRoom(data as Room);
-        setError("");
+        if (action !== "state" || Date.now() - warnedAt.current > 5000) {
+          warnedAt.current = 0;
+          setError("");
+        }
         return true;
       } catch (e) {
         if (!alive.current || stale()) return false;
         const { message, code } = e as { message?: string; code?: string };
         setError(message || "Não foi possível acessar a mesa.");
-        if (action === "state") {
+        if (action !== "state") warnedAt.current = Date.now();
+        else {
           pace.current.failed = true;
           // P0001 é recusa do servidor. Falha de rede não apaga o mapa.
           if (code === "P0001") {
@@ -134,7 +161,8 @@ export function GuildVtt({
       pendingActions.current++;
       const run = tail.current.then(async () => {
         try {
-          if (!alive.current || skip?.()) return false;
+          // Sair da mesa não cancela o que a pessoa já mandou fazer.
+          if (skip?.()) return false;
           epoch.current++;
           return await call(action, extra);
         } finally {

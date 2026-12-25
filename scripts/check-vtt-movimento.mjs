@@ -251,6 +251,61 @@ try {
       await page.context().close();
     },
   );
+  await section("sair da mesa não perde o que já foi pedido", async () => {
+    const page = await open();
+    await net(page, { delay: 300 });
+    await clickAndTime(page, 9, 4);
+    await page.waitForTimeout(40);
+    await clickAndTime(page, 11, 4);
+    await page.getByRole("button", { name: /d20/i }).first().click();
+    await page.getByRole("button", { name: "← Sair da mesa" }).click();
+    await page.waitForTimeout(1500);
+    const kinds = await page.evaluate(() =>
+      window.__net.calls.filter((c) => c.a !== "state").map((c) => c.a),
+    );
+    expect(kinds).toEqual(["move", "move", "roll"]);
+    expect((await moves(page)).at(-1)).toEqual([11, 4]);
+    await page.context().close();
+  });
+  await section(
+    "aviso de recusa fica o bastante para ler e depois sai",
+    async () => {
+      const page = await open(),
+        area = page.locator(".guild-vtt");
+      await net(page, {
+        fail: { a: "roll", code: "P0001", message: "Rolagem recusada" },
+      });
+      await page.getByRole("button", { name: /d20/i }).first().click();
+      await expect(area).toContainText("Rolagem recusada");
+      await page.waitForTimeout(4000);
+      await expect(area).toContainText("Rolagem recusada", { timeout: 50 });
+      await expect(area).not.toContainText("Rolagem recusada", {
+        timeout: 4500,
+      });
+      await page.context().close();
+    },
+  );
+  await section(
+    "servidor mudo: a mesa avisa, desfaz e volta a funcionar",
+    async () => {
+      const page = await open();
+      await net(page, { delay: 60000, stateDelay: 0 });
+      await clickAndTime(page, 12, 6);
+      await net(page, { delay: 0 });
+      await expect(page.locator(".guild-vtt")).toContainText(
+        "demorou a responder",
+        { timeout: 17000 },
+      );
+      await expect(cell(page, 12, 6).locator(".vtt-token")).toHaveCount(0);
+      await clickAndTime(page, 13, 6);
+      await page.waitForTimeout(300);
+      await expect(cell(page, 13, 6).locator(".vtt-token")).toHaveCount(1);
+      await expect(page.locator(".guild-vtt")).not.toContainText(
+        "demorou a responder",
+      );
+      await page.context().close();
+    },
+  );
   await section("aba escondida não consulta", async () => {
     const page = await open();
     await page.evaluate(() => {
