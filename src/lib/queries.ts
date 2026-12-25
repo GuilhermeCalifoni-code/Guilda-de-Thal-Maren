@@ -146,15 +146,27 @@ export function useLedger(scope: Scope, characterId: string) {
     getNextPageParam: (page) => page.next,
   });
 }
-const useFeatures = (scope: Scope) =>
+const useFeatures = (scope: Scope, ask = true) =>
   useQuery({
     queryKey: ["guild-features", scope.uid, scope.role],
-    enabled: !!supabase,
+    enabled: ask && !!supabase,
     queryFn: () => loadFeatures(async () => supabase!.rpc("guild_features")),
   });
-/** A função está ligada no servidor? Falso até ele responder que sim. */
-export function useFeature(scope: Scope, feature: Feature): boolean {
-  return isEnabled(useFeatures(scope).data, feature);
+/**
+ * A função está ligada no servidor? Falso até ele responder que sim. Com `ask` falso, a
+ * tela não pergunta nada.
+ */
+export function useFeature(
+  scope: Scope,
+  feature: Feature,
+  ask = true,
+): boolean {
+  return isEnabled(useFeatures(scope, ask).data, feature);
+}
+/** Como `useFeature`, mas indefinido enquanto o servidor não responde. */
+export function useFeatureAnswer(scope: Scope, feature: Feature) {
+  const { data } = useFeatures(scope);
+  return data === undefined ? undefined : isEnabled(data, feature);
 }
 /**
  * O Super ADM lê e publica os textos antes de a exigência ligar. Indefinido enquanto o

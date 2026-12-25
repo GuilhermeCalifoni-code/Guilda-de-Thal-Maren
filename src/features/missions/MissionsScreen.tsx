@@ -51,6 +51,7 @@ import { playedTables, playedText } from "../../lib/playedTables";
 import { reservationNotes } from "../../lib/reservationRules";
 import { termsPath } from "../../lib/terms";
 import { Party, SessionDetails } from "./SessionDetails";
+import { ContractChat } from "../messages/ContractChat";
 import { closedChapter, muralChapters } from "../../lib/muralChapters";
 import {
   hasSessionLevel,
@@ -136,6 +137,7 @@ export function MissionsScreen({
     lateWithdraw = useFeature(scope, "late_withdraw"),
     sessionInfo = useFeature(scope, "session_info"),
     party = useFeature(scope, "party"),
+    chat = useFeature(scope, "contract_chat"),
     termsOn = useFeature(scope, "terms");
   const termsBlock = !!useTermsStatus(scope, termsOn && !staff).data?.blocks;
   // No celular o botão fica no pé da tela e a resposta no topo: leva até ela.
@@ -889,6 +891,14 @@ export function MissionsScreen({
                   >
                     Ver na Hotmart ↗
                   </a>
+                )}
+                {chat && (reservation || (staff && current.gm_id === uid)) && (
+                  <ContractChat
+                    key={current.id}
+                    uid={uid}
+                    role={profile.role}
+                    missionId={current.id}
+                  />
                 )}
               </div>
             </article>

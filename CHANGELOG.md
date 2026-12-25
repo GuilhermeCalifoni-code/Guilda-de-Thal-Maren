@@ -2,6 +2,16 @@
 
 Versões anteriores estão no `README.md` e nos relatórios em `docs/`.
 
+## V0.19.0 — Ciclo 9, mensagens
+
+### Pronto e desligado
+Nada disto aparece no site até a migração `20261230120000` entrar no banco e o Guilherme mandar ligar cada interruptor.
+- **Conversa do contrato** (`contract_chat`): o mestre e quem tem reserva conversam no detalhe do contrato. Depois do encerramento, só leitura. A Sala dos Mestres leva até ela.
+- **Suporte** (`support`): o membro abre um chamado pelo Perfil, acompanha, responde e encerra. ADM e Super ADM atendem na Administração, em "Chamados de suporte". O aviso em Mensagens leva até lá.
+- Nas duas, o rascunho fica guardado na aba, repetir um envio não duplica, e quem escreveu pode apagar.
+
+Com tudo desligado, a única diferença é que a Administração pergunta ao banco, uma vez, se o suporte está ligado.
+
 ## V0.18.0 — Ciclo 8, a jornada do jogador
 
 ### Jogador

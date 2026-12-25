@@ -37,6 +37,10 @@ const routeDefinitions = [
   { id: "credits", path: "/creditos" },
   { id: "guide", path: "/como-funciona" },
   { id: "terms", path: "/regras" },
+  { id: "support", path: "/suporte" },
+  { id: "support", path: "/suporte/:id" },
+  { id: "support", path: "/admin/suporte" },
+  { id: "support", path: "/admin/suporte/:id" },
 ];
 export function screenForPath(path: string) {
   return matchRoutes(routeDefinitions, path)?.at(-1)?.route.id;
@@ -64,6 +68,10 @@ const screens = {
   terms: lazyScreen(
     () => import("../features/terms/TermsScreen"),
     "as regras da Guilda",
+  ),
+  support: lazyScreen(
+    () => import("../features/messages/SupportScreen"),
+    "o suporte",
   ),
 };
 export function FeatureScreen({

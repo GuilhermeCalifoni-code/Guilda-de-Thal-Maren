@@ -1,5 +1,5 @@
 import { useState, useEffect, type FormEvent, type ReactNode } from "react";
-import { useLocation } from "react-router";
+import { Link, useLocation } from "react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import type { Profile } from "../../app/roles";
 import { roleNames } from "../../app/roles";
@@ -11,6 +11,7 @@ import {
   useMissions,
   useCredits,
   useSubscription,
+  useFeature,
   useTermsAccess,
 } from "../../lib/queries";
 import type {
@@ -29,6 +30,7 @@ import {
 } from "../../lib/account";
 import { plural, formatContractDate } from "../../lib/format";
 import { supabase } from "../../lib/supabase";
+import { supportPath } from "../../lib/messages";
 import { AccountSecurity } from "../auth/AccountSecurity";
 import { SubscriptionNotice } from "./SubscriptionNotice";
 import { ProfileTerms } from "./ProfileTerms";
@@ -201,7 +203,8 @@ export function ProfileScreen({
     missions = useMissions(scope, staff),
     credits = useCredits(scope, !staff),
     subscription = useSubscription(scope, !staff);
-  const termsOn = !!useTermsAccess(scope);
+  const termsOn = !!useTermsAccess(scope),
+    supportOn = useFeature(scope, "support");
   const sub = subscription.data ?? undefined;
   const wallet = (credits.data as Credit[] | undefined)?.find(
     (x) => x.owner_id === uid,
@@ -284,6 +287,7 @@ export function ProfileScreen({
     ["seguranca", "Segurança"],
     ["assinatura", "Assinatura"],
     ...(termsOn ? [["regras", "Regras e privacidade"]] : []),
+    ...(supportOn ? [["suporte", "Suporte"]] : []),
     ...(staff ? [["papeis", "Seus papéis"]] : []),
   ];
   return (
@@ -389,6 +393,17 @@ export function ProfileScreen({
         {termsOn && (
           <Section id="regras" title="Regras e privacidade">
             <ProfileTerms uid={uid} role={profile.role} />
+          </Section>
+        )}
+        {supportOn && (
+          <Section id="suporte" title="Suporte">
+            <p>
+              Dúvida, problema ou pedido? Abra um chamado e acompanhe a resposta
+              da administração.
+            </p>
+            <Link className="ln-r3-link" to={supportPath(profile.role)}>
+              Abrir o suporte →
+            </Link>
           </Section>
         )}
         {staff && (

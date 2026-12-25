@@ -7,6 +7,7 @@ import {
 } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase, chooseSessionPersistence } from "../../lib/supabase";
+import { clearDrafts } from "../../lib/messageDraft";
 import { validRole, normalizeEmail, loginError } from "../../auth-utils.mjs";
 import { Layout } from "../../app/Layout";
 import type { Profile } from "../../app/roles";
@@ -305,6 +306,7 @@ export function AuthGate() {
     try {
       const { error } = await supabase.auth.signOut({ scope: "local" });
       if (error) throw error;
+      clearDrafts();
       setShow(false);
       setCode("");
     } catch {

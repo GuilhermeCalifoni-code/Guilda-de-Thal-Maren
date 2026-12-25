@@ -10,7 +10,9 @@ export type Feature =
   | "party"
   | "item_use"
   | "hp_no_review"
-  | "terms";
+  | "terms"
+  | "contract_chat"
+  | "support";
 type Result = { data?: unknown; error: unknown };
 
 /** Só `true` liga. Banco sem a função, erro ou resposta estranha: desligada. */
