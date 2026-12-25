@@ -6,7 +6,6 @@ Legenda: esforço P/M/G · prioridade P0 (mais urgente) a P3. "Migração" signi
 
 ## 0. Agora
 
-- Ciclo 15, em andamento: telas menos quadradas (ficha, Salão no celular e Perfil), só aparência.
 - Manter pelo menos dois ADMs ativos para atender denúncia.
 - Aplicar `20270103120000_guild_ciclo14_compras`: a confirmação na tela expirou e espera o Guilherme.
 
@@ -25,7 +24,10 @@ Legenda: esforço P/M/G · prioridade P0 (mais urgente) a P3. "Migração" signi
 ### Pendências conhecidas
 - Hora errada no aparelho esconde contratos.
 - Personagens, fila e mochila limitados a 1.000 linhas.
-- Telas ainda "quadradas": ficha, Salão no celular, Perfil, Boatos, Crônicas e Biblioteca.
+- Telas ainda "quadradas": Boatos, Crônicas, Biblioteca, editor da ficha e "Sua próxima mesa" no Salão.
+- Ficha entre 961 e 1024 px: com Constituição treinada, o losango fica sozinho numa linha.
+- Salão em 961 px: o texto de Biblioteca sai da tela, e o do Mercado também, com bolsa muito grande.
+- Alvos abaixo de 44 px: seletor de personagem (43) e "Salvar e enviar" do editor em 768 px (42).
 
 ## 1. Entregue, falta concluir
 
