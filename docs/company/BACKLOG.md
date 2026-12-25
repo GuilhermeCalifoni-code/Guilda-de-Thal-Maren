@@ -107,10 +107,10 @@ Mural, economia, personagem e jornada do jogador estão no ar, com a punição p
 
 ### 2. Economia · P2
 - **Situação:** extrato de ouro e PEG e compras recentes no ar (V0.16.0); devolução de compra ligada em 25/12/2026.
-- **Promoções:** prontas e desligadas (V0.20.0); falta aplicar `20261231120000`. Limite conhecido: enquanto a consulta das funções falha, o item aparece com o preço cheio e a compra é recusada, sem cobrança errada.
+- **Promoções:** prontas e desligadas (V0.20.0). Ligar depende do Guilherme. Limite conhecido: enquanto a consulta das funções falha, o item aparece com o preço cheio e a compra é recusada, sem cobrança errada.
 
 ### 4. Mensagens · P3
-- **Situação:** prontas e desligadas (V0.19.0); falta aplicar `20261230120000`.
+- **Situação:** prontas e desligadas (V0.19.0). Ligar depende do Guilherme.
 - **Decidir antes de ligar:** denúncia e moderação, tempo de guarda do texto apagado e leitura da conversa quando o contrato é cancelado (hoje, só o mestre).
 - Valor: combinar a mesa e pedir ajuda no site. · Esforço G · Risco: privacidade e moderação.
 - **Aceite:** só participantes e o mestre leem o canal; só o autor e a staff leem o chamado.

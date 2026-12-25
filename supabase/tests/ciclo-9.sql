@@ -1,4 +1,4 @@
--- Ciclo 9, mensagens: executar em banco local/de teste com a migração 20261230120000 aplicada
+-- Ciclo 9, mensagens: executar em banco local/de teste com a migração 20261225152206 aplicada
 -- (psql -v ON_ERROR_STOP=1 -f ...), com ou sem a do MFA. Não executar em produção.
 -- Contas e textos fictícios; tudo é revertido no fim. As corridas entre duas sessões não
 -- cabem numa transação só: aqui se testam a trava, a chave única e a regra.

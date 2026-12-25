@@ -234,7 +234,7 @@ test("rascunho: volta com a chave, por conta, e some ao sair", () => {
 });
 test("avisos: os textos do servidor levam ao lugar certo", () => {
   const sql = readFileSync(
-    "supabase/migrations/20261230120000_guild_ciclo9_mensagens.sql",
+    "supabase/migrations/20261225152206_guild_ciclo9_mensagens.sql",
     "utf8",
   );
   const note = (message, target_id = null, kind = "notice") =>

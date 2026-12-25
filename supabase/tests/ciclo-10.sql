@@ -1,4 +1,4 @@
--- Ciclo 10, promoções: executar em banco local/de teste com a migração 20261231120000 aplicada
+-- Ciclo 10, promoções: executar em banco local/de teste com a migração 20261225152412 aplicada
 -- (psql -v ON_ERROR_STOP=1 -f ...), com ou sem as do MFA e do ciclo 9. Não executar em produção.
 -- Contas e itens fictícios; tudo é revertido no fim. A corrida entre duas sessões não cabe numa
 -- transação só. A virada do prazo cabe: now() fica parado no começo da transação, como numa
