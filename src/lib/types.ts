@@ -14,6 +14,10 @@ export type Char = {
   sheet_notes: string;
   sheet_details: Record<string, string>;
   sheet_review: "pending" | "approved" | "changes_requested";
+  /** Aumentos já somados em abilities, por origem. Ausente no banco antigo. */
+  ability_increases?: Record<string, number[]>;
+  /** Comentário do revisor enquanto a ficha espera ajustes. */
+  review_comment?: string | null;
 };
 export type Mission = {
   id: string;
@@ -25,6 +29,8 @@ export type Mission = {
   capacity: number;
   booked: number;
   band: number;
+  /** Nulo: vale a faixa. Ausente: banco anterior ao ciclo 5. */
+  session_level?: number | null;
   difficulty: number;
   theme: string;
   hotmart_url: string | null;
@@ -107,6 +113,22 @@ export type Purchase = {
   character_id: string;
   item_id: string;
   price_cp: number;
+  created_at: string;
+  /** Ausentes sem a migração do ciclo 6; prazo nulo na compra anterior à regra. */
+  refund_until?: string | null;
+  refunded_at?: string | null;
+};
+export type LedgerRow = {
+  id: number;
+  character_id: string;
+  owner_id: string;
+  kind: string;
+  gold_delta_cp: number;
+  gold_balance_cp: number;
+  peg_delta: number;
+  peg_balance: number;
+  /** Contrato em "recompensa"; compra em "compra" e "devolucao". */
+  reference_id: string | null;
   created_at: string;
 };
 export type Event = {

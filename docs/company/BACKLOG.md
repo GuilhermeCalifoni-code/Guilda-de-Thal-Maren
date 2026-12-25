@@ -116,3 +116,24 @@ Uma rodada por vez, nesta ordem.
 - **Problema:** não há canal do contrato nem chamado de suporte.
 - Valor: combinar a mesa e pedir ajuda no site. · Esforço G · Risco: privacidade e moderação.
 - **Aceite:** só participantes e o mestre leem o canal; só o autor e a staff leem o chamado.
+
+## Jogador 100% redondo (levantado em 25/12/2026)
+
+Feito por leitura do código, a pedido do Guilherme. Entra depois do mural, da economia e do personagem.
+
+**Fazer já (sem decisão pendente):**
+1. Aviso ao jogador quando recebe falta, sem citar bloqueio, com o caminho para pedir correção.
+2. Textos da reserva: data-limite das 48 h, perda do crédito por falta e renovação automática do crédito (`contractAction.ts` ainda diz que a administração lança).
+3. Comentário na revisão da ficha, visível na ficha e na mensagem.
+4. Reler mensagens e contratos ao voltar para a aba.
+5. Página "Como funciona" e passos do primeiro acesso.
+6. "Já joguei" no mural e link nos avisos.
+7. Adicionar à agenda, com "horário de Brasília".
+
+**Decidido em 25/12/2026: construir e deixar desligado** até o Guilherme mandar ligar. A lista e as regras estão no `CLAUDE.md`, em "Regras do jogo". Entram na mesma leva o regulamento e a política de privacidade com aceite.
+
+**Com a chefia:** saída da Guilda e dados pessoais.
+
+**Preparar para a parte do mestre:** situação do personagem (ativo, aposentado, morto), tabela própria para informações privadas da sessão, movimentos de item com origem, e regra para remarcar sessão com reservas.
+
+**Pronto quando:** conta nova chega à primeira reserva sem ajuda; toda mudança em crédito, vaga, ouro, PEG ou ficha gera mensagem com motivo; o jogador sabe custo e prazo antes de confirmar, e hora, acesso e o que levar antes da sessão; vê presença, recompensa, crônica e extrato depois; e um jogador real percorreu tudo no site no ar.

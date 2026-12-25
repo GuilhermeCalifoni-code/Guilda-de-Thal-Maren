@@ -5,17 +5,10 @@ import { attendanceText } from "../../lib/attendance";
 import type { Profile } from "../../app/roles";
 import { selectedRouteId } from "../../app/routes";
 import type { Char, Data } from "../../lib/types";
-import { usePortalData, usePurchases } from "../../lib/queries";
+import { usePortalData } from "../../lib/queries";
 import { guildRpc, invalidateAction } from "../../lib/rpc";
 import { peg, sheetFields } from "../../lib/rules";
-import {
-  fmt,
-  money,
-  plural,
-  field,
-  n,
-  formatContractDate,
-} from "../../lib/format";
+import { fmt, money, plural, field, n } from "../../lib/format";
 import {
   abilities,
   abilityShort,
@@ -39,7 +32,13 @@ import {
   ConfirmDialog,
 } from "../../components/ui";
 import { RecordError } from "../../components/ui/LanternaRecords";
+import { hasDraft } from "../../lib/draftKey";
+import { keepBasis } from "../../lib/evolutionBasis";
 import { CharacterEditor } from "./CharacterEditor";
+import { CharacterCreation } from "./CharacterCreation";
+import { EvolutionSlot } from "./EvolutionSlot";
+import { CharacterLedger } from "./CharacterLedger";
+import { RecentPurchases } from "../market/RecentPurchases";
 const tabs = [
   "Visão geral",
   "Magias",
@@ -153,8 +152,6 @@ function CharacterRead({
       (r) =>
         r.character_id === char.id && ["attended", "absent"].includes(r.status),
     );
-  const purchases = usePurchases({ uid: char.owner_id, role }, true, char.id);
-  const recent = (purchases.data ?? []) as import("../../lib/types").Purchase[];
   const hp = Number(d.hp_current),
     hpMax = Number(d.hp_max);
   const route = "/personagens/" + encodeURIComponent(char.id);
@@ -210,8 +207,12 @@ function CharacterRead({
       {char.sheet_review === "changes_requested" && (
         <Notice alert>
           O mestre pediu ajustes na ficha. Edite e envie de novo.
+          {char.review_comment && (
+            <p className="ln-preserve">Comentário: {char.review_comment}</p>
+          )}
         </Notice>
       )}
+      <EvolutionSlot char={char} uid={char.owner_id} role={role} />
       <div className="ln-combat-grid">
         <StatTile
           label="Pontos de vida"
@@ -365,32 +366,20 @@ function CharacterRead({
                 ) : (
                   <p>Nenhum item na mochila.</p>
                 )}
-                <div className="ln-recent-purchases">
-                  <h4>Compras recentes</h4>
-                  {purchases.isPending ? (
-                    <p>Consultando compras…</p>
-                  ) : purchases.isError ? (
-                    <Notice alert>Não foi possível consultar compras.</Notice>
-                  ) : recent.length ? (
-                    <ul>
-                      {recent.map((p) => (
-                        <li key={p.id}>
-                          <span>
-                            <strong>
-                              {data.items.find((item) => item.id === p.item_id)
-                                ?.name || "Item"}
-                            </strong>
-                            <small>{formatContractDate(p.created_at)}</small>
-                          </span>
-                          <span>{money(p.price_cp)}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  ) : (
-                    <p>Nenhuma compra registrada.</p>
-                  )}
-                </div>
+                <RecentPurchases
+                  uid={char.owner_id}
+                  role={role}
+                  char={char}
+                  items={data.items}
+                  heading="h4"
+                />
               </Card>
+              <CharacterLedger
+                role={role}
+                char={char}
+                items={data.items}
+                missions={data.missions}
+              />
               <Card>
                 <h3>Histórico de aventuras</h3>
                 {history.length ? (
@@ -489,7 +478,9 @@ export function CharactersScreen({
     location = useLocation(),
     navigate = useNavigate();
   useEffect(() => {
-    window.scrollTo({ top: 0, behavior: "instant" });
+    // Com #pv, o editor já rolou até o campo que falta.
+    if (location.hash !== "#pv")
+      window.scrollTo({ top: 0, behavior: "instant" });
   }, [location.pathname]);
   const chars = data.characters.filter((c) => c.owner_id === uid),
     id = selectedRouteId(location.pathname),
@@ -500,6 +491,10 @@ export function CharactersScreen({
     [error, setError] = useState(""),
     [notice, setNotice] = useState(""),
     [confirm, setConfirm] = useState(false);
+  // Escolher um personagem na lista fecha a criação; o rascunho fica guardado.
+  useEffect(() => setShowForm(false), [location.key]);
+  const newLabel =
+    !showForm && hasDraft(uid) ? "Continuar rascunho" : "+ Novo personagem";
   async function act(
     action: string,
     body: Record<string, unknown>,
@@ -597,9 +592,7 @@ export function CharactersScreen({
             ))}
           </select>
         </label>
-        <Button onClick={() => setShowForm((v) => !v)}>
-          + Novo personagem
-        </Button>
+        <Button onClick={() => setShowForm((v) => !v)}>{newLabel}</Button>
       </div>
       <div className="ln-character-layout">
         <aside className="ln-character-roster">
@@ -624,19 +617,30 @@ export function CharactersScreen({
               </div>
             </Link>
           ))}
-          <Button onClick={() => setShowForm((v) => !v)}>
-            + Novo personagem
-          </Button>
+          <Button onClick={() => setShowForm((v) => !v)}>{newLabel}</Button>
         </aside>
         <div className="ln-character-content">
           {showForm && (
-            <Creation
+            <CharacterCreation
+              uid={uid}
+              role={profile.role}
               onClose={() => setShowForm(false)}
-              create={create}
-              busy={busy}
+              onCreated={(id, message) => {
+                setShowForm(false);
+                setError("");
+                setNotice(message);
+                if (id) navigate("/personagens/" + encodeURIComponent(id));
+              }}
+              manual={
+                <Creation
+                  onClose={() => setShowForm(false)}
+                  create={create}
+                  busy={busy}
+                />
+              }
             />
           )}
-          {char ? (
+          {showForm ? null : char ? (
             <CharacterRead
               role={profile.role}
               key={char.id}
@@ -678,6 +682,7 @@ export function CharactersScreen({
           onClose={() => setConfirm(false)}
           onConfirm={() => {
             setConfirm(false);
+            keepBasis(char);
             void act(
               "level_up",
               { character_id: char.id },

@@ -2,9 +2,12 @@ import { supabase } from "./supabase";
 import { resourceKey } from "./queries";
 import type { QueryClient } from "@tanstack/react-query";
 import type { Data } from "./types";
-export async function guildRpc(action: string, body: Record<string, unknown>) {
+export async function guildRpc(
+  action: string,
+  body: Record<string, unknown>,
+): Promise<{ id?: string } | null> {
   if (!supabase) throw new Error("Banco indisponível.");
-  const { error } = await supabase.rpc(
+  const { data, error } = await supabase.rpc(
     [
       "sheet_save",
       "sheet_review",
@@ -34,11 +37,13 @@ export async function guildRpc(action: string, body: Record<string, unknown>) {
             ? error.message
             : "Não foi possível concluir a operação. Tente novamente.",
     );
+  return data as { id?: string } | null;
 }
-const affected: Record<string, (keyof Data)[]> = {
+const affected: Record<string, (keyof Data | "ledger")[]> = {
   character_create: ["characters"],
   character_edit: ["characters"],
   sheet_save: ["characters"],
+  ability_apply: ["characters"],
   sheet_review: ["characters", "notifications"],
   level_up: ["characters", "notifications"],
   mission_create: ["missions"],
@@ -57,13 +62,23 @@ const affected: Record<string, (keyof Data)[]> = {
     "characters",
     "notifications",
     "waitlist",
+    "ledger",
   ],
+  absence_fix: ["reservations", "notifications"],
   reserve: ["missions", "reservations", "credits", "waitlist", "notifications"],
   cancel: ["missions", "reservations", "credits", "waitlist", "notifications"],
   wait_join: ["missions", "waitlist"],
   wait_leave: ["waitlist"],
   notifications_read: ["notifications"],
-  buy: ["characters", "inventory", "items", "purchases", "notifications"],
+  buy: [
+    "characters",
+    "inventory",
+    "items",
+    "purchases",
+    "notifications",
+    "ledger",
+  ],
+  purchase_refund: ["purchases", "inventory", "items", "characters", "ledger"],
   item_create: ["items"],
   item_offer: ["items"],
   lore_create: ["lore"],
@@ -90,6 +105,9 @@ export async function invalidateAction(
     await client.invalidateQueries({
       queryKey: ["guild-subscriptions", uid, role],
     });
+  // Recusada porque foi desligada? A tela deixa de oferecer.
+  if (action === "purchase_refund")
+    await client.invalidateQueries({ queryKey: ["guild-features", uid, role] });
   await Promise.all(
     [...keys].map((key) =>
       client.invalidateQueries({ queryKey: resourceKey({ uid, role }, key) }),

@@ -62,6 +62,10 @@ import { useServerSupport } from "../../lib/queries";
 import { isOverdue } from "../../lib/overdueMission";
 import { CloseMission } from "./CloseMission";
 import { SessionNotHeld } from "./SessionNotHeld";
+import { SheetReview } from "./SheetReview";
+import { SessionLevelField } from "./SessionLevelField";
+import { AbsenceFix } from "./AbsenceFix";
+import { hasSessionLevel, levelBody } from "../../lib/sessionLevel";
 export function MasterScreen({
   uid,
   profile,
@@ -109,6 +113,17 @@ export function MasterScreen({
             (r) => r.mission_id === mission.id && r.status === "reserved",
           )
         : [];
+    // Ninguém corrige a própria falta, e o banco anterior ao ciclo 5 não corrige nenhuma.
+    const fixable = (m: Mission) =>
+      admin && m.status === "closed" && hasSessionLevel(m)
+        ? data.reservations.filter(
+            (r) =>
+              r.mission_id === m.id &&
+              r.status === "absent" &&
+              r.owner_id !== uid,
+          )
+        : [];
+    const absences = mission ? fixable(mission) : [];
     const overdue = managed.filter((m) => isOverdue(m));
     const manage = (id: string) => {
       setSelected(id);
@@ -196,7 +211,7 @@ export function MasterScreen({
                 starts_at: new Date(field(d, "starts_at")).toISOString(),
                 duration_minutes: n(d, "duration"),
                 capacity: n(d, "capacity"),
-                band: n(d, "band"),
+                ...levelBody(d),
                 difficulty: n(d, "difficulty"),
                 theme: field(d, "theme"),
                 hotmart_url: field(d, "hotmart_url"),
@@ -215,16 +230,7 @@ export function MasterScreen({
               Data e horário (fuso do dispositivo)
               <input type="datetime-local" name="starts_at" required />
             </label>
-            <label>
-              Faixa de nível
-              <Select
-                name="band"
-                options={bands.map((b, i) => [
-                  String(b),
-                  bandNames[i] + " · " + b + "–" + (b + 3),
-                ])}
-              />
-            </label>
+            <SessionLevelField missions={data.missions} />
             <label>
               Dificuldade
               <Select
@@ -344,39 +350,7 @@ export function MasterScreen({
                   ))}
                   <p className="preserve">{c.sheet_notes}</p>
                 </details>
-                <div className="row-actions">
-                  <button
-                    className="small-action"
-                    disabled={busy}
-                    onClick={() =>
-                      ask(
-                        "Aprovar ficha",
-                        <p>Confirma a revisão de {c.name}?</p>,
-                        () =>
-                          void act(
-                            "sheet_review",
-                            { id: c.id, status: "approved" },
-                            "Ficha aprovada.",
-                          ),
-                      )
-                    }
-                  >
-                    Aprovar
-                  </button>
-                  <button
-                    className="small-action"
-                    disabled={busy}
-                    onClick={() =>
-                      void act(
-                        "sheet_review",
-                        { id: c.id, status: "changes_requested" },
-                        "Revisão solicitada.",
-                      )
-                    }
-                  >
-                    Solicitar revisão
-                  </button>
-                </div>
+                <SheetReview char={c} busy={busy} ask={ask} act={act} />
               </div>
             ))}
           {!data.characters.some(
@@ -413,13 +387,48 @@ export function MasterScreen({
                   </button>
                 </>
               ) : (
-                <span className="portal-tag">
-                  {m.status === "canceled" ? "Cancelada" : "Encerrada"}
-                </span>
+                <>
+                  <span className="portal-tag">
+                    {m.status === "canceled" ? "Cancelada" : "Encerrada"}
+                  </span>
+                  {fixable(m).length > 0 && (
+                    <button
+                      className="small-action"
+                      aria-label={"Corrigir falta em " + m.title}
+                      onClick={() => manage(m.id)}
+                    >
+                      Corrigir falta
+                    </button>
+                  )}
+                </>
               )}
             </MissionCard>
           ))}
         </div>
+        {mission && absences.length > 0 && (
+          <div
+            key={mission.id + absences.length}
+            ref={panel}
+            tabIndex={-1}
+            role="region"
+            aria-label={"Corrigir falta — " + mission.title}
+            style={{ scrollMarginTop: 88 }}
+          >
+            <AbsenceFix
+              mission={mission}
+              absences={absences}
+              characters={data.characters}
+              busy={busy}
+              onFix={(reservation_id, reason) =>
+                void act(
+                  "absence_fix",
+                  { reservation_id, reason },
+                  "Falta corrigida: a presença está registrada.",
+                )
+              }
+            />
+          </div>
+        )}
         {mission && mission.status === "open" && (
           <div
             // Outro contrato, formulários novos: o relato de um nunca vai para outro.
@@ -476,7 +485,7 @@ export function MasterScreen({
                         ).toISOString(),
                         duration_minutes: n(d, "duration"),
                         capacity: n(d, "capacity"),
-                        band: n(d, "band"),
+                        ...levelBody(d, mission.band),
                         difficulty: n(d, "difficulty"),
                         theme: field(d, "theme"),
                         hotmart_url: field(d, "hotmart_url"),
@@ -525,17 +534,10 @@ export function MasterScreen({
                           required
                         />
                       </label>
-                      <label>
-                        Níveis
-                        <Select
-                          name="band"
-                          options={bands.map((b) => [
-                            String(b),
-                            b + "–" + (b + 3),
-                          ])}
-                          defaultValue={String(mission.band)}
-                        />
-                      </label>
+                      <SessionLevelField
+                        missions={data.missions}
+                        mission={mission}
+                      />
                       <label>
                         Dificuldade
                         <Select

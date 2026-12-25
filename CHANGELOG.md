@@ -2,6 +2,44 @@
 
 Versões anteriores estão no `README.md` e nos relatórios em `docs/`.
 
+## V0.17.0 — Ciclo 7, personagem
+
+### Jogador
+- Assistente de criação em seis passos, com raças, classes e perícias do SRD 5.1 em português. A ficha já sai pronta para reservar; "Preencher à mão" continua.
+- Ao subir de nível, a ficha mostra o que mudou e aplica o aumento de atributo.
+- Bônus de raça entra nas contas, inclusive em personagem que já existe.
+- O comentário de quem revisou aparece na ficha e na mensagem.
+- Aviso quando recebe falta, com o caminho para pedir correção.
+- Página de créditos, com a atribuição do SRD 5.1.
+
+### Staff
+- Comentário opcional ao aprovar ou pedir ajustes na ficha.
+
+Depende da migração `20261228120000`. Sem ela, a criação usa o formulário anterior.
+
+## V0.16.0 — Ciclo 6, economia
+
+- Extrato de ouro e PEG na ficha: cada mudança com motivo, data e saldo. Começa no dia em que a migração entrar; o passado não é reconstruído.
+- "Compras recentes" também no Mercado.
+- Devolução de compra em até 24 horas, pronta e **desligada**.
+- Interruptores no banco (`private.guild_features`) para funções prontas que esperam aprovação.
+
+O extrato depende da migração `20261227120000`. Sem ela, a seção não aparece.
+
+## V0.15.0 — Ciclo 5, o mural
+
+### Jogador
+- Contratos em uma trilha, separados por semana, com a sinopse no lugar das capas.
+- Cada contrato mostra o nível da sessão e quem pode entrar: de um nível abaixo a um acima.
+- Para reservar, a ficha precisa dos PV máximos e atuais. O aviso leva direto ao campo; a aprovação não é exigida.
+- Encerrados mostram o ano quando não é o atual.
+
+### Staff
+- O mestre escolhe o nível da sessão. Contrato antigo pode continuar com a faixa.
+- ADM e Super ADM corrigem falta lançada por engano: vira presença sem recompensa, com motivo registrado.
+
+Nível, ficha pronta e correção dependem da migração `20261226120000`. Sem ela, o mural usa a faixa de nível, como antes.
+
 ## V0.14.0 — Ciclo 4
 
 - O mestre marca quem esteve presente. Presente pode receber 0 PEG e ouro; ausente não recebe nada.
