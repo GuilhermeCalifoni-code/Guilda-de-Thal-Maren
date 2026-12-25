@@ -252,3 +252,90 @@
 .ln-shell .dash-content .ln-chat textarea:focus-visible {
   outline-offset: -2px;
 }
+
+/* Ciclo 11: denúncia da conversa. */
+.ln-report-entry,
+.ln-report,
+.ln-report-filed,
+.ln-complaint,
+.ln-complaint-chat,
+.ln-complaint-reads {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+:is(.ln-report-entry, .ln-complaint, .ln-complaint-reads) > .ln-ui-button-wrap,
+:is(.ln-report-entry, .ln-complaint, .ln-complaint-reads) > .ln-ui-button {
+  justify-self: start;
+}
+:is(.ln-chat, .ln-support) .ln-ui-dialog .ln-ui-button {
+  min-height: 44px;
+}
+.ln-report small:empty {
+  display: none;
+}
+.ln-r2 .ln-report .ln-composer-over {
+  color: var(--ln-danger);
+}
+.ln-report blockquote {
+  max-height: 160px;
+  overflow: hidden auto;
+  margin: 0;
+  padding-left: 14px;
+  border-left: 2px solid var(--ln-line-strong);
+  overflow-wrap: anywhere;
+}
+.ln-report blockquote p {
+  white-space: pre-wrap;
+}
+.ln-r2
+  :is(
+    .ln-report-filed a,
+    .ln-report-entry .ln-text-button,
+    .ln-complaint-reads .ln-text-button
+  ) {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+.ln-complaint {
+  padding-block: 18px;
+  border-block: 1px solid var(--ln-line-strong);
+  overflow-wrap: anywhere;
+}
+.ln-r2 .ln-complaint > h2 {
+  font-size: 22px;
+}
+.ln-ticket-complaint,
+.ln-complaint-message .ln-thread-role {
+  color: var(--ln-warn);
+  font-weight: 700;
+}
+.ln-complaint-message {
+  margin: 0;
+  padding: 10px 14px;
+  border-left: 3px solid var(--ln-alert);
+  background: var(--ln-surface-2);
+}
+.ln-complaint-message figcaption {
+  color: var(--ln-text);
+}
+.ln-thread-log .ln-thread-reported {
+  border-left-color: var(--ln-alert);
+  background: var(--ln-surface-2);
+}
+.ln-shell.game-world .dash-content .ln-r2 .ln-thread-account {
+  margin: 0;
+  font: 400 15px/1.4 var(--ln-body);
+  color: var(--ln-muted);
+  overflow-wrap: anywhere;
+}
+.ln-complaint-reads ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.ln-complaint-reads li {
+  padding: 8px 0;
+  border-bottom: 1px solid var(--ln-line);
+}

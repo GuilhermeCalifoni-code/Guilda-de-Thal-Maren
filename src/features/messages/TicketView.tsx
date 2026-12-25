@@ -10,7 +10,10 @@ import {
   supportPath,
   ticketState,
 } from "../../lib/messages";
+import { useFeature } from "../../lib/queries";
+import { ComplaintPanel } from "./ComplaintPanel";
 import { Composer } from "./Composer";
+import { Unattended } from "./Report";
 import { Thread, ThreadStatus } from "./Thread";
 /** Um chamado e as respostas. Use `key` com o identificador. */
 export function TicketView({
@@ -29,6 +32,8 @@ export function TicketView({
     [closing, setClosing] = useState(false);
   const { data } = query,
     ticket = data?.info,
+    complaints = useFeature(scope, "chat_complaints"),
+    complaint = complaints ? ticket?.complaint : null,
     loaded = !!ticket;
   useEffect(() => {
     if (!loaded) return;
@@ -55,12 +60,17 @@ export function TicketView({
               {ticket.subject}
             </h1>
             <p>
+              {complaint && <b className="ln-ticket-complaint">Denúncia · </b>}
               Chamado nº {ticket.number}
               {staff &&
                 " · " +
                   (ticket.mine
                     ? "Seu chamado"
-                    : "De " + (ticket.author || "membro"))}
+                    : "De " +
+                      (ticket.author || "membro") +
+                      (complaints && ticket.author_email
+                        ? " (" + ticket.author_email + ")"
+                        : ""))}
               {" · aberto em " + formatPastDate(ticket.created_at)} ·{" "}
               <strong>{ticketState(ticket, staff)}</strong>
             </p>
@@ -68,7 +78,11 @@ export function TicketView({
               {staff && !ticket.mine
                 ? "Quem abriu lê a sua resposta como “Administração”, sem o seu nome."
                 : "Só você e a administração leem este chamado."}
+              {complaint &&
+                ticket.mine &&
+                " Quem é da administração e participa deste contrato não tem acesso."}
             </p>
+            {complaint && ticket.mine && !complaint.staffed && <Unattended />}
           </header>
           <Thread
             label="Mensagens do chamado"
@@ -92,7 +106,15 @@ export function TicketView({
               {ticket.mine
                 ? "Este chamado foi encerrado. Se responder, ele reabre."
                 : "Este chamado foi encerrado. Só quem abriu pode reabrir, respondendo nele."}
+              {complaint &&
+                " Com isso, acabou o acesso da administração à conversa denunciada" +
+                  (ticket.mine
+                    ? "; reabrir devolve o acesso."
+                    : ". Ele só volta se o chamado for reaberto.")}
             </p>
+          )}
+          {complaint && staff && !ticket.mine && (
+            <ComplaintPanel scope={scope} ticket={id} complaint={complaint} />
           )}
           {(ticket.mine || ticket.status === "open") && (
             <Composer

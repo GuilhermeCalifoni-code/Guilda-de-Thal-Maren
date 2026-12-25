@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { ConfirmDialog, Notice } from "../../components/ui";
-import { plural } from "../../lib/format";
+import { formatPastDate, plural } from "../../lib/format";
 import {
   announcement,
   authorName,
@@ -20,6 +20,7 @@ export function Thread({
   olderFailed,
   onOlder,
   onDelete,
+  onReport,
 }: {
   label: string;
   messages: Message[];
@@ -30,6 +31,8 @@ export function Thread({
   onOlder: () => void;
   /** Ausente quando nada pode ser apagado. */
   onDelete?: (id: number) => Promise<boolean>;
+  /** Presente quando dá para denunciar as mensagens dos outros. */
+  onReport?: (message: Message) => void;
 }) {
   const log = useRef<HTMLDivElement>(null),
     // A mensagem no alto da vista e a distância dela até a borda.
@@ -118,7 +121,13 @@ export function Thread({
                 <li
                   key={m.id}
                   data-message={m.id}
-                  className={m.mine ? "ln-thread-mine" : undefined}
+                  className={
+                    m.reported
+                      ? "ln-thread-reported"
+                      : m.mine
+                        ? "ln-thread-mine"
+                        : undefined
+                  }
                 >
                   <div className="ln-thread-head">
                     <strong>{authorName(m)}</strong>
@@ -128,6 +137,11 @@ export function Thread({
                     )}
                     {m.from_staff && m.author !== "Administração" && (
                       <span className="ln-thread-role">Administração</span>
+                    )}
+                    {m.reported && (
+                      <span className="ln-thread-role">
+                        Mensagem denunciada
+                      </span>
                     )}
                     <time dateTime={m.created_at}>{m.time}</time>
                     {onDelete && m.mine && m.body !== null && (
@@ -143,12 +157,21 @@ export function Thread({
                         </span>
                       </button>
                     )}
+                    {onReport && !m.mine && (
+                      <button
+                        type="button"
+                        className="ln-text-button"
+                        onClick={() => onReport(m)}
+                      >
+                        Denunciar
+                        <span className="ln-sr-only">
+                          {" "}
+                          a mensagem de {authorName(m)} das {m.time}
+                        </span>
+                      </button>
+                    )}
                   </div>
-                  {m.body === null ? (
-                    <p className="ln-thread-gone">Mensagem apagada</p>
-                  ) : (
-                    <p className="ln-thread-body">{m.body}</p>
-                  )}
+                  <MessageText message={m} />
                 </li>
               ))}
             </ol>
@@ -190,9 +213,37 @@ export function Thread({
             O texto some para todos e não volta. No lugar fica “Mensagem
             apagada”.
           </p>
+          {onReport && (
+            <p>
+              Uma cópia continua guardada: a administração só pode lê-la se
+              alguém denunciar a conversa.
+            </p>
+          )}
         </ConfirmDialog>
       )}
     </div>
+  );
+}
+/** Conta e texto. Numa denúncia, a mensagem apagada vem marcada e com o texto. */
+export function MessageText({ message: m }: { message: Message }) {
+  return (
+    <>
+      {m.account && (
+        <p className="ln-thread-account">
+          Conta: {m.account}
+          {m.account_email && " · " + m.account_email}
+        </p>
+      )}
+      {(m.body === null || m.deleted_at) && (
+        <p className="ln-thread-gone">
+          Mensagem apagada
+          {m.body !== null && m.deleted_at && (
+            <> em {formatPastDate(m.deleted_at)}. O texto era:</>
+          )}
+        </p>
+      )}
+      {m.body !== null && <p className="ln-thread-body">{m.body}</p>}
+    </>
   );
 }
 /** Consulta em andamento, recusada ou sem conexão. Nada quando está tudo bem. */

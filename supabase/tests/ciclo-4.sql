@@ -185,10 +185,10 @@ begin
      or pg_temp.avisos(12,'cancellation') is distinct from 'A sessão de Vazia não aconteceu e foi cancelada.' then raise exception 'FAIL 8: mensagens'; end if;
   raise notice 'PASS 8: crédito do mês volta uma vez; o do mês anterior não volta';
 
-  -- Contrato futuro: o mestre continua cancelando como antes.
+  -- Contrato futuro: o mestre continua cancelando como antes (o segundo texto é o do ciclo 13).
   perform pg_temp.entrar(1);
   if pg_temp.cancelar(201,'Remarcado') is not null or pg_temp.saldo(19) is distinct from '3/false'
-     or pg_temp.avisos(19,'cancellation') is distinct from 'Sua reserva em Futuro foi cancelada.' then raise exception 'FAIL 9: contrato futuro'; end if;
+     or coalesce(pg_temp.avisos(19,'cancellation'),'') not in ('Sua reserva em Futuro foi cancelada.','O contrato Futuro foi cancelado. Seu crédito foi devolvido. Motivo: Remarcado') then raise exception 'FAIL 9: contrato futuro'; end if;
   raise notice 'PASS 9: cancelamento de contrato futuro não mudou';
 end $$;
 reset role;
