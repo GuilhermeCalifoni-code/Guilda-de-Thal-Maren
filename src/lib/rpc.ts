@@ -2,9 +2,12 @@ import { supabase } from "./supabase";
 import { resourceKey } from "./queries";
 import type { QueryClient } from "@tanstack/react-query";
 import type { Data } from "./types";
-export async function guildRpc(action: string, body: Record<string, unknown>) {
+export async function guildRpc(
+  action: string,
+  body: Record<string, unknown>,
+): Promise<{ id?: string } | null> {
   if (!supabase) throw new Error("Banco indisponível.");
-  const { error } = await supabase.rpc(
+  const { data, error } = await supabase.rpc(
     [
       "sheet_save",
       "sheet_review",
@@ -34,11 +37,13 @@ export async function guildRpc(action: string, body: Record<string, unknown>) {
             ? error.message
             : "Não foi possível concluir a operação. Tente novamente.",
     );
+  return data as { id?: string } | null;
 }
 const affected: Record<string, (keyof Data | "ledger")[]> = {
   character_create: ["characters"],
   character_edit: ["characters"],
   sheet_save: ["characters"],
+  ability_apply: ["characters"],
   sheet_review: ["characters", "notifications"],
   level_up: ["characters", "notifications"],
   mission_create: ["missions"],

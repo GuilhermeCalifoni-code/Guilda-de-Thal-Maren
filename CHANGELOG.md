@@ -2,14 +2,29 @@
 
 Versões anteriores estão no `README.md` e nos relatórios em `docs/`.
 
-## V0.16.1 — Mesa virtual mais rápida
+## V0.17.1 — Mesa virtual mais rápida
 
 - O personagem anda no mapa no momento do clique; se o servidor recusar, ele volta e a mesa avisa.
 - O movimento dos outros aparece em 1 a 2 segundos, mais o tempo da rede. Antes eram até 5.
 - Dá para mover de novo sem esperar o movimento anterior terminar.
-- Falha de rede mostra o aviso sem apagar o mapa.
+- Falha de rede mostra o aviso sem apagar o mapa, e nenhuma ação espera mais de 15 segundos.
 
 Sem mudança no banco.
+
+## V0.17.0 — Ciclo 7, personagem
+
+### Jogador
+- Assistente de criação em seis passos, com raças, classes e perícias do SRD 5.1 em português. A ficha já sai pronta para reservar; "Preencher à mão" continua.
+- Ao subir de nível, a ficha mostra o que mudou e aplica o aumento de atributo.
+- Bônus de raça entra nas contas, inclusive em personagem que já existe.
+- O comentário de quem revisou aparece na ficha e na mensagem.
+- Aviso quando recebe falta, com o caminho para pedir correção.
+- Página de créditos, com a atribuição do SRD 5.1.
+
+### Staff
+- Comentário opcional ao aprovar ou pedir ajustes na ficha.
+
+Depende da migração `20261225131122`. Sem ela, a criação usa o formulário anterior.
 
 ## V0.16.0 — Ciclo 6, economia
 

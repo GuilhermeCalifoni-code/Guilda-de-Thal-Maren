@@ -12,6 +12,7 @@ export function createMockSupabase() {
     scenario === "r3_gm" ||
     scenario === "c4_gm" ||
     scenario === "c5_gm" ||
+    scenario === "c7_gm" ||
     ["r4_gm", "r4_gm_reward", "r4_gm_no_credits", "r4_gm_past_due"].includes(
       scenario,
     )
@@ -102,6 +103,10 @@ export function createMockSupabase() {
     sheet_notes: "",
     sheet_details: { ...details },
     sheet_review: review,
+    // Banco ainda sem a migração do ciclo 7: as colunas não existem.
+    ...(scenario === "c7_no_migration"
+      ? {}
+      : { ability_increases: {}, review_comment: null }),
     created_at: date(-10),
   });
   const characters = [
@@ -775,6 +780,71 @@ export function createMockSupabase() {
       missions[0].starts_at = date(5);
     }
   }
+  // Ciclo 7, personagem: aumentos de atributo e comentário da revisão.
+  if (scenario === "c7_abilities")
+    // Nível 8 com o aumento do 4 aplicado; faltam a raça e o do 8.
+    Object.assign(characters[0], {
+      level: 8,
+      peg: 84,
+      abilities: [17, 14, 13, 12, 10, 8],
+      ability_increases: { "4": [2, 0, 0, 0, 0, 0] },
+    });
+  if (scenario === "c7_review") {
+    Object.assign(characters[0], {
+      sheet_review: "changes_requested",
+      review_comment: "Confira a classe de armadura com o escudo.",
+    });
+    rows.guild_notifications.push({
+      id: "mock-c7-sheet",
+      owner_id: uid,
+      kind: "sheet",
+      message:
+        "Seu mestre solicitou uma revisão da ficha. Comentário: Confira a classe de armadura com o escudo.",
+      target_id: characters[0].id,
+      read_at: null,
+      created_at: today.toISOString(),
+    });
+  }
+  if (scenario === "c7_absent")
+    rows.guild_notifications.push({
+      id: "mock-c7-absent",
+      owner_id: uid,
+      kind: "notice",
+      message:
+        "Falta registrada em A Patrulha Perdida. O crédito desta reserva não volta. Se foi engano, fale com a administração da Guilda.",
+      target_id: missions[4].id,
+      read_at: null,
+      created_at: today.toISOString(),
+    });
+  if (scenario === "c7_gm") {
+    const ayla = {
+      id: "mock-c7-ayla",
+      display_name: "Ayla Ventobravo",
+      role: "player",
+    };
+    members.push(ayla);
+    rows.profiles.push({ ...ayla, created_at: date(-20) });
+    rows.guild_subscriptions.push({
+      ...newSubscription(ayla.id),
+      plan: "explorador",
+    });
+    rows.guild_characters.push({
+      ...character("mock-c7-ayla-char", "Ayla", 2, "pending", ayla.id),
+      abilities: [17, 14, 14, 12, 10, 8],
+      ability_increases: { race: [2, 0, 1, 0, 0, 0] },
+    });
+    // Sessão já iniciada: serve para revisar a ficha e para registrar a falta.
+    Object.assign(missions[5], { gm_id: uid, booked: 1 });
+    rows.guild_reservations.push({
+      id: "mock-c7-res",
+      mission_id: missions[5].id,
+      owner_id: ayla.id,
+      character_id: "mock-c7-ayla-char",
+      status: "reserved",
+      peg_awarded: 0,
+      gold_awarded_cp: 0,
+    });
+  }
   // Ciclo 6: mirrors the balance triggers. Every change of gold or PEG goes through here.
   let ledgerId = 0;
   const changeBalance = (
@@ -1086,6 +1156,45 @@ export function createMockSupabase() {
     return new Date(Date.UTC(year, month, 1)).toISOString().slice(0, 10);
   };
   const releaseText = () => absenceRelease().split("-").reverse().join("/");
+  // Ciclo 7: mirrors private.guild_ability_bonus, guild_sheet_check and guild_clip.
+  const noAbilities = scenario === "c7_no_migration";
+  const abilityBonusError = (source: string, bonus: unknown) => {
+    if (
+      !Array.isArray(bonus) ||
+      bonus.length !== 6 ||
+      bonus.some((x) => x !== 0 && x !== 1 && x !== 2)
+    )
+      return "Informe o bônus dos seis atributos, de 0 a 2 em cada um";
+    const total = bonus.reduce((sum, x) => sum + x, 0);
+    if (source !== "race")
+      return total === 2 ? "" : "O aumento de nível soma exatamente 2 pontos";
+    return bonus.every((x) => x === 1) || (total >= 1 && total <= 4)
+      ? ""
+      : "O bônus de raça soma até 4 pontos, ou 1 em cada atributo";
+  };
+  const sheetFields =
+    "hp_current hp_max armor_class initiative speed saving_throws skills proficiencies languages features feats spells spell_slots equipment alignment appearance personality ideals bonds flaws".split(
+      " ",
+    );
+  const sheetError = (details: unknown) =>
+    !details ||
+    typeof details !== "object" ||
+    Array.isArray(details) ||
+    new TextEncoder().encode(JSON.stringify(details)).length > 32000
+      ? "Ficha inválida"
+      : Object.entries(details).some(
+            ([key, value]) =>
+              !sheetFields.includes(key) || String(value ?? "").length > 4000,
+          )
+        ? "Campo de ficha inválido"
+        : "";
+  /** Back to review; the comment only lives while changes are requested. */
+  const reopenSheet = (c: Row) => {
+    c.sheet_review = "pending";
+    if (!noAbilities) c.review_comment = null;
+  };
+  const clip = (message: string) =>
+    message.length > 300 ? message.slice(0, 299) + "…" : message;
   const missionFields = (b: Row): Row => ({
     title: String(b.title ?? "").trim(),
     description: String(b.description ?? "").trim(),
@@ -1185,6 +1294,7 @@ export function createMockSupabase() {
   const actionsOf: Record<string, string[]> = {
     guild_action: [
       "character_create",
+      ...(noAbilities ? [] : ["ability_apply"]),
       "mission_create",
       "credit_set",
       "subscription_set",
@@ -1360,6 +1470,11 @@ export function createMockSupabase() {
           if (noLedger && /refund_until|refunded_at/.test(columns))
             readError = reject(
               "column guild_purchases.refund_until does not exist",
+              "42703",
+            );
+          if (noAbilities && /ability_increases|review_comment/.test(columns))
+            readError = reject(
+              "column guild_characters.ability_increases does not exist",
               "42703",
             );
           return q;
@@ -1779,16 +1894,57 @@ export function createMockSupabase() {
         const matrix = [...(b.abilities ?? [])].map(Number);
         if (matrix.sort((x, y) => x - y).join() !== "8,10,12,13,14,15")
           return reject("Use os valores da matriz padrão 15,14,13,12,10,8");
+        // The server without the migration ignores both fields.
+        const bonus = noAbilities ? null : (b.bonus ?? null),
+          sheet = noAbilities ? null : (b.details ?? null);
+        const wrong =
+          (bonus !== null && abilityBonusError("race", bonus)) ||
+          (sheet !== null && sheetError(sheet));
+        if (wrong) return reject(wrong);
         const id = "mock-char-new-" + ++sequence;
         rows.guild_characters.push({
           ...character(id, b.name, 1, "pending"),
+          gold_cp: 0,
           ancestry: b.ancestry,
           class_name: b.class_name,
           bio: b.bio,
-          abilities: b.abilities,
-          sheet_details: {},
+          abilities: b.abilities.map(
+            (value: unknown, i: number) => Number(value) + (bonus?.[i] ?? 0),
+          ),
+          ...(bonus ? { ability_increases: { race: clone(bonus) } } : {}),
+          sheet_details: clone(sheet ?? {}),
         });
         return done(id);
+      }
+      if (a === "ability_apply") {
+        const c = ownCharacter(b.character_id),
+          source = String(b.source ?? "");
+        if (!c) return reject("Personagem não encontrado");
+        if (
+          !["race", "4", "6", "8", "10", "12", "14", "16", "19"].includes(
+            source,
+          )
+        )
+          return reject("Origem do aumento inválida");
+        if (source in c.ability_increases)
+          return reject(
+            source === "race"
+              ? `O bônus de raça de ${c.name} já foi aplicado`
+              : `O aumento do nível ${source} de ${c.name} já foi aplicado`,
+          );
+        if (source !== "race" && Number(source) > c.level)
+          return reject(`${c.name} ainda não chegou ao nível ${source}`);
+        const wrong = abilityBonusError(source, b.bonus);
+        if (wrong) return reject(wrong);
+        const raised = c.abilities.map(
+          (value: number, i: number) => value + b.bonus[i],
+        );
+        if (raised.some((value: number) => value > 20))
+          return reject("Nenhum atributo pode passar de 20");
+        c.abilities = raised;
+        c.ability_increases[source] = clone(b.bonus);
+        reopenSheet(c);
+        return done(c.id);
       }
       if (a === "character_edit") {
         const c = ownCharacter(b.id);
@@ -1808,8 +1964,10 @@ export function createMockSupabase() {
           return reject("Falha de salvamento simulada.");
         const c = ownCharacter(b.id);
         if (!c) return reject("Personagem não encontrado");
+        const wrong = sheetError(b.details);
+        if (wrong) return reject(wrong);
         c.sheet_details = clone(b.details);
-        c.sheet_review = "pending";
+        reopenSheet(c);
         return done(c.id);
       }
       if (a === "level_up") {
@@ -1818,7 +1976,7 @@ export function createMockSupabase() {
           return reject("Evolução indisponível");
         c.level++;
         // The level trigger sends the sheet back to review.
-        c.sheet_review = "pending";
+        reopenSheet(c);
         return done(c.id);
       }
       if (a === "credit_set") {
@@ -2049,15 +2207,23 @@ export function createMockSupabase() {
           return reject("Ficha não disponível para revisão");
         if (!["approved", "changes_requested"].includes(b.status))
           return reject("Revisão inválida");
+        const note = noAbilities ? "" : String(b.comment ?? "").trim();
+        if (note.length > 500)
+          return reject("O comentário da revisão vai até 500 caracteres");
         c.sheet_review = b.status;
+        if (!noAbilities)
+          c.review_comment =
+            b.status === "changes_requested" ? note || null : null;
         rows.guild_notifications.push({
           id: "mock-note-" + ++sequence,
           owner_id: c.owner_id,
           kind: "sheet",
-          message:
-            b.status === "approved"
+          message: clip(
+            (b.status === "approved"
               ? "Seu registro de ficha foi aprovado."
-              : "Seu mestre solicitou uma revisão da ficha.",
+              : "Seu mestre solicitou uma revisão da ficha.") +
+              (note && ` Comentário: ${note}`),
+          ),
           target_id: c.id,
           read_at: null,
           created_at: new Date().toISOString(),
@@ -2145,6 +2311,13 @@ export function createMockSupabase() {
                 (absences < absenceLimit
                   ? `É a ${absences}ª neste mês: com mais uma, novas reservas ficam bloqueadas até ${releaseText()}.`
                   : `É a ${absences}ª neste mês: novas reservas voltam a partir de ${releaseText()}. As que você já tem continuam valendo.`),
+              m.id,
+            );
+          else if (!present && !noAbilities)
+            notify(
+              r.owner_id,
+              "notice",
+              `Falta registrada em ${m.title}.${r.spent ? " O crédito desta reserva não volta." : ""} Se foi engano, fale com a administração da Guilda.`,
               m.id,
             );
           if (present && peg === 0)

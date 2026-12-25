@@ -32,7 +32,11 @@ import {
   ConfirmDialog,
 } from "../../components/ui";
 import { RecordError } from "../../components/ui/LanternaRecords";
+import { hasDraft } from "../../lib/draftKey";
+import { keepBasis } from "../../lib/evolutionBasis";
 import { CharacterEditor } from "./CharacterEditor";
+import { CharacterCreation } from "./CharacterCreation";
+import { EvolutionSlot } from "./EvolutionSlot";
 import { CharacterLedger } from "./CharacterLedger";
 import { RecentPurchases } from "../market/RecentPurchases";
 const tabs = [
@@ -203,8 +207,12 @@ function CharacterRead({
       {char.sheet_review === "changes_requested" && (
         <Notice alert>
           O mestre pediu ajustes na ficha. Edite e envie de novo.
+          {char.review_comment && (
+            <p className="ln-preserve">Comentário: {char.review_comment}</p>
+          )}
         </Notice>
       )}
+      <EvolutionSlot char={char} uid={char.owner_id} role={role} />
       <div className="ln-combat-grid">
         <StatTile
           label="Pontos de vida"
@@ -483,6 +491,10 @@ export function CharactersScreen({
     [error, setError] = useState(""),
     [notice, setNotice] = useState(""),
     [confirm, setConfirm] = useState(false);
+  // Escolher um personagem na lista fecha a criação; o rascunho fica guardado.
+  useEffect(() => setShowForm(false), [location.key]);
+  const newLabel =
+    !showForm && hasDraft(uid) ? "Continuar rascunho" : "+ Novo personagem";
   async function act(
     action: string,
     body: Record<string, unknown>,
@@ -580,9 +592,7 @@ export function CharactersScreen({
             ))}
           </select>
         </label>
-        <Button onClick={() => setShowForm((v) => !v)}>
-          + Novo personagem
-        </Button>
+        <Button onClick={() => setShowForm((v) => !v)}>{newLabel}</Button>
       </div>
       <div className="ln-character-layout">
         <aside className="ln-character-roster">
@@ -607,19 +617,30 @@ export function CharactersScreen({
               </div>
             </Link>
           ))}
-          <Button onClick={() => setShowForm((v) => !v)}>
-            + Novo personagem
-          </Button>
+          <Button onClick={() => setShowForm((v) => !v)}>{newLabel}</Button>
         </aside>
         <div className="ln-character-content">
           {showForm && (
-            <Creation
+            <CharacterCreation
+              uid={uid}
+              role={profile.role}
               onClose={() => setShowForm(false)}
-              create={create}
-              busy={busy}
+              onCreated={(id, message) => {
+                setShowForm(false);
+                setError("");
+                setNotice(message);
+                if (id) navigate("/personagens/" + encodeURIComponent(id));
+              }}
+              manual={
+                <Creation
+                  onClose={() => setShowForm(false)}
+                  create={create}
+                  busy={busy}
+                />
+              }
             />
           )}
-          {char ? (
+          {showForm ? null : char ? (
             <CharacterRead
               role={profile.role}
               key={char.id}
@@ -661,6 +682,7 @@ export function CharactersScreen({
           onClose={() => setConfirm(false)}
           onConfirm={() => {
             setConfirm(false);
+            keepBasis(char);
             void act(
               "level_up",
               { character_id: char.id },

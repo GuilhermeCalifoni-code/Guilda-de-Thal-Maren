@@ -253,6 +253,27 @@ export function useServerSupport(scope: Scope, enabled = true) {
         : ("failed" as const),
   });
 }
+/**
+ * O banco já soma o bônus de raça (ciclo 7)? O servidor antigo ignoraria o bônus
+ * sem avisar, então o assistente só abre com a coluna confirmada. A consulta à
+ * coluna responde mesmo para quem ainda não tem personagem.
+ */
+export function useAbilitySupport(scope: Scope, enabled = true) {
+  return useQuery({
+    queryKey: ["guild-ability-support", scope.uid, scope.role],
+    enabled: enabled && !!supabase,
+    queryFn: async () => {
+      if (!supabase) throw new Error("Banco indisponível.");
+      const { data, error } = await supabase
+        .from("guild_characters")
+        .select("ability_increases")
+        .limit(1);
+      if (error?.code === "42703") return false;
+      if (error) throw new Error(error.message);
+      return !data?.length || "ability_increases" in data[0];
+    },
+  });
+}
 /** Com o mural vazio não há contrato que mostre a coluna do nível: pergunta ao banco. */
 export function useLevelSupport(enabled: boolean) {
   return useQuery({
