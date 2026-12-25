@@ -885,7 +885,7 @@ export function createMockSupabase() {
     new Date(today.getTime() - hours * 3600000).toISOString();
   // Banco ainda sem a migração do ciclo 6: sem extrato, prazo ou devolução.
   const noLedger = scenario === "c6_no_migration";
-  // prod e prod_admin: exatamente os interruptores ligados em produção (25/12/2026).
+  // prod e prod_admin: os interruptores de produção com a V0.22.0, conversa e denúncia ligadas.
   const production = scenario === "prod" || scenario === "prod_admin";
   const productionOn = [
     "cancel_24h",
@@ -897,6 +897,7 @@ export function createMockSupabase() {
     "refund",
     "promotions",
     "support",
+    "chat",
   ];
   // Mirrors private.guild_features: off by default, as delivered.
   // c8_<nome> liga só essa função; c8_all liga todas, com os textos já aceitos.
@@ -944,7 +945,7 @@ export function createMockSupabase() {
           support: messagesOn("c9_support"),
         }),
     ...(noPromotions ? {} : { promotions: promotionsOn }),
-    ...(noComplaints ? {} : { chat_complaints: scenario.startsWith("c11_") }),
+    ...(noComplaints ? {} : { chat_complaints: scenario.startsWith("c11_") || production }),
   };
   const cancelHours = features.cancel_24h ? 24 : 48;
   if (scenario.startsWith("c6_")) {

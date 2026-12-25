@@ -51,11 +51,6 @@ Legenda: esforço P/M/G · prioridade P0 (mais urgente) a P3. "Migração" signi
 
 ## 3. Próximos ciclos, sem decisão
 
-### `detectSessionInUrl` (login CSRF) · P1
-- **Problema:** com fluxo `implicit`, um link pode abrir sessão da conta de outra pessoa.
-- Valor: ninguém usa o site na conta errada sem perceber. · Esforço P · Risco: quebrar links do painel. **Confirmar antes se são usados.**
-- **Aceite:** abrir URL com tokens no fragmento não cria sessão; login e persistência continuam.
-
 ### QR some se o login renovar durante o cadastro obrigatório · P3
 - **Problema:** a tela recomeça e o código já escaneado deixa de valer. Não tranca ninguém: basta recomeçar.
 - Valor: cadastro sem susto. · Esforço P · Risco médio (validação de acesso).

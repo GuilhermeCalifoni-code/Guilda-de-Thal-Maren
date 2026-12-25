@@ -2,6 +2,30 @@
 
 Versões anteriores estão no `README.md` e nos relatórios em `docs/`.
 
+## V0.22.0 — Última revisão do jogador e denúncia
+
+### Conversa do contrato com denúncia
+- Quem participa do contrato conversa com a mesa. A tela avisa que a administração só lê a conversa se alguém a denunciar.
+- **Denunciar** a conversa ou uma mensagem abre um chamado. A administração lê só aquela conversa, enquanto o chamado estiver aberto, e cada leitura fica registrada com nome e hora.
+- Quem participou da mesa não atende a denúncia, mesmo sendo ADM, e os participantes não ficam sabendo quem denunciou.
+- Interruptores `contract_chat` e `chat_complaints` (migração `20261225183423`).
+
+### Avisos ao jogador
+Migração `20261225183703`, sem interruptor.
+- O cancelamento do contrato traz o motivo e diz se o crédito voltou.
+- Fila encerrada, ajuste de crédito e mudança de plano avisam. O aviso de vaga não se repete enquanto o anterior não foi lido.
+- Cada conta cria até 10 boatos e 10 personagens em 24 horas.
+
+### Telas do jogador
+- Cancelar uma reserva feita em outro mês avisa, antes de confirmar, que o crédito não volta.
+- O choque de horário aparece antes da reserva.
+- Voltar à aba atualiza ouro, PEG e créditos.
+- Falha de conexão aparece em português, com "Tentar de novo" e sem valores falsos.
+- Conta sem plano é informada disso e encontra o caminho do suporte.
+- "Entrar na mesa" fica em destaque, longe do cancelamento.
+- Cada compra leva uma chave de envio. A proteção contra compra repetida só vale depois da migração do ciclo 14, ainda não aplicada.
+- A sessão só nasce do login.
+
 ## V0.21.0 — Ciclo 12, primeira etapa do mestre
 
 Só telas da Sala dos Mestres; o banco não muda.
