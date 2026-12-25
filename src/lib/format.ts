@@ -13,12 +13,12 @@ export function plural(n: number, singular: string, plural: string): string {
 }
 export const field = (d: FormData, k: string) => String(d.get(k) || "").trim();
 export const n = (d: FormData, k: string) => Number(d.get(k));
-export const localDate = (s: string) => {
-  const d = new Date(s);
-  return new Date(d.getTime() - d.getTimezoneOffset() * 60000)
-    .toISOString()
-    .slice(0, 16);
-};
+/** Valor de um campo de data e hora no horário de Brasília; o inverso de `brasiliaIso`. */
+export const localDate = (s: string) =>
+  new Date(s)
+    .toLocaleString("sv-SE", { timeZone: "America/Sao_Paulo" })
+    .slice(0, 16)
+    .replace(" ", "T");
 
 const contractDateFormatter = new Intl.DateTimeFormat("pt-BR", {
   timeZone: "America/Sao_Paulo",
