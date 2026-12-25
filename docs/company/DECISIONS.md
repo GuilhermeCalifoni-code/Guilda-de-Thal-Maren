@@ -1,5 +1,9 @@
 # Decisões técnicas
 
+## 25/12/2026 — Sete funções do jogador ligadas
+
+O Guilherme aprovou ligar todas as funções prontas, menos a desistência depois do prazo. Foram ligadas sete. O regulamento com aceite também foi aprovado, mas espera os textos completos, como já estava decidido: ligado sem texto, não pede aceite de nada.
+
 ## 25/12/2026 — Mural, economia, personagem e funções desligadas no banco
 
 O Guilherme deu ok, separadamente, para aplicar as migrações do mural (`20261225002948`), da economia (`20261225124603`), do personagem (`20261225131122`) e das funções desligadas (`20261225134935`). Aplicar não liga nada: ligar cada uma é outra decisão. Cada ok vale só para aquela migração.

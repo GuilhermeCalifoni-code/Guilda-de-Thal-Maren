@@ -6,7 +6,7 @@ Legenda: esforço P/M/G · prioridade P0 (mais urgente) a P3. "Migração" signi
 
 ## 1. Entregue, falta concluir
 
-- Ligar cada função desligada, só quando o Guilherme mandar.
+- Regulamento com aceite: completar os textos, publicar e só então ligar `terms`. Desistência tardia segue desligada, por decisão do Guilherme.
 - Provar no site real: mesa com duas pessoas, criação de personagem e o `.ics` num aplicativo de agenda.
 - Registrar o plano de cada jogador na Administração.
 - Super ADMs cadastram o autenticador; depois, aplicar `20261225120000` (MFA obrigatório).
@@ -89,7 +89,7 @@ Legenda: esforço P/M/G · prioridade P0 (mais urgente) a P3. "Migração" signi
 ### Ajustes pequenos do personagem e das melhorias · P3
 - **Evolução em dois aparelhos:** quem sobe de nível num aparelho e abre em outro antes de registrar não vê o que falta atualizar.
 - **Seletor de personagem na ficha:** cerca de 43 px de altura no celular; o mínimo é 44.
-- **Regulamento:** o rascunho fala em 48 horas, sem cancelamento depois. Precisa mudar antes de ligar as 24 horas ou a desistência.
+- **Regulamento:** o rascunho fala em 48 horas, sem cancelamento depois. O prazo no ar já é de 24 horas: mudar o rascunho antes de publicar.
 - **Bárbaro nível 20:** o portal não aplica o +4 em Força e Constituição.
 - **Aviso repetido na evolução:** quando se perdem a resposta e a releitura, aparece "tente de novo" com a ficha já certa.
 - **PV em duas abas:** PV somados à mão em outra aba e confirmados no assistente somam de novo.
@@ -106,7 +106,7 @@ Legenda: esforço P/M/G · prioridade P0 (mais urgente) a P3. "Migração" signi
 Mural, economia, personagem e jornada do jogador estão no ar, com a punição por faltas desligada.
 
 ### 2. Economia · P2
-- **Situação:** extrato de ouro e PEG e compras recentes no ar (V0.16.0); devolução de compra desligada.
+- **Situação:** extrato de ouro e PEG e compras recentes no ar (V0.16.0); devolução de compra ligada em 25/12/2026.
 - **Falta:** promoções.
 
 ### 4. Mensagens · P3
@@ -118,7 +118,7 @@ Mural, economia, personagem e jornada do jogador estão no ar, com a punição p
 
 Feito por leitura do código, a pedido do Guilherme. O que ia ligado foi entregue nas versões V0.17.0 e V0.18.0.
 
-**Desligado até o Guilherme mandar ligar:** as funções listadas no `CLAUDE.md`, em "Regras do jogo", com o regulamento e a política de privacidade. Telas e servidor estão em produção; falta só ligar o interruptor de cada uma.
+**Ligado em 25/12/2026:** sete das nove funções. Faltam a desistência tardia e o regulamento com aceite (ver `CLAUDE.md`, "Regras do jogo").
 
 **Com a chefia:** saída da Guilda e dados pessoais.
 
