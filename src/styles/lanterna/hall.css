@@ -47,9 +47,9 @@
 /* Em janelas altas e estreitas a cena é cortada dos lados: os locais param a
    16 px da borda visível. */
 .ln-place-characters {
-  left: max(26.6%, calc(50% - 50cqw + 39px));
-  /* Em janelas baixas, desce para não ficar sob a próxima mesa. */
-  top: max(35.8%, calc(50% - 50cqh + 268px));
+  /* Nunca sob a próxima mesa: 32 + 320 px do painel, 72 da penumbra e meio emblema. */
+  left: max(26.6%, calc(50% - 50cqw + 447px));
+  top: 35.8%;
 }
 .ln-place-missions {
   left: 51.5%;
@@ -70,7 +70,17 @@
 }
 .ln-place-library {
   left: max(12.4%, calc(50% - 50cqw + 39px));
-  top: 58%;
+  /* Em janelas baixas, desce para deixar lugar a um título longo no painel. */
+  top: max(58%, calc(50% - 50cqh + 372px));
+}
+/* Em cena estreita, Crônicas e Mercado saem da linha de Personagens e Contratos. */
+@container (max-width: 1200px) {
+  .ln-place-archive {
+    top: 19%;
+  }
+  .ln-place-market {
+    top: 61%;
+  }
 }
 .ln-place:is(.ln-place-archive, .ln-place-market, .ln-place-rumors) {
   flex-direction: row-reverse;
