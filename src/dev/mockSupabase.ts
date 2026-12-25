@@ -1861,7 +1861,7 @@ export function createMockSupabase() {
       "support_reply",
       "support_close",
       "support_delete",
-      ...(noComplaints ? [] : ["chat_complaint"]),
+      ...(noComplaints ? [] : ["chat_complaint", "complaint_read"]),
     ];
   if (!noPromotions)
     actionsOf.guild_promotion = ["promotion_create", "promotion_end"];
@@ -1940,6 +1940,30 @@ export function createMockSupabase() {
     deleted_at: x.deleted_at,
     reported: x.id === reported,
   });
+  /** Until when the caller's registered read lets the conversation open. */
+  const readUntil = (ticket_id: unknown) => {
+    const last = complaintReads
+      .filter((x) => x.ticket_id === ticket_id && x.reader_id === uid)
+      .map((x) => Date.parse(x.read_at));
+    return last.length
+      ? new Date(Math.max(...last) + 900000).toISOString()
+      : null;
+  };
+  /** Mirrors private.guild_complaint_open. */
+  const openComplaint = (
+    id: unknown,
+  ): { ticket?: Row; complaint?: Row; error?: string } => {
+    const ticket = tickets.find((x) => x.id === id && ticketStaff(x.id));
+    if (!ticket) return { error: ticketMissing };
+    const complaint = complaintOf(ticket.id);
+    if (!complaint) return { error: "Este chamado não é uma denúncia" };
+    return ticket.status === "open"
+      ? { ticket, complaint }
+      : {
+          error:
+            "Esta denúncia foi encerrada: a conversa não pode mais ser lida",
+        };
+  };
   const ownTicket = (id: unknown) =>
     tickets.find((t) => t.id === id && (ticketStaff(id) || t.owner_id === uid));
   const messageText = (value: unknown, max: number, label: string) => {
@@ -2457,36 +2481,18 @@ export function createMockSupabase() {
         }
         if (!features.chat_complaints || !features.support)
           return reject(notAvailable);
-        const t = tickets.find((x) => x.id === p.ticket && ticketStaff(x.id));
-        if (!t) return reject(ticketMissing);
-        const x = complaintOf(t.id);
-        if (!x) return reject("Este chamado não é uma denúncia");
-        if (t.status !== "open")
-          return reject(
-            "Esta denúncia foi encerrada: a conversa não pode mais ser lida",
-          );
-        // Uma linha por pessoa, denúncia e período de 15 minutos.
-        const period = Math.floor(Date.now() / 900000);
-        if (
-          !complaintReads.some(
-            (y) =>
-              y.ticket_id === t.id &&
-              y.reader_id === uid &&
-              y.period === period,
-          )
-        )
-          complaintReads.push({
-            id: complaintReads.length + 1,
-            ticket_id: t.id,
-            reader_id: uid,
-            period,
-            read_at: new Date().toISOString(),
-          });
+        const { ticket: t, complaint, error } = openComplaint(p.ticket);
+        if (error) return reject(error);
+        const until = readUntil(t!.id);
+        if (!until || Date.parse(until) <= Date.now())
+          return reject("Registre a leitura para abrir esta conversa");
+        const x = complaint!;
         const all = chat.filter((y) => y.mission_id === x.mission_id);
         const { page, next } = messagePage(all, "id", p.before);
         const reported = all.find((y) => y.id === x.message_id);
         return ok({
-          ticket: ticketItem(t),
+          ticket: ticketItem(t!),
+          until,
           messages: page.map((y) => complaintMessage(y, x.message_id)),
           next,
           reported: reported ? complaintMessage(reported, reported.id) : null,
@@ -3190,9 +3196,17 @@ export function createMockSupabase() {
             b.owner_id,
             `A administração atualizou sua assinatura. ${
               chosen
-                ? `Plano ${chosen.name}, com ${chosen.credits ?? "créditos ilimitados"}${chosen.credits ? " créditos por mês" : ""}.`
-                : "Sem plano."
-            } Situação: ${{ active: "ativa", past_due: "em atraso", canceled: "cancelada" }[b.status as "active"]}.`,
+                ? `Plano ${chosen.name} ${
+                    {
+                      active: `ativo, com ${chosen.credits ? chosen.credits + " créditos por mês" : "créditos ilimitados"}.`,
+                      past_due:
+                        "em atraso: regularize para receber créditos e fazer novas reservas.",
+                      canceled:
+                        "cancelado: você não recebe novos créditos nem faz novas reservas.",
+                    }[b.status as "active"]
+                  }`
+                : "Você está sem plano."
+            }`,
           );
         }
         if (!subscription) {
@@ -3576,8 +3590,32 @@ export function createMockSupabase() {
         const needed =
           action === "chat_complaint"
             ? ["chat_complaints", "contract_chat", "support"]
-            : [action.startsWith("chat_") ? "contract_chat" : "support"];
+            : action === "complaint_read"
+              ? ["chat_complaints", "support"]
+              : [action.startsWith("chat_") ? "contract_chat" : "support"];
         if (needed.some((x) => !features[x])) return reject(notAvailable);
+        if (action === "complaint_read") {
+          const { ticket: t, error } = openComplaint(b.ticket_id);
+          if (error) return reject(error);
+          // Uma linha por pessoa, denúncia e período de 15 minutos.
+          const period = Math.floor(Date.now() / 900000);
+          if (
+            !complaintReads.some(
+              (y) =>
+                y.ticket_id === t!.id &&
+                y.reader_id === uid &&
+                y.period === period,
+            )
+          )
+            complaintReads.push({
+              id: complaintReads.length + 1,
+              ticket_id: t!.id,
+              reader_id: uid,
+              period,
+              read_at: new Date(Date.now()).toISOString(),
+            });
+          return ok({ ok: true, until: readUntil(t!.id) });
+        }
         let title = "",
           body = "";
         if (["chat_send", "support_open", "support_reply"].includes(action)) {

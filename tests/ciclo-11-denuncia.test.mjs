@@ -150,7 +150,15 @@ test("administração: lê a prova, com registro agrupado, até encerrar", async
   assert.equal(t.author_email, "mock-gm@example.test");
   assert.match(await chat(db), /^Só quem participa/);
   const before = (await reads(db, t.id)).reads.length;
+  const register = () => act(db, "complaint_read", { ticket_id: t.id });
+  assert.equal(
+    await read(db, t.id),
+    "Registre a leitura para abrir esta conversa",
+  );
+  const done = await register();
+  assert.deepEqual(Object.keys(done).sort(), ["ok", "until"]);
   const page = await read(db, t.id);
+  assert.equal(page.until, done.until);
   assert.equal(page.messages.length, 30);
   assert.equal(page.reported.body, "Texto apagado que ninguém deve ver.");
   assert.ok(page.reported.deleted_at);
@@ -161,11 +169,21 @@ test("administração: lê a prova, com registro agrupado, até encerrar", async
   assert.equal(page.messages.filter((m) => m.reported).length, 1);
   assert.equal(page.reported.account, "Conta de Ayla");
   assert.equal(page.reported.account_email, "mock-c9-ayla@example.test");
-  await read(db, t.id);
-  await read(db, t.id, page.next);
+  await register();
+  assert.equal(
+    (await read(db, t.id, page.next)).messages.length + 30,
+    37,
+  );
+  // Vencida a validade, a tela registra de novo.
+  const real = Date.now;
+  Date.now = () => real() + 15 * 60000 + 1000;
+  assert.match(await read(db, t.id), /^Registre a leitura/);
+  assert.ok((await register()).ok);
+  assert.equal((await read(db, t.id)).messages.length, 30);
+  Date.now = real;
   const log = (await reads(db, t.id)).reads;
   // O período pode virar no meio do teste.
-  assert.ok([1, 2].includes(log.length - before));
+  assert.ok([2, 3].includes(log.length - before));
   assert.deepEqual([log[0].mine, log[0].number], [true, t.number]);
   assert.ok((await act(db, "support_close", { ticket_id: t.id })).ok);
   assert.match(await read(db, t.id), /^Esta denúncia foi encerrada/);

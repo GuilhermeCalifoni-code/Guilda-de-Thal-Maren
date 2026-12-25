@@ -20,7 +20,10 @@ exception when others then return sqlerrm; end $$;
 create function pg_temp.conversa(contrato uuid,antes bigint default null) returns jsonb language plpgsql volatile as $$ begin return public.guild_chat(contrato,antes); end $$;
 create function pg_temp.lista(situacao text default null,antes bigint default null) returns jsonb language plpgsql volatile as $$ begin return public.guild_support_tickets(situacao,antes); end $$;
 create function pg_temp.abrir(chamado uuid,antes bigint default null) returns jsonb language plpgsql volatile as $$ begin return public.guild_support_ticket(chamado,antes); end $$;
-create function pg_temp.denuncia(chamado uuid,antes bigint default null) returns jsonb language plpgsql volatile as $$ begin return public.guild_complaint_chat(chamado,antes); end $$;
+-- O teste é uma transação só: este é o registro que outra, anterior, teria confirmado.
+create function pg_temp.confirmado(chamado uuid,idade interval default '0') returns void language sql security definer as
+$$ insert into public.guild_complaint_reads(ticket_id,reader_id,period,read_at,recorded_by) select chamado,auth.uid(),clock_timestamp()-idade,clock_timestamp()-idade,'3'::xid8 where exists(select 1 from public.guild_complaints where ticket_id=chamado) $$;
+create function pg_temp.denuncia(chamado uuid,antes bigint default null) returns jsonb language plpgsql volatile as $$ begin perform pg_temp.confirmado(chamado); return public.guild_complaint_chat(chamado,antes); end $$;
 create function pg_temp.registro(chamado uuid default null) returns jsonb language plpgsql volatile as $$ begin return public.guild_complaint_reads(chamado); end $$;
 create function pg_temp.le(chamado uuid) returns text language plpgsql as $$
 begin perform public.guild_complaint_chat(chamado); return null;
@@ -127,9 +130,9 @@ begin
   if pg_temp.le((k->>'id')::uuid) is distinct from 'Este chamado não é uma denúncia' or pg_temp.abrir((k->>'id')::uuid)->'ticket'->'complaint'<>'null' or pg_temp.le(pg_temp.id(1)) is distinct from nao then raise exception 'FAIL 1: chamado comum'; end if;
   -- Encerrar tira o acesso, e a tentativa não vira registro; reabrir devolve.
   perform public.guild_message('support_close',jsonb_build_object('ticket_id',t)); linhas:=pg_temp.linhas();
-  if pg_temp.le(t) is distinct from 'Esta denúncia foi encerrada: a conversa não pode mais ser lida' or pg_temp.abrir(t)->'ticket'->'complaint'->'can_read'<>'false' or pg_temp.linhas()<>linhas then raise exception 'FAIL 1: leu encerrada'; end if;
+  if pg_temp.le(t) is distinct from 'Esta denúncia foi encerrada: a conversa não pode mais ser lida' or pg_temp.err('complaint_read',jsonb_build_object('ticket_id',t)) is distinct from 'Esta denúncia foi encerrada: a conversa não pode mais ser lida' or pg_temp.abrir(t)->'ticket'->'complaint'->'can_read'<>'false' or pg_temp.linhas()<>linhas then raise exception 'FAIL 1: leu encerrada'; end if;
   perform pg_temp.entrar(11); perform public.guild_message('support_reply',jsonb_build_object('ticket_id',t,'body','De novo','key',pg_temp.id(508)));
-  perform pg_temp.entrar(3);
+  perform pg_temp.entrar(3); perform pg_temp.confirmado(t);
   if pg_temp.le(t) is not null then raise exception 'FAIL 1: reaberta'; end if;
   -- Desligar a conversa não esconde a prova.
   perform pg_temp.ligar('contract_chat',false);
@@ -152,8 +155,8 @@ begin
   perform public.guild_message('support_reply',jsonb_build_object('ticket_id',t,'body','Mais','key',pg_temp.id(503)));
   if pg_temp.avisos(2) is not null or pg_temp.avisos(3) is null or pg_temp.avisos(4) is null then raise exception 'FAIL 2: aviso ao ADM que participou'; end if;
   perform pg_temp.entrar(4); perform pg_temp.denuncia(t);
-  perform pg_temp.entrar(2);
-  if pg_temp.le(t) is distinct from nao or pg_temp.chamado(t) is distinct from nao or pg_temp.lista()->'tickets'<>'[]' or pg_temp.registro()->'reads'<>'[]' or pg_temp.registro(t)->'reads'<>'[]'
+  perform pg_temp.entrar(2); perform pg_temp.confirmado(t);
+  if pg_temp.le(t) is distinct from nao or pg_temp.err('complaint_read',jsonb_build_object('ticket_id',t)) is distinct from nao or pg_temp.chamado(t) is distinct from nao or pg_temp.lista()->'tickets'<>'[]' or pg_temp.registro()->'reads'<>'[]' or pg_temp.registro(t)->'reads'<>'[]'
      or pg_temp.err('support_reply',jsonb_build_object('ticket_id',t,'body','x','key',pg_temp.id(504))) is distinct from nao or pg_temp.err('support_close',jsonb_build_object('ticket_id',t)) is distinct from nao then raise exception 'FAIL 2: ADM que participou viu a denúncia'; end if;
   if pg_temp.ler(201)<>'write' then raise exception 'FAIL 2: perdeu o acesso normal'; end if;
   -- Sair da mesa não muda isso.
@@ -173,7 +176,7 @@ begin
   if j->'staffed'<>'false' or pg_temp.abrir((j->>'id')::uuid)->'ticket'->'complaint'->'staffed'<>'false' then raise exception 'FAIL 2: sem outro ADM'; end if;
   reset role; update auth.users set banned_until=null where id=pg_temp.id(3); set local role authenticated;
   if pg_temp.abrir((j->>'id')::uuid)->'ticket'->'complaint'->'staffed'<>'true' then raise exception 'FAIL 2: ADM voltou'; end if;
-  perform pg_temp.entrar(3);
+  perform pg_temp.entrar(3); perform pg_temp.confirmado((j->>'id')::uuid);
   if pg_temp.le((j->>'id')::uuid) is not null then raise exception 'FAIL 2: ADM que voltou não leu'; end if;
   reset role;
   raise notice 'PASS 2: ADM que participou não vê nem atende; sem outro ADM, a denúncia espera';
@@ -214,7 +217,7 @@ rollback to limpo;
 
 -- 4. Registro de leitura: um por período, consultável e imutável.
 do $$
-declare t uuid; j jsonb; n int; cmd text;
+declare t uuid; j jsonb; n int; cmd text; falta text:='Registre a leitura para abrir esta conversa';
 begin
   perform pg_temp.tudo(); perform pg_temp.entrar(11); set local role authenticated;
   t:=(public.guild_message('chat_complaint',pg_temp.pedido(201,'x',501))->>'id')::uuid;
@@ -222,9 +225,18 @@ begin
   -- Ver o chamado não é ler a conversa.
   perform pg_temp.abrir(t);
   if pg_temp.registro(t)<>'{"reads":[],"next":null}' or pg_temp.linhas()<>0 then raise exception 'FAIL 4: chamado registrou'; end if;
-  for n in 1..5 loop perform pg_temp.denuncia(t); end loop;
-  -- O período pode virar durante o teste: até duas linhas para cinco leituras.
-  if pg_temp.linhas() not between 1 and 2 then raise exception 'FAIL 4: % linhas',pg_temp.linhas(); end if;
+  -- Sem registro, ou com um vencido, a conversa não abre.
+  if pg_temp.le(t) is distinct from falta then raise exception 'FAIL 4: leu sem registro'; end if;
+  perform pg_temp.confirmado(t,'15 minutes 1 second');
+  if pg_temp.le(t) is distinct from falta then raise exception 'FAIL 4: registro vencido'; end if;
+  -- Registrar não devolve conteúdo, e cinco vezes seguidas são uma linha (duas, se o período virar).
+  for n in 1..5 loop j:=public.guild_message('complaint_read',jsonb_build_object('ticket_id',t)); end loop;
+  if (select string_agg(k,',' order by k) from jsonb_object_keys(j) k)<>'ok,until' or (j->>'until')::timestamptz not between now() and clock_timestamp()+interval '15 minutes' then raise exception 'FAIL 4: resposta %',j; end if;
+  if pg_temp.linhas()-1 not between 1 and 2 then raise exception 'FAIL 4: % linhas',pg_temp.linhas(); end if;
+  -- O registro desta mesma transação ainda pode ser desfeito, e por isso não abre a conversa.
+  if pg_temp.le(t) is distinct from falta then raise exception 'FAIL 4: leu com registro não confirmado'; end if;
+  perform pg_temp.confirmado(t,'14 minutes');
+  if pg_temp.le(t) is not null then raise exception 'FAIL 4: registro confirmado'; end if;
   j:=pg_temp.registro(t)->'reads'->0;
   if j->>'reader'<>'Conta 2' or j->>'reader_email' is distinct from 'd1-2@example.invalid' or j->'mine'<>'true' or (j->>'ticket_id')::uuid<>t or j->>'read_at' is null or j->>'mission'<>'M201' then raise exception 'FAIL 4: registro %',j; end if;
   n:=pg_temp.linhas(); perform pg_temp.entrar(3); perform pg_temp.denuncia(t);
@@ -261,7 +273,7 @@ begin
        or has_function_privilege('anon',f,'EXECUTE')
        or has_function_privilege('authenticated',f,'EXECUTE')<>((select proname from pg_proc where oid=f)::text ~ '^guild_complaint_(chat|reads)$') then raise exception 'FAIL 5: %',f; end if;
   end loop;
-  if total<>12 then raise exception 'FAIL 5: % funções',total; end if;
+  if total<>14 then raise exception 'FAIL 5: % funções',total; end if;
   foreach t in array array['guild_complaints','guild_complaint_reads'] loop
     if not (select relrowsecurity from pg_class where oid=('public.'||t)::regclass) then raise exception 'FAIL 5: %',t; end if;
     foreach quem in array array['anon','authenticated','service_role'] loop

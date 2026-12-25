@@ -11,6 +11,9 @@
 -- Reversão: reaplicar guild_action do ciclo 10, guild_reservation_notice do ciclo 8, e
 -- guild_edit e guild_mission_notice do ciclo 5.
 
+-- Se uma tabela estiver ocupada, desiste logo em vez de parar o site; é só aplicar de novo.
+set local lock_timeout='3s';
+
 do $$
 begin
  if to_regprocedure('private.guild_promotion_percent(uuid,timestamptz)') is null
@@ -42,10 +45,15 @@ end $$;
 create function private.guild_credit_text(balance int,unlimited boolean) returns text
  language sql immutable security definer set search_path='' as
  $$select case when unlimited then 'créditos ilimitados' when coalesce(balance,0)=0 then 'nenhum crédito' when balance=1 then '1 crédito' else balance||' créditos' end$$;
-create function private.guild_plan_text(plan text) returns text
+-- Só a assinatura ativa promete crédito.
+create function private.guild_plan_text(plan text,status text) returns text
  language sql immutable security definer set search_path='' as $$
- select case plan when 'aventureiro' then 'Plano Aventureiro, com 2 créditos por mês.' when 'explorador' then 'Plano Explorador, com 4 créditos por mês.'
-   when 'veterano' then 'Plano Veterano, com 6 créditos por mês.' when 'lendario' then 'Plano Lendário, com créditos ilimitados.' else 'Sem plano.' end
+ select case when p.name is null then 'Você está sem plano.'
+   when status='active' then 'Plano '||p.name||' ativo, com '||p.credits||'.'
+   when status='past_due' then 'Plano '||p.name||' em atraso: regularize para receber créditos e fazer novas reservas.'
+   else 'Plano '||p.name||' cancelado: você não recebe novos créditos nem faz novas reservas.' end
+ from (select case plan when 'aventureiro' then 'Aventureiro' when 'explorador' then 'Explorador' when 'veterano' then 'Veterano' when 'lendario' then 'Lendário' end as name,
+   case plan when 'aventureiro' then '2 créditos por mês' when 'explorador' then '4 créditos por mês' when 'veterano' then '6 créditos por mês' else 'créditos ilimitados' end as credits) p
 $$;
 -- Só para jogador: a staff tem cortesia e não depende de plano nem de crédito.
 create function private.guild_account_notice(account uuid,note text) returns void
@@ -54,7 +62,7 @@ create function private.guild_account_notice(account uuid,note text) returns voi
 $$;
 revoke all on function private.guild_daily_limit(text,uuid) from public,anon,authenticated;
 revoke all on function private.guild_credit_text(int,boolean) from public,anon,authenticated;
-revoke all on function private.guild_plan_text(text) from public,anon,authenticated;
+revoke all on function private.guild_plan_text(text,text) from public,anon,authenticated;
 revoke all on function private.guild_account_notice(uuid,text) from public,anon,authenticated;
 
 -- 2. Ações -------------------------------------------------------------------
@@ -133,7 +141,7 @@ begin
                     then null else guild_subscriptions.provider end;
    -- Renovar só o vencimento não avisa.
    if (signed.plan,signed.status) is distinct from (b->>'plan',b->>'status') then
-     perform private.guild_account_notice(target,'A administração atualizou sua assinatura. '||private.guild_plan_text(b->>'plan')||' Situação: '||case b->>'status' when 'active' then 'ativa' when 'past_due' then 'em atraso' else 'cancelada' end||'.');
+     perform private.guild_account_notice(target,'A administração atualizou sua assinatura. '||private.guild_plan_text(b->>'plan',b->>'status'));
    end if;
  elsif a='reserve' then
    select * into m from public.guild_missions where id=(b->>'mission_id')::uuid for update;

@@ -141,9 +141,9 @@ begin
   if pg_temp.avisos(1) is not null then raise exception 'FAIL 5: staff'; end if;
   perform pg_temp.limpar(); s:=jsonb_build_object('owner_id',pg_temp.id(12),'plan','explorador','status','active');
   perform public.guild_action('subscription_set',s); perform public.guild_action('subscription_set',s||jsonb_build_object('current_period_end',now()+interval '30 days'));
-  if pg_temp.avisos(12) is distinct from 'notice>A administração atualizou sua assinatura. Plano Explorador, com 4 créditos por mês. Situação: ativa.>-' then raise exception 'FAIL 5: %',pg_temp.avisos(12); end if;
-  perform pg_temp.limpar(); perform public.guild_action('subscription_set',s||'{"status":"past_due"}'); perform public.guild_action('subscription_set',s||'{"plan":null,"status":"canceled"}');
-  if pg_temp.avisos(12) is distinct from 'notice>A administração atualizou sua assinatura. Plano Explorador, com 4 créditos por mês. Situação: em atraso.>-|notice>A administração atualizou sua assinatura. Sem plano. Situação: cancelada.>-' then raise exception 'FAIL 5: %',pg_temp.avisos(12); end if;
+  if pg_temp.avisos(12) is distinct from 'notice>A administração atualizou sua assinatura. Plano Explorador ativo, com 4 créditos por mês.>-' then raise exception 'FAIL 5: %',pg_temp.avisos(12); end if;
+  perform pg_temp.limpar(); perform public.guild_action('subscription_set',s||'{"status":"past_due"}'); perform public.guild_action('subscription_set',s||'{"plan":"lendario","status":"canceled"}'); perform public.guild_action('subscription_set',s||'{"plan":null,"status":"active"}');
+  if pg_temp.avisos(12) is distinct from 'notice>A administração atualizou sua assinatura. Plano Explorador em atraso: regularize para receber créditos e fazer novas reservas.>-|notice>A administração atualizou sua assinatura. Plano Lendário cancelado: você não recebe novos créditos nem faz novas reservas.>-|notice>A administração atualizou sua assinatura. Você está sem plano.>-' then raise exception 'FAIL 5: %',pg_temp.avisos(12); end if;
   -- O crédito automático do mês entra em silêncio.
   reset role; delete from public.guild_credits where owner_id=pg_temp.id(13); set local role authenticated;
   perform public.guild_action('subscription_set',jsonb_build_object('owner_id',pg_temp.id(13),'plan','veterano','status','active'));

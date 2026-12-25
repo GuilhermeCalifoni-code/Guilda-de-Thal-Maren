@@ -13,13 +13,18 @@
 --     e nunca atende: ADM que participou não vê que a denúncia existe nem quem a fez.
 --   * Sem outro ADM para atender, a denúncia fica guardada e "staffed" vem falso só para quem
 --     denunciou. Quando houver outro ADM, ele a encontra na lista de chamados.
---   * Cada leitura fica registrada, uma linha por pessoa, denúncia e período de 15 minutos.
+--   * Cada leitura fica registrada, uma linha por pessoa, denúncia e período de 15 minutos. São
+--     dois pedidos: "complaint_read" grava o registro e não devolve conteúdo; só depois de ele
+--     confirmado, e por 15 minutos, guild_complaint_chat entrega a conversa.
 --
 -- Compatível com o front em produção: só acrescenta (o chamado ganha os campos "complaint"
 -- e "author_email").
 -- Independe da migração 20261225120000 (MFA). A transação é controlada pelo executor.
 -- Reversão: basta deixar desligado. Não reaplique as funções do ciclo 9 se já houver denúncia:
 -- elas a mostrariam a toda a administração.
+
+-- Se uma tabela estiver ocupada, desiste logo em vez de parar o site; é só aplicar de novo.
+set local lock_timeout='3s';
 
 do $$
 begin
@@ -53,6 +58,8 @@ create table public.guild_complaint_reads(
  reader_id uuid not null references public.profiles(id),
  period timestamptz not null,
  read_at timestamptz not null default clock_timestamp(),
+ -- Transação que gravou a linha: a leitura só aceita registro de outra, já confirmada.
+ recorded_by xid8 not null default pg_current_xact_id(),
  unique(ticket_id,reader_id,period)
 );
 create index guild_complaint_reads_reader on public.guild_complaint_reads(reader_id);
@@ -107,25 +114,42 @@ create function private.guild_complaint_message(x public.guild_chat_messages,rep
 $$;
 
 -- 3. Leitura pela administração ----------------------------------------------
--- Grava o registro, e por isso não é "stable". Página de 30, como na conversa. "erased" traz as
--- apagadas da conversa, só na leitura mais nova, para marcar as páginas antigas já abertas.
-create function private.guild_complaint_chat(ticket uuid,before bigint) returns jsonb
- language plpgsql security definer set search_path='' as $$
-declare t public.guild_support_tickets%rowtype; x public.guild_complaints%rowtype; list jsonb; more boolean;
+-- Até quando vale o registro de leitura de quem chama; nulo se nunca houve. Com "confirmed", só
+-- conta o de outra transação: as linhas de outra só aparecem depois de confirmadas, e as desta
+-- ainda podem ser desfeitas. A hora sozinha não distinguiria as duas.
+create function private.guild_complaint_until(ticket uuid,confirmed boolean) returns timestamptz
+ language sql stable security definer set search_path='' as $$
+ select max(r.read_at)+interval '15 minutes' from public.guild_complaint_reads r
+ where r.ticket_id=ticket and r.reader_id=auth.uid() and (not confirmed or r.recorded_by is distinct from pg_current_xact_id_if_assigned())
+$$;
+-- A denúncia que quem chama pode ler agora, ou o motivo da recusa.
+create function private.guild_complaint_open(ticket uuid) returns public.guild_complaints
+ language plpgsql stable security definer set search_path='' as $$
+declare t public.guild_support_tickets%rowtype; x public.guild_complaints%rowtype;
 begin
- if auth.uid() is null or private.guild_role() is null then raise exception 'Acesso não autorizado';end if;
- if not private.guild_feature('chat_complaints') or not private.guild_feature('support') then raise exception 'Esta função ainda não está disponível';end if;
- -- Espera um encerramento em andamento, e segura o próximo até a leitura acabar.
- select * into t from public.guild_support_tickets k where k.id=ticket and private.guild_ticket_staff(k.id) for share;
+ select * into t from public.guild_support_tickets k where k.id=ticket and private.guild_ticket_staff(k.id);
  if not found then raise exception 'Chamado não encontrado';end if;
  select * into x from public.guild_complaints k where k.ticket_id=t.id;
  if not found then raise exception 'Este chamado não é uma denúncia';end if;
  if t.status<>'open' then raise exception 'Esta denúncia foi encerrada: a conversa não pode mais ser lida';end if;
- insert into public.guild_complaint_reads(ticket_id,reader_id,period) values(t.id,auth.uid(),date_bin('15 minutes',clock_timestamp(),'2000-01-01 00:00+00')) on conflict do nothing;
+ return x;
+end $$;
+-- Não grava nada. Página de 30, como na conversa. "erased" traz as apagadas da conversa, só na
+-- leitura mais nova, para marcar as páginas antigas já abertas.
+create function private.guild_complaint_chat(ticket uuid,before bigint) returns jsonb
+ language plpgsql stable security definer set search_path='' as $$
+declare t public.guild_support_tickets%rowtype; x public.guild_complaints%rowtype; list jsonb; more boolean; valid_until timestamptz;
+begin
+ if auth.uid() is null or private.guild_role() is null then raise exception 'Acesso não autorizado';end if;
+ if not private.guild_feature('chat_complaints') or not private.guild_feature('support') then raise exception 'Esta função ainda não está disponível';end if;
+ x:=private.guild_complaint_open(ticket);
+ valid_until:=private.guild_complaint_until(x.ticket_id,true);
+ if valid_until is null or valid_until<=clock_timestamp() then raise exception 'Registre a leitura para abrir esta conversa';end if;
+ select * into t from public.guild_support_tickets k where k.id=x.ticket_id;
  select coalesce(jsonb_agg(p.item order by p.id desc) filter(where p.n<=30),'[]'),count(*)>30 into list,more
  from (select c.id,row_number() over(order by c.id desc) n,private.guild_complaint_message(c,x.message_id) item
    from public.guild_chat_messages c where c.mission_id=x.mission_id and (before is null or c.id<before) order by c.id desc limit 31) p;
- return jsonb_build_object('ticket',private.guild_support_item(t),'messages',list,'next',case when more then list->-1->'id' end,
+ return jsonb_build_object('ticket',private.guild_support_item(t),'until',valid_until,'messages',list,'next',case when more then list->-1->'id' end,
    'reported',(select private.guild_complaint_message(c,c.id) from public.guild_chat_messages c where c.id=x.message_id),
    'erased',(select coalesce(jsonb_agg(jsonb_build_object('id',c.id,'deleted_at',c.deleted_at) order by c.id),'[]') from public.guild_chat_messages c where before is null and c.mission_id=x.mission_id and c.deleted_at is not null));
 end $$;
@@ -147,7 +171,7 @@ end $$;
 -- 4. Chamados e ações --------------------------------------------------------
 -- Cópias das definições do ciclo 9 (20261225152206). Muda quem é administração em cada chamado,
 -- os campos "complaint" e "author_email" (identifica a conta mesmo que a pessoa troque de nome;
--- só para a administração), e em guild_message a ação "chat_complaint" e quem é avisado.
+-- só para a administração), e em guild_message as ações "chat_complaint" e "complaint_read" e quem é avisado.
 create or replace function private.guild_support_item(t public.guild_support_tickets) returns jsonb
  language sql stable security definer set search_path='' as $$
  select jsonb_build_object('id',t.id,'number',t.number,'subject',t.subject,'status',t.status,'mine',t.owner_id=auth.uid(),
@@ -191,9 +215,9 @@ declare u uuid:=auth.uid(); rn text:=private.guild_role(); staff boolean:=rn in 
  fast constant text:='Muitas mensagens em pouco tempo. Espere um minuto e tente de novo.';
 begin
  if u is null or rn is null then raise exception 'Acesso não autorizado';end if;
- feature:=case when a in ('chat_send','chat_delete') then 'contract_chat' when a in ('support_open','support_reply','support_close','support_delete') then 'support' when a='chat_complaint' then 'chat_complaints' end;
+ feature:=case when a in ('chat_send','chat_delete') then 'contract_chat' when a in ('support_open','support_reply','support_close','support_delete') then 'support' when a in ('chat_complaint','complaint_read') then 'chat_complaints' end;
  if feature is null then raise exception 'Operação desconhecida';end if;
- if not private.guild_feature(feature) or (a='chat_complaint' and not (private.guild_feature('contract_chat') and private.guild_feature('support'))) then raise exception 'Esta função ainda não está disponível';end if;
+ if not private.guild_feature(feature) or (a='chat_complaint' and not private.guild_feature('contract_chat')) or (feature='chat_complaints' and not private.guild_feature('support')) then raise exception 'Esta função ainda não está disponível';end if;
  if a in ('chat_send','support_open','support_reply') then
    key:=(b->>'key')::uuid;
    if key is null then raise exception 'Envio sem chave: atualize a página e tente de novo';end if;
@@ -203,6 +227,12 @@ begin
    key:=(b->>'key')::uuid;
    if key is null then raise exception 'Envio sem chave: atualize a página e tente de novo';end if;
    txt:=private.guild_message_text(b->'reason',4000,'o motivo');
+ end if;
+ -- Só registra: quem lê a conversa é guild_complaint_chat, em outro pedido.
+ if a='complaint_read' then
+   t.id:=(private.guild_complaint_open((b->>'ticket_id')::uuid)).ticket_id;
+   insert into public.guild_complaint_reads(ticket_id,reader_id,period) values(t.id,u,date_bin('15 minutes',clock_timestamp(),'2000-01-01 00:00+00')) on conflict do nothing;
+   return jsonb_build_object('ok',true,'until',private.guild_complaint_until(t.id,false));
  end if;
  -- Travas na ordem do resto do sistema: contrato (ou chamado) e depois a conta. A do contrato
  -- espera um cancelamento em andamento; a da conta põe em fila os envios da mesma pessoa.
@@ -298,7 +328,7 @@ begin
 end $$;
 
 do $$ declare f text; begin
- foreach f in array array['guild_complaint_reads_frozen()','guild_complaint_party(uuid,uuid)','guild_complaint_conflict(uuid,uuid)','guild_ticket_staff(uuid)','guild_ticket_access(uuid,uuid)','guild_complaint_staffed(uuid)','guild_complaint_item(public.guild_support_tickets)','guild_complaint_message(public.guild_chat_messages,bigint)','guild_complaint_chat(uuid,bigint)','guild_complaint_reads(uuid,bigint)'] loop
+ foreach f in array array['guild_complaint_reads_frozen()','guild_complaint_party(uuid,uuid)','guild_complaint_conflict(uuid,uuid)','guild_ticket_staff(uuid)','guild_ticket_access(uuid,uuid)','guild_complaint_staffed(uuid)','guild_complaint_item(public.guild_support_tickets)','guild_complaint_message(public.guild_chat_messages,bigint)','guild_complaint_until(uuid,boolean)','guild_complaint_open(uuid)','guild_complaint_chat(uuid,bigint)','guild_complaint_reads(uuid,bigint)'] loop
    execute 'revoke all on function private.'||f||' from public,anon,authenticated';
  end loop;end $$;
 grant execute on function private.guild_complaint_chat(uuid,bigint) to authenticated;
@@ -306,7 +336,7 @@ grant execute on function private.guild_complaint_reads(uuid,bigint) to authenti
 
 -- 5. Versões públicas --------------------------------------------------------
 create function public.guild_complaint_chat(ticket uuid,before bigint default null) returns jsonb
- language sql security invoker set search_path='' as $$select private.guild_complaint_chat(ticket,before)$$;
+ language sql stable security invoker set search_path='' as $$select private.guild_complaint_chat(ticket,before)$$;
 create function public.guild_complaint_reads(ticket uuid default null,before bigint default null) returns jsonb
  language sql stable security invoker set search_path='' as $$select private.guild_complaint_reads(ticket,before)$$;
 revoke all on function public.guild_complaint_chat(uuid,bigint) from public,anon,authenticated;

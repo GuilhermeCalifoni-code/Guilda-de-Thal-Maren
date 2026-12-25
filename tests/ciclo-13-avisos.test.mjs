@@ -77,7 +77,7 @@ test("crédito e plano: avisa o valor novo, e só quando muda", async () => {
   assert.deepEqual(await plan("veterano", "past_due"), [
     [
       "notice",
-      "A administração atualizou sua assinatura. Plano Veterano, com 6 créditos por mês. Situação: em atraso.",
+      "A administração atualizou sua assinatura. Plano Veterano em atraso: regularize para receber créditos e fazer novas reservas.",
     ],
   ]);
 });
