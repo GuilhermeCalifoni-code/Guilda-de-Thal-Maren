@@ -8,11 +8,20 @@ import { guildRpc, invalidateAction } from "../../lib/rpc";
 import { supabase } from "../../lib/supabase";
 import { plural } from "../../lib/format";
 import type { Char } from "../../lib/types";
-import { clearBasis, keepBasis, type Basis } from "../../lib/evolutionBasis";
+import {
+  clearBasis,
+  keepBasis,
+  pendingBasis,
+  readBasis,
+  wasSaved,
+  writeBasis,
+  type Basis,
+} from "../../lib/evolutionBasis";
 import {
   addBonus,
   bonusOf,
   canApplyRace,
+  countedAbilities,
   evolve,
   identify,
   pendingIncreases,
@@ -69,6 +78,9 @@ function Points({
     </fieldset>
   );
 }
+const snapshot = (c: Char) =>
+  JSON.stringify([c.level, c.abilities, c.ability_increases ?? null]);
+const point = (b: Basis | null) => b && String([b.level, b.abilities]);
 const chosen = (value: (number | null)[]) =>
   value[0] != null && value[1] != null ? (value as number[]) : null;
 export function CharacterEvolution({
@@ -90,6 +102,7 @@ export function CharacterEvolution({
     [withRace, setWithRace] = useState(false),
     [subraceId, setSubraceId] = useState(""),
     [racePoints, setRacePoints] = useState<(number | null)[]>([null, null]),
+    [hpCounts, setHpCounts] = useState<boolean | null>(null),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
     [closed, setClosed] = useState(false),
@@ -148,12 +161,27 @@ export function CharacterEvolution({
     over = abilities.filter(
       (_, i) => after[i] > 20 && after[i] !== char.abilities[i],
     ),
-    preview = evolve(
-      known,
-      from,
-      { level: char.level, abilities: after },
-      detailsOf(char),
-    );
+    // Bônus que o personagem já podia ter: os PV escritos à mão talvez já o contem.
+    oldSources = applies
+      .map((a) => a.source)
+      .filter((source) => source === "race" || Number(source) <= from.level),
+    increases = {
+      ...char.ability_increases,
+      ...Object.fromEntries(applies.map((a) => [a.source, a.bonus])),
+    },
+    project = (counted: string[]) =>
+      evolve(
+        known,
+        from,
+        { level: char.level, abilities: after },
+        detailsOf(char),
+        countedAbilities(from, counted, increases),
+      ),
+    noted = from.counted ?? [],
+    asksHp =
+      project(noted).details.hp_max !==
+      project([...noted, ...oldSources]).details.hp_max,
+    preview = project(asksHp && hpCounts ? [...noted, ...oldSources] : noted);
   const half =
     (raceOpen && withRace && !raceReady) ||
     levels.some((l) => {
@@ -201,11 +229,34 @@ export function CharacterEvolution({
       setError(over.join(" e ") + ": nenhum atributo pode passar de 20.");
       return;
     }
+    if (asksHp && hpCounts === null) {
+      setError("Diga se os PV da ficha já contam esses bônus.");
+      return;
+    }
     setBusy(true);
     setError("");
-    // Antes de tudo: se algo falhar no meio, a conta parte daqui na nova tentativa.
-    keepBasis(char);
     try {
+      const start = await read(),
+        stored = readBasis(char.id),
+        open = pendingBasis(start);
+      // A gravação anterior entrou e só a resposta se perdeu.
+      if (
+        basis &&
+        !open &&
+        !applies.length &&
+        wasSaved(stored, start.sheet_details)
+      ) {
+        clearBasis(char.id);
+        setDone(stored!.attempt!.todo);
+        return;
+      }
+      // Outra aba registrou ou mudou o personagem: esta conta não vale mais.
+      if (snapshot(start) !== snapshot(char) || point(open) !== point(basis))
+        throw new Error("Este personagem mudou em outra aba ou aparelho.");
+      // Antes de gravar: se algo falhar no meio, a conta parte daqui na nova tentativa.
+      keepBasis(char);
+      const counted = asksHp && hpCounts ? [...noted, ...oldSources] : noted;
+      writeBasis(char.id, { ...from, counted });
       for (const { source, bonus } of applies)
         await guildRpc("ability_apply", {
           character_id: char.id,
@@ -229,19 +280,40 @@ export function CharacterEvolution({
           from,
           { level: first.level, abilities: first.abilities },
           base,
+          countedAbilities(from, counted, first.ability_increases ?? {}),
         );
       // Segunda leitura, como no editor: a mesa pode ter mudado os PV agora.
       const latest = await read(),
         merged = mergeDraft(base, result.details, detailsOf(latest));
       validateDetails(latest, merged);
-      if (Object.keys(merged).some((k) => merged[k] !== detailsOf(latest)[k]))
-        await guildRpc("sheet_save", { id: char.id, details: merged });
+      const changes = Object.fromEntries(
+        Object.entries(merged).filter(([k, v]) => v !== detailsOf(latest)[k]),
+      );
+      if (Object.keys(changes).length) {
+        writeBasis(char.id, {
+          ...from,
+          counted,
+          attempt: {
+            level: first.level,
+            abilities: first.abilities,
+            changes,
+            todo: result.todo,
+          },
+        });
+        try {
+          await guildRpc("sheet_save", { id: char.id, details: merged });
+        } catch (e) {
+          // A resposta pode ter se perdido depois de gravar: a ficha é que diz.
+          const now = await read().catch(() => null);
+          if (!now || !wasSaved(readBasis(char.id), now.sheet_details)) throw e;
+        }
+      }
       clearBasis(char.id);
       setDone(result.todo);
     } catch (e) {
       setError(
         (e instanceof Error ? e.message : "Não foi possível registrar.") +
-          " O que já foi gravado não se repete: tente de novo.",
+          " O que já foi gravado não se repete: confira e tente de novo.",
       );
     } finally {
       await invalidateAction(client, uid, role, "ability_apply").catch(
@@ -370,6 +442,43 @@ export function CharacterEvolution({
             esse aumento: combine com o seu mestre.
           </p>
         )}
+      {asksHp && (
+        <fieldset className="ln-wz-field">
+          <legend>
+            Os PV da ficha ({char.sheet_details?.hp_max}) já contam esses bônus?
+          </legend>
+          <div className="ln-wz-options">
+            {[
+              {
+                value: true,
+                name: "Sim, manter",
+                hint: "Só os atributos mudam.",
+              },
+              {
+                value: false,
+                name: "Não, somar",
+                hint: "Os PV sobem com os atributos.",
+              },
+            ].map((item) => (
+              <label className="ln-wz-option" key={item.name}>
+                <input
+                  type="radio"
+                  name="hp-counts"
+                  checked={hpCounts === item.value}
+                  onChange={() => {
+                    setHpCounts(item.value);
+                    setError("");
+                  }}
+                />
+                <span>
+                  <strong>{item.name}</strong>
+                  <small>{item.hint}</small>
+                </span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      )}
       {(preview.rows.length > 0 || applies.length > 0) && (
         <div className="ln-wz-changes">
           <h3>O que muda na ficha</h3>

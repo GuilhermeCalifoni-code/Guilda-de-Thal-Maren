@@ -119,6 +119,16 @@ export function bonusOf(points: number[]): number[] {
 }
 export const addBonus = (scores: number[], bonus: number[]) =>
   scores.map((v, i) => v + bonus[i]);
+/** Os atributos de `from` mais os aumentos que o jogador disse já contar nos PV. */
+export const countedAbilities = (
+  from: Basis,
+  sources: string[],
+  increases: Record<string, number[]>,
+) =>
+  sources.reduce(
+    (scores, s) => (increases[s] ? addBonus(scores, increases[s]) : scores),
+    from.abilities,
+  );
 const featureKey = (f: Feature) => f.name + " (nível " + f.level + ")";
 export type Row = { label: string; before: string; after: string };
 export type Evolution = {
@@ -140,6 +150,8 @@ export function evolve(
   basis: Basis,
   now: Basis,
   current: Record<string, string>,
+  /** Atributos que os PV da ficha já contam; por padrão, os de `basis`. */
+  inHitPoints: number[] = basis.abilities,
 ): Evolution {
   const details = { ...current },
     rows: Row[] = [],
@@ -162,7 +174,11 @@ export function evolve(
     };
   const c = getClass(next.classId);
   // PV: soma o ganho ao que está na ficha, que pode ter dado rolado ou dano sofrido.
-  const gain = buildHitPoints(next) - buildHitPoints(old),
+  const gain =
+      buildHitPoints(next) -
+      buildHitPoints(
+        buildAt(known, { level: basis.level, abilities: inHitPoints })!,
+      ),
     number = (key: string) => {
       const text = (current[key] ?? "").trim();
       return /^\d+$/.test(text) ? Number(text) : null;

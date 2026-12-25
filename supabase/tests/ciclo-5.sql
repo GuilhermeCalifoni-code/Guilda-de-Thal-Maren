@@ -1,4 +1,4 @@
--- Ciclo 5, mural: executar em banco local/de teste com a migração 20261226120000 aplicada
+-- Ciclo 5, mural: executar em banco local/de teste com a migração 20261225002948 aplicada
 -- (psql -v ON_ERROR_STOP=1 -f ...), com ou sem a do MFA. Não executar em produção.
 -- Contas fictícias; tudo é revertido no fim. As corridas entre duas sessões não cabem
 -- numa transação só: aqui se testa a regra.

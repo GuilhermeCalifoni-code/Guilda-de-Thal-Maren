@@ -327,6 +327,49 @@ test("a anotação guarda o ponto mais antigo e sobrevive a falhas", () => {
   store.setItem("thalmaren:evolucao:x", "{");
   assert.equal(basis.readBasis("x", store), null);
 });
+test("gravação que perdeu a resposta não volta a somar", () => {
+  const store = memory(),
+    c = { ...char({ level: 5 }), id: "x", sheet_details: { hp_max: "22" } },
+    old = { level: 4, abilities: c.abilities };
+  basis.writeBasis(
+    "x",
+    {
+      ...old,
+      attempt: {
+        level: 5,
+        abilities: c.abilities,
+        changes: { hp_max: "29", hp_current: "29" },
+        todo: [],
+      },
+    },
+    store,
+  );
+  // Não entrou: a conta continua do ponto antigo. PV atuais não provam nada.
+  assert.equal(basis.pendingBasis(c, store).level, 4);
+  c.sheet_details = { hp_max: "22", hp_current: "29" };
+  assert.equal(basis.pendingBasis(c, store).level, 4);
+  // Entrou, e a mesa já tirou PV depois.
+  c.sheet_details = { hp_max: "29", hp_current: "3" };
+  assert.equal(basis.pendingBasis(c, store), null);
+  // Outro nível depois disso: conta só o que falta.
+  assert.equal(basis.pendingBasis({ ...c, level: 6 }, store).level, 5);
+});
+test("PV que já contam o bônus antigo ficam como estão", () => {
+  const c = char({ abilities: [15, 14, 13, 12, 10, 8], level: 4 }),
+    from = { level: 4, abilities: c.abilities },
+    bonus = { race: [0, 0, 1, 0, 0, 0] },
+    now = { level: 4, abilities: evo.addBonus(c.abilities, bonus.race) },
+    go = (counted) =>
+      evo.evolve(
+        evo.identify(c),
+        from,
+        now,
+        { hp_max: "30" },
+        evo.countedAbilities(from, counted, bonus),
+      ).details.hp_max;
+  assert.equal(go([]), "34");
+  assert.equal(go(["race"]), "30");
+});
 test("catálogo e assistente ficam fora do pacote inicial", () => {
   for (const file of [
     "src/features/characters/CharactersScreen.tsx",

@@ -53,6 +53,20 @@ const patch = (kind) => {
         await rpc(name, args);
         return fail;
       }
+      if (once({ kind: "save-answer-lost", action: "sheet_save" })) {
+        await rpc(name, args);
+        // A conexão continua fora: a releitura logo em seguida também falha.
+        const from = db.from;
+        db.from = () => {
+          db.from = from;
+          throw Error("Sem conexão.");
+        };
+        return fail;
+      }
+      if (once({ kind: "apply-answer-lost", action: "ability_apply" })) {
+        await rpc(name, args);
+        return fail;
+      }
       return rpc(name, args);
     };
     return db;
@@ -95,6 +109,15 @@ const calls = (page, action) =>
     (a) => window.__calls.filter((c) => c.action === a).map((c) => c.body),
     action,
   );
+const hpMax = (page) =>
+  page.evaluate(async () => {
+    const { data } = await window.__db
+      .from("guild_characters")
+      .select("*")
+      .eq("name", "Aldric Vale")
+      .single();
+    return data.sheet_details.hp_max;
+  });
 const shot = (page, name, width) =>
   page.screenshot({ path: `${dir}/${name}-${width}.png`, fullPage: true });
 const tall = async (page, selector) => {
@@ -333,6 +356,12 @@ try {
           await first.nth(i).selectOption(i ? "1" : "2");
           await second.nth(i).selectOption(i ? "2" : "1");
         }
+        // PV 22 escritos à mão: o portal não sabe se já contam o bônus.
+        await button(page, "Registrar na ficha").click();
+        await expect(area.getByRole("alert")).toContainText("já contam");
+        await area
+          .getByRole("radio", { name: width === 360 ? "Sim" : "Não" })
+          .check();
         await assertViewport(page, "evolução " + width);
         await tall(page, ".ln-evolution :is(button, select, .ln-wz-option)");
         await contrast(page, ".ln-evolution");
@@ -350,6 +379,9 @@ try {
         );
         expect(new Set(sources).size).toBe(sources.length);
         expect(sources).toContain("race");
+        const hp = (await hpMax(page)) ?? "22";
+        if (width === 360) expect(hp).toBe("22");
+        else expect(Number(hp)).toBeGreaterThan(22);
         await page.context().close();
       }),
     ),
@@ -407,6 +439,77 @@ try {
           expect(edit.background).toBe("Soldado");
           expect(await calls(page, "ability_apply")).toHaveLength(0);
         }
+        await page.context().close();
+      }),
+    ),
+    ...["save-answer-lost", "outra aba", "apply-answer-lost"].map((kind) =>
+      section("PV não somam duas vezes: " + kind, async () => {
+        const apply = kind === "apply-answer-lost",
+          page = await open(
+            390,
+            "/personagens",
+            apply ? "c7_abilities" : "player",
+            kind,
+            (p) =>
+              p.route("**/src/dev/mockSupabase.ts*", async (route) => {
+                const response = await route.fetch(),
+                  body = await response.text();
+                await route.fulfill({
+                  contentType: "text/javascript",
+                  body: body.replace("peg: level === 2 ? 8 : 0", "peg: 14"),
+                });
+              }),
+          ),
+          area = page.locator(".ln-evolution"),
+          save = button(page, "Registrar na ficha");
+        if (apply) {
+          // Só o bônus de raça, que muda os PV. O jogador diz que já contam.
+          await area.getByRole("checkbox").first().check();
+          const sub = area.getByLabel("Sub-raça");
+          if (await sub.count()) await sub.selectOption({ index: 1 });
+          const yes = area.getByRole("radio", { name: "Sim" });
+          if (await yes.count()) await yes.check();
+          await save.click();
+          await expect(area.getByRole("alert")).toBeVisible();
+          if ((await save.count()) && (await save.isEnabled()))
+            await save.click();
+          await page.waitForTimeout(500);
+          expect(await hpMax(page)).toBe("22");
+          expect(await calls(page, "ability_apply")).toHaveLength(1);
+          await page.context().close();
+          return;
+        }
+        await button(page, "Subir para o nível 3").click();
+        await page
+          .locator("dialog[open]")
+          .getByRole("button", { name: "Confirmar" })
+          .click();
+        await title(page, "Aldric Vale chegou ao nível 3");
+        await area.getByRole("radio", { name: "Campeão" }).check();
+        if (kind === "outra aba")
+          await page.evaluate(async () => {
+            const { data } = await window.__db
+              .from("guild_characters")
+              .select("*")
+              .eq("name", "Aldric Vale")
+              .single();
+            await window.__db.rpc("guild_extra", {
+              a: "sheet_save",
+              b: {
+                id: data.id,
+                details: { ...data.sheet_details, hp_max: "29" },
+              },
+            });
+            localStorage.removeItem("thalmaren:evolucao:" + data.id);
+          });
+        await save.click();
+        await page.waitForTimeout(500);
+        for (let i = 0; i < 2; i++)
+          if ((await save.count()) && (await save.isEnabled())) {
+            await save.click();
+            await page.waitForTimeout(400);
+          }
+        expect(await hpMax(page)).toBe("29");
         await page.context().close();
       }),
     ),
