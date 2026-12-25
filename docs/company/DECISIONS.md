@@ -1,5 +1,9 @@
 # Decisões técnicas
 
+## 25/12/2026 — Mensagens e promoções
+
+O Guilherme deu três oks separados: publicar a V0.20.0 (PR #19), aplicar a migração das mensagens (`20261225152206`) e a das promoções (`20261225152412`). Depois mandou ligar as promoções e o suporte. A conversa do contrato espera a regra de denúncia.
+
 ## 25/12/2026 — Sete funções do jogador ligadas
 
 O Guilherme aprovou ligar todas as funções prontas, menos a desistência depois do prazo. Foram ligadas sete. O regulamento com aceite também foi aprovado, mas espera os textos completos, como já estava decidido: ligado sem texto, não pede aceite de nada.

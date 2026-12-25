@@ -4,10 +4,10 @@ Leia este arquivo depois do `CLAUDE.md` ao começar uma sessão. Atualizado em 2
 
 ## Onde estamos
 
-- **Site:** V0.20.0, promoções do mercado desligadas, aprovada no segundo teste independente. Antes, V0.19.0, conversa do contrato e suporte desligados (PR #18, merge `9dbd2de`), e V0.18.0, jornada do jogador (PR #14).
-- **Migrações à espera do ok:** `20261230120000` (mensagens) e `20261231120000` (promoções). O site funciona sem elas.
+- **Site:** V0.20.0, promoções do mercado, aprovada no segundo teste independente. Antes, V0.19.0, conversa do contrato e suporte (PR #18, merge `9dbd2de`), e V0.18.0, jornada do jogador (PR #14).
+- **Mensagens e promoções no banco:** `20261225152206` e `20261225152412` aplicadas em 25/12/2026, cada uma com o ok do Guilherme. Texto idêntico ao arquivo, sem acesso anônimo nem leitura direta das tabelas, dados existentes intactos. No mesmo dia, ele mandou ligar `promotions` e `support`. Só `contract_chat` segue desligado.
 - **Antes:** V0.17.1, movimento imediato no mapa da mesa (PR #13, merge `d11749b`), também aprovada no segundo teste e confirmada pela Vercel; V0.17.0, personagem (PR #12).
-- **Banco em produção:** migrações dos ciclos 1 a 8. A última, das funções desligadas, foi aplicada em 25/12/2026, com o ok do Guilherme, na versão `20261225134935` (antes `20261229120000`): texto idêntico ao arquivo, sem acesso anônimo, ninguém grava direto, fichas, reservas e contratos intactos. No mesmo dia, o Guilherme mandou ligar sete funções: `cancel_24h`, `session_info`, `no_overlap`, `party`, `item_use`, `hp_no_review` e `purchase_refund`. Desligados: `late_withdraw`, `terms` e a punição por faltas. O cancelamento agora vai até 24 horas antes. Jogador sem PV na ficha não reserva até preencher.
+- **Banco em produção:** migrações dos ciclos 1 a 10. A do ciclo 8, das funções do jogador, foi aplicada em 25/12/2026, com o ok do Guilherme, na versão `20261225134935` (antes `20261229120000`): texto idêntico ao arquivo, sem acesso anônimo, ninguém grava direto, fichas, reservas e contratos intactos. No mesmo dia, o Guilherme mandou ligar sete funções: `cancel_24h`, `session_info`, `no_overlap`, `party`, `item_use`, `hp_no_review` e `purchase_refund`. Desligados: `late_withdraw`, `terms` e a punição por faltas. O cancelamento agora vai até 24 horas antes. Jogador sem PV na ficha não reserva até preencher.
 - **Edge Function `guild-accounts`:** versão do ciclo 4 publicada em 24/12/2026.
 - **Falta registrar:** o plano do jogador na Administração. Sem plano não há crédito automático.
 
@@ -38,7 +38,7 @@ Valem as regras do `CLAUDE.md`: merge e banco de produção são do Guilherme, s
 ## Próxima atividade
 
 1. Provar no site real os três pontos de "Riscos abertos".
-2. Com o ok do Guilherme, aplicar as migrações das mensagens e das promoções. Ligar é outra decisão.
+2. Guilherme decide como tratar denúncias; só depois ligar a conversa do contrato.
 3. Conversar sobre a parte do mestre.
 
 ## Como rodar os checks de navegador
