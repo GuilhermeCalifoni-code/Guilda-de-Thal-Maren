@@ -14,7 +14,7 @@ Versões anteriores estão no `README.md` e nos relatórios em `docs/`.
 - Avisos gerais abrem o contrato.
 
 ### Pronto e desligado
-Desistência tardia, cancelamento em 24 horas, link da chamada, conflito de horário, nomes na mesa, item usado, PV atuais sem nova revisão, e regulamento com aceite. Dependem da migração `20261229120000` e do interruptor de cada um.
+Desistência tardia, cancelamento em 24 horas, link da chamada, conflito de horário, nomes na mesa, item usado, PV atuais sem nova revisão, e regulamento com aceite. Dependem da migração `20261225134935` e do interruptor de cada um.
 
 ## V0.17.1 — Mesa virtual mais rápida
 

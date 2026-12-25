@@ -1,8 +1,8 @@
 # Decisões técnicas
 
-## 25/12/2026 — Mural, economia e personagem no banco
+## 25/12/2026 — Mural, economia, personagem e funções desligadas no banco
 
-O Guilherme deu ok, separadamente, para aplicar as migrações do mural (`20261225002948`), da economia (`20261225124603`) e do personagem (`20261225131122`). Cada ok vale só para aquela migração.
+O Guilherme deu ok, separadamente, para aplicar as migrações do mural (`20261225002948`), da economia (`20261225124603`), do personagem (`20261225131122`) e das funções desligadas (`20261225134935`). Aplicar não liga nada: ligar cada uma é outra decisão. Cada ok vale só para aquela migração.
 
 ## 25/12/2026 — Exceção no VTT para o movimento no mapa
 

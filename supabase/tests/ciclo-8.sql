@@ -1,4 +1,4 @@
--- Ciclo 8, jogador: executar em banco local/de teste com a migração 20261229120000 aplicada
+-- Ciclo 8, jogador: executar em banco local/de teste com a migração 20261225134935 aplicada
 -- (psql -v ON_ERROR_STOP=1 -f ...), com ou sem a do MFA. Não executar em produção.
 -- Contas e textos fictícios; tudo é revertido no fim. As corridas entre duas sessões não
 -- cabem numa transação só: aqui se testa a regra.
