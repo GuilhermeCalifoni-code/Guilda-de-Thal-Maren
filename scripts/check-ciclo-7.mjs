@@ -37,7 +37,8 @@ const patch = (kind) => {
   window.__patchServer = (db) => {
     window.__db = db;
     const rpc = db.rpc.bind(db);
-    let failed = false;
+    let failed = false,
+      applied = 0;
     const fail = { data: null, error: { code: "57014", message: "tempo" } };
     db.rpc = async (name, args) => {
       const action = args?.a ?? args?.action ?? name;
@@ -63,6 +64,12 @@ const patch = (kind) => {
         };
         return fail;
       }
+      if (
+        kind?.startsWith("second-apply-fails") &&
+        action === "ability_apply" &&
+        ++applied === 2
+      )
+        return fail;
       if (once({ kind: "apply-answer-lost", action: "ability_apply" })) {
         await rpc(name, args);
         return fail;
@@ -513,6 +520,66 @@ try {
         await page.context().close();
       }),
     ),
+    ...["Sim", "Não"].map((second) =>
+      section("resposta dos PV após falha no meio: " + second, async () => {
+        const page = await open(
+            390,
+            "/personagens",
+            "c7_abilities",
+            "second-apply-fails",
+          ),
+          area = page.locator(".ln-evolution"),
+          save = button(page, "Registrar na ficha");
+        await area.getByRole("checkbox").first().check();
+        const sub = area.getByLabel("Sub-raça");
+        if (await sub.count()) await sub.selectOption({ index: 1 });
+        // Constituição duas vezes, no aumento do nível 6.
+        await area.getByLabel("Primeiro ponto").first().selectOption("2");
+        await area.getByLabel("Segundo ponto").first().selectOption("2");
+        await area.getByRole("radio", { name: "Sim" }).check();
+        await save.click();
+        await expect(area.getByRole("alert")).toContainText("tente de novo");
+        await area.getByRole("radio", { name: second }).check();
+        await save.click();
+        await expect(page.locator(".ln-character-content")).toContainText(
+          "Evolução registrada na ficha.",
+        );
+        // Raça já contada; o aumento soma 1 por nível só se a resposta mudou para "Não".
+        expect(await hpMax(page)).toBe(second === "Sim" ? "22" : "30");
+        await page.context().close();
+      }),
+    ),
+    section("navegador sem armazenamento: falha e repetição", async () => {
+      const page = await open(
+          390,
+          "/personagens",
+          "c7_abilities",
+          "save-fails",
+          (p) =>
+            p.addInitScript(() => {
+              const set = Storage.prototype.setItem;
+              Storage.prototype.setItem = function (k, v) {
+                if (String(k).startsWith("thalmaren:"))
+                  throw new DOMException("cheio", "QuotaExceededError");
+                return set.call(this, k, v);
+              };
+            }),
+        ),
+        area = page.locator(".ln-evolution"),
+        save = button(page, "Registrar na ficha");
+      await area.getByRole("checkbox").first().check();
+      const sub = area.getByLabel("Sub-raça");
+      if (await sub.count()) await sub.selectOption({ index: 1 });
+      await area.getByRole("radio", { name: "Não" }).check();
+      await save.click();
+      await expect(area.getByRole("alert")).toContainText("tente de novo");
+      await save.click();
+      await expect(page.locator(".ln-character-content")).toContainText(
+        "Evolução registrada na ficha.",
+      );
+      expect(await hpMax(page)).toBe("30");
+      await page.context().close();
+    }),
     section("comentário da revisão na ficha do dono", async () => {
       const page = await open(390, "/personagens", "c7_review");
       await expect(page.locator(".ln-character-content")).toContainText(

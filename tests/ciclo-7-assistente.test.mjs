@@ -353,6 +353,11 @@ test("gravação que perdeu a resposta não volta a somar", () => {
   assert.equal(basis.pendingBasis(c, store), null);
   // Outro nível depois disso: conta só o que falta.
   assert.equal(basis.pendingBasis({ ...c, level: 6 }, store).level, 5);
+  // Reconhecida, a gravação sai da anotação: editar os PV depois não a traz de volta.
+  basis.settleBasis(c, store);
+  assert.equal(basis.readBasis("x", store), null);
+  c.sheet_details = { hp_max: "31" };
+  assert.equal(basis.pendingBasis(c, store), null);
 });
 test("PV que já contam o bônus antigo ficam como estão", () => {
   const c = char({ abilities: [15, 14, 13, 12, 10, 8], level: 4 }),
@@ -369,6 +374,7 @@ test("PV que já contam o bônus antigo ficam como estão", () => {
       ).details.hp_max;
   assert.equal(go([]), "34");
   assert.equal(go(["race"]), "30");
+  assert.equal(go(["race", "race"]), "30");
 });
 test("catálogo e assistente ficam fora do pacote inicial", () => {
   for (const file of [
