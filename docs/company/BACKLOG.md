@@ -24,6 +24,8 @@ Legenda: esforço P/M/G · prioridade P0 (mais urgente) a P3. "Migração" signi
 - Hora errada no aparelho esconde contratos.
 - Personagens, fila e mochila limitados a 1.000 linhas.
 - Ficha em 320 px: "Constituição" ainda quebra e desalinha.
+- Salão em janela baixa (1366x600): com falha de leitura e título longo ou primeiros passos, o painel cobre "Biblioteca".
+- Salão em 1920 px de largura com até cerca de 650 px de altura: "Boatos" é cortado embaixo.
 
 ## 1. Entregue, falta concluir
 
