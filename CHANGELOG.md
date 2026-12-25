@@ -29,7 +29,7 @@ Desistência tardia, cancelamento em 24 horas, link da chamada, conflito de hor�
 ### Staff
 - Comentário opcional ao aprovar ou pedir ajustes na ficha.
 
-Depende da migração `20261228120000`. Sem ela, a criação usa o formulário anterior.
+Depende da migração `20261225131122`. Sem ela, a criação usa o formulário anterior.
 
 ## V0.16.0 — Ciclo 6, economia
 
