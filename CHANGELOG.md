@@ -4,8 +4,8 @@ Versões anteriores estão no `README.md` e nos relatórios em `docs/`.
 
 ## V0.20.0 — Ciclo 10, promoções
 
-### Pronto e desligado
-Nada disto aparece no site até o Guilherme mandar ligar (migração `20261225152412`, já no banco) o interruptor `promotions`.
+### Promoções do mercado
+Ligado em 25/12/2026, com o ok do Guilherme (interruptor `promotions`, migração `20261225152412`).
 - **Mercado:** o item em promoção mostra o preço cheio riscado, o desconto e até quando vale. O preço muda na hora em que o prazo vira, pela hora do servidor. Se mudar com a confirmação aberta, a pessoa marca que aceita o preço novo antes de comprar.
 - Vale o maior desconto entre a promoção e o permanente, sem somar.
 - Se as promoções não puderem ser consultadas, o mercado explica e segura as compras até conseguir.
@@ -20,8 +20,8 @@ Com tudo desligado, a única diferença é que o mercado confere os interruptore
 
 ## V0.19.0 — Ciclo 9, mensagens
 
-### Pronto e desligado
-Nada disto aparece no site até o Guilherme mandar ligar (migração `20261225152206`, já no banco) cada interruptor.
+### Mensagens
+O suporte (`support`) foi ligado em 25/12/2026, com o ok do Guilherme. A conversa (`contract_chat`) só aparece quando ele mandar ligar (migração `20261225152206`, já no banco).
 - **Conversa do contrato** (`contract_chat`): o mestre e quem tem reserva conversam no detalhe do contrato. Depois do encerramento, só leitura. A Sala dos Mestres leva até ela.
 - **Suporte** (`support`): o membro abre um chamado pelo Perfil, acompanha, responde e encerra. ADM e Super ADM atendem na Administração, em "Chamados de suporte". O aviso em Mensagens leva até lá.
 - Nas duas, o rascunho fica guardado na aba, repetir um envio não duplica, e quem escreveu pode apagar.

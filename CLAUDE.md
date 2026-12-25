@@ -131,11 +131,12 @@ O dono do projeto é o Guilherme. As sessões do Claude Code planejam, implement
 - Item da mochila pode ser marcado como usado.
 - Mudar só os PV atuais não manda a ficha para revisão.
 - Devolução de compra em até 24 horas, se o personagem não jogou depois. Compra anterior a 25/12/2026 não entra.
+- Promoções com prazo no mercado (`promotions`), criadas pela administração. Vale o maior desconto, sem somar.
+- Chamados de suporte (`support`): só quem abriu, ADM e Super ADM leem.
 
 **Desligadas no banco.** Ligar é decisão do Guilherme:
 - Desistir depois do prazo, liberando a vaga sem devolver o crédito (`late_withdraw`). Ele deixou de fora em 25/12/2026.
-- Conversa do contrato (`contract_chat`) e chamados de suporte (`support`): prontos no site e no banco. Só inscritos e o mestre leem a conversa. Antes de ligar, decidir como tratar denúncia.
-- Promoções com prazo no mercado (`promotions`): prontas no site e no banco. Vale o maior desconto, sem somar.
+- Conversa do contrato (`contract_chat`): pronta no site e no banco. Só inscritos e o mestre leem a conversa. Antes de ligar, decidir como tratar denúncia.
 - Regulamento e política de privacidade com aceite (`terms`). Aprovado, mas só liga depois de publicar os textos completos.
 
 **Em discussão, desligado:** bloquear novas reservas até o fim do mês depois de 3 faltas. O Guilherme está avaliando com um interessado no projeto. Não ligue nem mostre essa regra sem o ok dele.
@@ -144,7 +145,7 @@ O dono do projeto é o Guilherme. As sessões do Claude Code planejam, implement
 
 ## Situação atual
 
-- **No site:** V0.20.0, com as telas das mensagens (V0.19.0, PR #18) e das promoções **desligadas**. Antes, V0.18.0, jornada do jogador (PR #14): "Como funciona", primeiros passos, "Já joguei", agenda e textos da reserva. Antes dela saíram o movimento imediato no mapa da mesa (V0.17.1, PR #13) e o personagem (V0.17.0, PR #12). Banco com as migrações dos ciclos 1 a 10 (as últimas, `20261225152206`, mensagens, e `20261225152412`, promoções, desligadas; sete funções do ciclo 8 ligadas em 25/12/2026) e Edge Function `guild-accounts` publicada em 24/12/2026. Desistência tardia, regulamento com aceite e punição por faltas desligados. Para reservar, o jogador precisa ter os PV preenchidos.
+- **No site:** V0.20.0, com as chamados de suporte e promoções ligados e a conversa do contrato (V0.19.0, PR #18) **desligada**. Antes, V0.18.0, jornada do jogador (PR #14): "Como funciona", primeiros passos, "Já joguei", agenda e textos da reserva. Antes dela saíram o movimento imediato no mapa da mesa (V0.17.1, PR #13) e o personagem (V0.17.0, PR #12). Banco com as migrações dos ciclos 1 a 10 (as últimas, `20261225152206`, mensagens, e `20261225152412`, promoções; em 25/12/2026 foram ligadas sete funções do ciclo 8, `promotions` e `support`) e Edge Function `guild-accounts` publicada em 24/12/2026. Desistência tardia, regulamento com aceite e punição por faltas desligados. Para reservar, o jogador precisa ter os PV preenchidos.
 - **Falta provar no site real:** mesa com duas pessoas, criação de personagem e o arquivo de agenda (.ics) num aplicativo de agenda.
 - **Escrita e não aplicada:** `20261225120000_guild_ciclo4_mfa_super_adm`. Só depois que todos os Super ADM cadastrarem o autenticador.
 - **Falta o Guilherme:** dar o ok para cada migração, registrar o plano da conta de jogador, na Administração, e cadastrar os autenticadores.

@@ -1,8 +1,8 @@
 # Decisões técnicas
 
-## 25/12/2026 — Mensagens e promoções no banco, desligadas
+## 25/12/2026 — Mensagens e promoções
 
-O Guilherme deu três oks separados: publicar a V0.20.0 (PR #19), aplicar a migração das mensagens (`20261225152206`) e a das promoções (`20261225152412`). Aplicar não liga nada.
+O Guilherme deu três oks separados: publicar a V0.20.0 (PR #19), aplicar a migração das mensagens (`20261225152206`) e a das promoções (`20261225152412`). Depois mandou ligar as promoções e o suporte. A conversa do contrato espera a regra de denúncia.
 
 ## 25/12/2026 — Sete funções do jogador ligadas
 
