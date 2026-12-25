@@ -105,7 +105,7 @@ O dono do projeto é o Guilherme. As sessões do Claude Code planejam, implement
 - **Níveis** pela tabela de PEG: `0, 6, 14, 24, 36, 50, 66, 84, 104, 126, 150, 176, 204, 234, 266, 300, 336, 374, 414, 456`. Os pontos não são descontados ao subir.
 - **Reserva:**
   - gasta 1 crédito do plano;
-  - cancelamento até 48 horas antes, com devolução do crédito se for do mesmo mês;
+  - cancelamento até 24 horas antes, com devolução do crédito se for do mesmo mês;
   - contrato lotado tem fila de espera.
 - **Planos mensais:** Aventureiro (2 créditos, R$ 59,90), Explorador (4, R$ 109,90), Veterano (6, R$ 149,90) e Lendário (ilimitado, R$ 199,90).
 - **Crédito do mês:** sai sozinho do plano registrado na Administração, uma vez por mês, na primeira leitura ou reserva.
@@ -123,18 +123,18 @@ O dono do projeto é o Guilherme. As sessões do Claude Code planejam, implement
 - Reservar exige a ficha pronta para jogar, mas não aprovada. Pronta significa PV máximos e PV atuais preenchidos.
 - ADM e Super ADM corrigem falta lançada por engano: vira presença sem recompensa, com motivo.
 
-**Aprovado pelo Guilherme em 25/12/2026 para construir, mas desligado até ele mandar ligar:**
-- Cancelamento com devolução do crédito até **24 horas** antes, no lugar de 48. Enquanto não ligar, valem as 48 horas acima.
-- Depois do prazo, o jogador pode desistir: libera a vaga para a fila e não recebe o crédito de volta.
-- Link da chamada e instruções da sessão, visíveis só para inscritos e mestre.
+**Ligadas em 25/12/2026, com o ok do Guilherme** (interruptores em `private.guild_features`):
+- Cancelamento com devolução do crédito até **24 horas** antes. Depois disso, não dá para cancelar.
+- Link da chamada e instruções da sessão, visíveis só para inscritos, o mestre do contrato e a administração.
 - Ninguém reserva duas mesas no mesmo horário.
 - Inscritos veem personagem, classe e nível uns dos outros.
 - Item da mochila pode ser marcado como usado.
 - Mudar só os PV atuais não manda a ficha para revisão.
-- Devolução de compra em até 24 horas, se o personagem não jogou depois.
-- Regulamento e política de privacidade com aceite registrado.
+- Devolução de compra em até 24 horas, se o personagem não jogou depois. Compra anterior a 25/12/2026 não entra.
 
-Cada um fica atrás de um interruptor no banco (`private.guild_features`). Ligar é decisão do Guilherme.
+**Desligadas no banco.** Ligar é decisão do Guilherme:
+- Desistir depois do prazo, liberando a vaga sem devolver o crédito (`late_withdraw`). Ele deixou de fora em 25/12/2026.
+- Regulamento e política de privacidade com aceite (`terms`). Aprovado, mas só liga depois de publicar os textos completos.
 
 **Em discussão, desligado:** bloquear novas reservas até o fim do mês depois de 3 faltas. O Guilherme está avaliando com um interessado no projeto. Não ligue nem mostre essa regra sem o ok dele.
 
@@ -142,7 +142,7 @@ Cada um fica atrás de um interruptor no banco (`private.guild_features`). Ligar
 
 ## Situação atual
 
-- **No ar:** V0.18.0, jornada do jogador (PR #14): "Como funciona", primeiros passos, "Já joguei", agenda e textos da reserva. Antes dela saíram o movimento imediato no mapa da mesa (V0.17.1, PR #13) e o personagem (V0.17.0, PR #12). Banco com as migrações dos ciclos 1 a 8 (a última, `20261225134935`, trouxe as funções novas, todas desligadas) e Edge Function `guild-accounts` publicada em 24/12/2026. Devolução de compra e punição por faltas desligadas. Para reservar, o jogador precisa ter os PV preenchidos.
+- **No ar:** V0.18.0, jornada do jogador (PR #14): "Como funciona", primeiros passos, "Já joguei", agenda e textos da reserva. Antes dela saíram o movimento imediato no mapa da mesa (V0.17.1, PR #13) e o personagem (V0.17.0, PR #12). Banco com as migrações dos ciclos 1 a 8 (a última, `20261225134935`, trouxe as funções novas; sete funções ligadas no mesmo dia) e Edge Function `guild-accounts` publicada em 24/12/2026. Desistência tardia, regulamento com aceite e punição por faltas desligados. Para reservar, o jogador precisa ter os PV preenchidos.
 - **Falta provar no site real:** mesa com duas pessoas, criação de personagem e o arquivo de agenda (.ics) num aplicativo de agenda.
 - **Escrita e não aplicada:** `20261225120000_guild_ciclo4_mfa_super_adm`. Só depois que todos os Super ADM cadastrarem o autenticador.
 - **Falta o Guilherme:** dar o ok para cada migração, registrar o plano da conta de jogador, na Administração, e cadastrar os autenticadores.

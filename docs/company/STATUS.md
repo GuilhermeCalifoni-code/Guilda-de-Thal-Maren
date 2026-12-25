@@ -6,7 +6,7 @@ Leia este arquivo depois do `CLAUDE.md` ao começar uma sessão. Atualizado em 2
 
 - **Site em produção:** V0.18.0, jornada do jogador (PR #14, merge `45e4420`), aprovada no segundo teste independente e com a publicação confirmada pela Vercel.
 - **Antes dela:** V0.17.1, movimento imediato no mapa da mesa (PR #13, merge `d11749b`), também aprovada no segundo teste e confirmada pela Vercel; V0.17.0, personagem (PR #12).
-- **Banco em produção:** migrações dos ciclos 1 a 8. A última, das funções desligadas, foi aplicada em 25/12/2026, com o ok do Guilherme, na versão `20261225134935` (antes `20261229120000`): texto idêntico ao arquivo, sem acesso anônimo, ninguém grava direto, fichas, reservas e contratos intactos. Os nove interruptores e a punição por faltas estão desligados; o cancelamento segue em 48 horas. Jogador sem PV na ficha não reserva até preencher.
+- **Banco em produção:** migrações dos ciclos 1 a 8. A última, das funções desligadas, foi aplicada em 25/12/2026, com o ok do Guilherme, na versão `20261225134935` (antes `20261229120000`): texto idêntico ao arquivo, sem acesso anônimo, ninguém grava direto, fichas, reservas e contratos intactos. No mesmo dia, o Guilherme mandou ligar sete funções: `cancel_24h`, `session_info`, `no_overlap`, `party`, `item_use`, `hp_no_review` e `purchase_refund`. Desligados: `late_withdraw`, `terms` e a punição por faltas. O cancelamento agora vai até 24 horas antes. Jogador sem PV na ficha não reserva até preencher.
 - **Edge Function `guild-accounts`:** versão do ciclo 4 publicada em 24/12/2026.
 - **Falta registrar:** o plano do jogador na Administração. Sem plano não há crédito automático.
 
