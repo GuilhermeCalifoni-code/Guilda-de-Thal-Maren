@@ -9,7 +9,7 @@
 -- "purchase_refund". Independe da migração 20261225120000 (MFA).
 -- A transação é controlada pelo executor da migração.
 --
--- Reversão: reaplicar private.guild_action do ciclo 5 (20261226120000). O extrato continua
+-- Reversão: reaplicar private.guild_action do ciclo 5 (20261225002948). O extrato continua
 -- correto, mas os lançamentos novos passam a sair como "ajuste". Para parar também o extrato:
 --   drop trigger guild_ledger_insert on public.guild_characters;
 --   drop trigger guild_ledger_update on public.guild_characters;
@@ -20,7 +20,7 @@ do $$
 begin
  if to_regprocedure('private.guild_sheet_missing(jsonb)') is null
     or position('absence_fix' in pg_get_functiondef('private.guild_action(text,jsonb)'::regprocedure))=0 then
-   raise exception 'Ciclo 6 não aplicado: falta a migração do ciclo 5 (20261226120000). Nada foi alterado.';
+   raise exception 'Ciclo 6 não aplicado: falta a migração do ciclo 5 (20261225002948). Nada foi alterado.';
  end if;
  if to_regclass('public.guild_ledger') is not null or to_regclass('private.guild_features') is not null
     or exists(select 1 from pg_attribute where attrelid='public.guild_purchases'::regclass and attname in ('refunded_at','refund_until') and not attisdropped) then
@@ -122,7 +122,7 @@ grant execute on function public.guild_features() to authenticated;
 -- refund_until nulo: compra feita com a devolução desligada, que não devolve.
 alter table public.guild_purchases add column refund_until timestamptz,add column refunded_at timestamptz;
 
--- Cópia da definição do ciclo 5 (20261226120000); muda só "mission_close" e "buy" (motivo do
+-- Cópia da definição do ciclo 5 (20261225002948); muda só "mission_close" e "buy" (motivo do
 -- lançamento e prazo da devolução) e acrescenta "purchase_refund".
 CREATE OR REPLACE FUNCTION private.guild_action(a text, b jsonb)
  RETURNS jsonb

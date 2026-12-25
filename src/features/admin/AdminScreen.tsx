@@ -413,6 +413,7 @@ export function AdminScreen({
                       absence_fix: "Falta corrigida",
                       level_up: "Evolução",
                       buy: "Compra",
+                      purchase_refund: "Compra devolvida",
                       mission_cancel: "Contrato cancelado",
                       credit_set: "Créditos atualizados",
                       subscription_set: "Plano atualizado",
