@@ -1,5 +1,13 @@
 # Decisões técnicas
 
+## 25/12/2026 — Melhorias do jogador
+
+O Guilherme aprovou construir as oito propostas e pediu para não publicar nada delas ainda: ficam salvas para ligar depois. Mudou duas:
+- **Prazo de cancelamento:** 24 horas no lugar de 48.
+- **Personagens:** o jogador usa duas fichas ao mesmo tempo. Leitura adotada: no máximo duas ativas, e aposentar libera o lugar. Falta ele confirmar, e definir o caso de quem já tiver mais de duas.
+
+A devolução de compra está na lista, então sai desligada junto com o extrato da economia, que fica ligado.
+
 ## 24/12/2026 — Faltas
 
 - **Bloqueio por 3 faltas no mês: desligado.** O Guilherme definiu a regra e, no mesmo dia, pediu para deixá-la de lado enquanto discute com um interessado no projeto. O código do servidor existe atrás de um interruptor (`private.guild_absence_limit()`, nulo = desligado) e a tela não a menciona.

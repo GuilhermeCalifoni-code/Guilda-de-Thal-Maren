@@ -130,15 +130,9 @@ Feito por leitura do código, a pedido do Guilherme. Entra depois do mural, da e
 6. "Já joguei" no mural e link nos avisos.
 7. Adicionar à agenda, com "horário de Brasília".
 
-**Esperam decisão do Guilherme (padrão sugerido):**
-1. Link da chamada e instruções da sessão, só para inscritos e mestre (sim).
-2. Duas mesas no mesmo horário (não pode).
-3. Desistir com menos de 48 h (libera a vaga, sem devolver o crédito).
-4. Aposentar personagem (sim) e excluir só o que nunca jogou nem comprou.
-5. Inscritos veem personagem, classe e nível uns dos outros (sim).
-6. Usar item da mochila (jogador marca "usei").
-7. Mudar só os PV atuais não pede nova revisão (sim).
-8. Saída da Guilda e dados pessoais: texto e regra com a chefia.
+**Decidido em 25/12/2026: construir e deixar desligado** até o Guilherme mandar ligar. A lista e as regras estão no `CLAUDE.md`, em "Regras do jogo". Entram na mesma leva o regulamento e a política de privacidade com aceite.
+
+**Com a chefia:** saída da Guilda e dados pessoais.
 
 **Preparar para a parte do mestre:** situação do personagem (ativo, aposentado, morto), tabela própria para informações privadas da sessão, movimentos de item com origem, e regra para remarcar sessão com reservas.
 
