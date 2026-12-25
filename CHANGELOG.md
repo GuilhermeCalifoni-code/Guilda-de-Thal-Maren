@@ -2,6 +2,13 @@
 
 Versões anteriores estão no `README.md` e nos relatórios em `docs/`.
 
+## V0.22.1 — Telas menos quadradas
+
+Só aparência; nenhuma regra muda.
+- **Ficha:** números em duas faixas e seções separadas por linha e ornamento, no lugar das caixas.
+- **Salão no celular:** os seis lugares viram uma lista.
+- **Perfil:** assinatura sem caixa e sem título repetido.
+
 ## V0.22.0 — Última revisão do jogador e denúncia
 
 ### Conversa do contrato com denúncia
