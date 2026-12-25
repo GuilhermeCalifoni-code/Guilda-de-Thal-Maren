@@ -6,7 +6,7 @@ O Guilherme deu ok, separadamente, para aplicar as migrações do mural (`202612
 
 ## 25/12/2026 — Exceção no VTT para o movimento no mapa
 
-O Guilherme pediu para resolver a demora do boneco no mapa da mesa virtual. A regra de não mudar o VTT fica suspensa só para isso. A saída adotada é mover na hora do clique e reler a mesa com mais frequência. O tempo real do Supabase, serviço novo, depende dele.
+O Guilherme pediu para resolver a demora do boneco no mapa da mesa virtual. A regra de não mudar o VTT ficou suspensa só para isso. A exceção terminou com a V0.17.1: a regra 3 volta a valer inteira. A saída adotada é mover na hora do clique e reler a mesa com mais frequência. O tempo real do Supabase, serviço novo, depende dele.
 
 ## 25/12/2026 — Publicação sem perguntar, por duas horas
 
