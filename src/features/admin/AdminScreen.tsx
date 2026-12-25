@@ -410,6 +410,7 @@ export function AdminScreen({
                       reserve: "Reserva",
                       cancel: "Cancelamento",
                       mission_close: "Missão encerrada",
+                      absence_fix: "Falta corrigida",
                       level_up: "Evolução",
                       buy: "Compra",
                       mission_cancel: "Contrato cancelado",

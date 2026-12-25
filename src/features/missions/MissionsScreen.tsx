@@ -19,7 +19,12 @@ import {
   compatible,
   type ContractAction,
 } from "../../lib/contractAction";
-import { formatContractDate, money, plural } from "../../lib/format";
+import {
+  formatContractDate,
+  formatPastDate,
+  money,
+  plural,
+} from "../../lib/format";
 import { difficulty, bands, bandNames } from "../../lib/rules";
 import type { Mission, Reservation, Report, Wait } from "../../lib/types";
 import { ShellIcon } from "../../app/shell/Icon";
@@ -33,8 +38,19 @@ import {
   Notice,
   StatusBadge,
   StickyActionBar,
-  Monogram,
+  Skeleton,
+  LoadingArea,
+  states,
+  type BadgeState,
 } from "../../components/ui";
+import { closedChapter, muralChapters } from "../../lib/muralChapters";
+import {
+  hasSessionLevel,
+  levelRange,
+  levelText,
+  sheetLink,
+  sheetMissing,
+} from "../../lib/sessionLevel";
 import { RecordError } from "../../components/ui/LanternaRecords";
 import { ActiveCharacter } from "../../components/ui/ActiveCharacter";
 import {
@@ -44,23 +60,16 @@ import {
 } from "../../lib/account";
 import { SubscriptionNotice } from "../profile/SubscriptionNotice";
 const filters = ["Para mim", "Minhas reservas", "Todos", "Encerrados"] as const;
-function Cover({ m, large = false }: { m: Mission; large?: boolean }) {
+/** Marco da trilha: o símbolo da dificuldade. */
+function Mark({ m }: { m: Mission }) {
   return (
-    <div
-      className={
-        "ln-contract-cover" + (large ? " ln-contract-cover-large" : "")
-      }
-    >
-      <span className={"ln-cover-glyph ln-difficulty-" + m.difficulty}>
-        <BoardSymbol
-          name={
-            ["compass", "shield", "swords", "skull"][m.difficulty - 1] ||
-            "scroll"
-          }
-        />
-      </span>
-      <span>{m.theme || "Expedição"}</span>
-    </div>
+    <span className={"ln-cover-glyph ln-difficulty-" + m.difficulty}>
+      <BoardSymbol
+        name={
+          ["compass", "shield", "swords", "skull"][m.difficulty - 1] || "scroll"
+        }
+      />
+    </span>
   );
 }
 export function MissionsScreen({
@@ -282,10 +291,51 @@ export function MissionsScreen({
   const report = (reports.data || ([] as Report[])).find(
     (r: Report) => r.mission_id === current?.id,
   ) as Report | undefined;
+  const when = (m: Mission) =>
+    m.status === "open"
+      ? formatContractDate(m.starts_at)
+      : formatPastDate(m.starts_at);
   const slotText = (m: Mission) => {
     const n = Math.max(0, m.capacity - m.booked);
     return n === 0 ? "Nenhuma vaga" : n + " " + plural(n, "vaga", "vagas");
   };
+  /** O nível só importa enquanto ainda daria para reservar. */
+  const levelOut = (m: Mission, state: string) =>
+    ["open", "full"].includes(state) && !!char && !compatible(m, char);
+  const cardState = (m: Mission): { state: BadgeState; text: string } => {
+    const raw = contractStatus(m, resFor(m.id), waitFor(m.id), now);
+    const state: BadgeState =
+      m.gm_id === uid && m.status === "open"
+        ? "own"
+        : !staff &&
+            subscription.isSuccess &&
+            status !== "active" &&
+            ["open", "full"].includes(raw)
+          ? "inactive"
+          : levelOut(m, raw)
+            ? "level"
+            : raw;
+    return {
+      state,
+      text:
+        state === "level"
+          ? "Fora do nível de " + char?.name + " · " + slotText(m)
+          : state === "full"
+            ? states.full + " · lista de espera aberta"
+            : state === "open"
+              ? states.open + " · " + slotText(m)
+              : states[state],
+    };
+  };
+  const chapters =
+    filter === "Encerrados"
+      ? closedChapter(visible)
+      : muralChapters(visible, now);
+  // O servidor antigo não exige a ficha, e então a tela também não.
+  const missingSheet =
+    char && data.missions.some(hasSessionLevel) ? sheetMissing(char) : "";
+  const noneForHero =
+    !!char && filter === "Para mim" && !search && !diff && !band;
   const actionView = (a: ContractAction, m: Mission) => (
     <div className="ln-contract-action">
       {a.kind === "link" && a.to ? (
@@ -366,13 +416,23 @@ export function MissionsScreen({
             wallet={wallet}
           />
         </header>
+        {char && missingSheet && (
+          <aside className="ln-mural-notice" aria-label="Ficha incompleta">
+            <strong>Falta pouco para {char.name} partir</strong>
+            <p>
+              Preencha {missingSheet} na ficha para reservar. Não é preciso
+              esperar a aprovação.
+            </p>
+            <Link to={sheetLink(char)}>Preencher os PV de {char.name}</Link>
+          </aside>
+        )}
       </div>
       {error && <Notice alert>{error}</Notice>}
       {queryError && (
         <RecordError error={queryError} retry={() => void refresh()} />
       )}
       {notice && <Notice>{notice}</Notice>}
-      {loading && (
+      {loading && visible.length > 0 && (
         <p className="portal-loading" role="status">
           Consultando registros da Guilda…
         </p>
@@ -435,66 +495,92 @@ export function MissionsScreen({
             onChange={setFilter}
             label="Situação dos contratos"
           />
-          <p className="ln-result-count">
+          <p className="ln-result-count" role="status">
             {visible.length
               ? visible.length +
                 " " +
                 plural(visible.length, "contrato", "contratos")
               : !loading && !queryError && "Nenhum contrato"}
           </p>
-          <div className="ln-contract-grid">
-            {visible.map((m) => {
-              const rawState = contractStatus(
-                m,
-                resFor(m.id),
-                waitFor(m.id),
-                now,
-              );
-              const state =
-                m.gm_id === uid && m.status === "open"
-                  ? "own"
-                  : !staff &&
-                      subscription.isSuccess &&
-                      status !== "active" &&
-                      ["open", "full"].includes(rawState)
-                    ? "inactive"
-                    : rawState;
-              return (
-                <Link
-                  key={m.id}
-                  to={"/contratos/" + encodeURIComponent(m.id)}
-                  className={
-                    "ln-contract-card" +
-                    (current?.id === m.id ? " ln-contract-selected" : "")
-                  }
-                  aria-current={current?.id === m.id ? "page" : undefined}
-                >
-                  <div className="ln-contract-cover-wrap">
-                    <Cover m={m} />
-                    <div className="ln-contract-card-badge">
-                      <StatusBadge state={state} />
-                    </div>
-                  </div>
-                  <div className="ln-contract-card-body">
-                    <h3>{m.title}</h3>
-                    <small>
-                      {formatContractDate(m.starts_at)} ·{" "}
-                      {difficulty[m.difficulty]} · {slotText(m)}
-                    </small>
-                    <span>
-                      Níveis {m.band}–{m.band + 3} · {m.difficulty} PEG
-                    </span>
-                  </div>
-                </Link>
-              );
-            })}
-          </div>
+          {loading && !visible.length && (
+            <LoadingArea>
+              {[1, 2, 3, 4].map((i) => (
+                <Skeleton key={i} variant="list" />
+              ))}
+            </LoadingArea>
+          )}
+          {chapters.map((chapter, i) => (
+            <section
+              className="ln-mural-chapter"
+              aria-labelledby={"mural-chapter-" + i}
+              key={chapter.title}
+            >
+              <h2 id={"mural-chapter-" + i}>
+                {chapter.title}{" "}
+                <small>
+                  {chapter.missions.length}{" "}
+                  {plural(chapter.missions.length, "contrato", "contratos")}
+                </small>
+              </h2>
+              <ul className="ln-contract-grid">
+                {chapter.missions.map((m) => {
+                  const { state, text } = cardState(m),
+                    id = (part: string) => `mural-${part}-${m.id}`;
+                  return (
+                    <li key={m.id}>
+                      <Link
+                        to={"/contratos/" + encodeURIComponent(m.id)}
+                        className={
+                          "ln-contract-card" +
+                          (current?.id === m.id ? " ln-contract-selected" : "")
+                        }
+                        aria-current={current?.id === m.id ? "page" : undefined}
+                        aria-labelledby={id("title")}
+                        aria-describedby={["when", "facts", "state"]
+                          .map(id)
+                          .join(" ")}
+                      >
+                        <Mark m={m} />
+                        <div className="ln-mural-text">
+                          <span className="ln-mural-when" id={id("when")}>
+                            {when(m)}
+                          </span>
+                          <h3 id={id("title")}>{m.title}</h3>
+                          {m.description && (
+                            <p className="ln-mural-hook">{m.description}</p>
+                          )}
+                          <span className="ln-mural-facts" id={id("facts")}>
+                            {levelText(m)} · {difficulty[m.difficulty]} ·{" "}
+                            {m.difficulty} PEG
+                          </span>
+                          <span
+                            className={"ln-ui-badge ln-ui-state-" + state}
+                            id={id("state")}
+                          >
+                            {text}
+                          </span>
+                        </div>
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          ))}
           {!visible.length && !loading && !queryError && (
-            <EmptyState title="Nenhum contrato nesta seleção">
+            <EmptyState
+              title={
+                noneForHero
+                  ? "Nenhuma jornada para " + char.name + " agora"
+                  : "Nenhum contrato nesta seleção"
+              }
+            >
               <p>
-                {!char && filter === "Para mim"
-                  ? "Escolha ou crie um personagem para encontrar contratos compatíveis."
-                  : "Experimente outra busca ou filtro."}
+                {noneForHero
+                  ? `Quando um mestre publicar um contrato que aceite o nível ${char.level}, ele aparece aqui.`
+                  : !char && filter === "Para mim"
+                    ? "Escolha ou crie um personagem para encontrar contratos compatíveis."
+                    : "Experimente outra busca ou filtro."}
               </p>
               <Button
                 onClick={() => {
@@ -518,23 +604,28 @@ export function MissionsScreen({
               <Link className="ln-detail-back" to="/contratos">
                 ← Contratos
               </Link>
-              <Cover m={current} large />
+              <div className="ln-contract-cover ln-contract-cover-large">
+                <div className="ln-mural-rule">
+                  <Mark m={current} />
+                </div>
+                <span>{current.theme || "Expedição"}</span>
+              </div>
               <div className="ln-contract-detail-body">
-                <StatusBadge state={action.status} />
-                <p className="ln-detail-meta">
-                  {current.theme} · {difficulty[current.difficulty]} ·{" "}
-                  {current.difficulty} PEG
-                </p>
+                <StatusBadge
+                  state={
+                    levelOut(current, action.status) ? "level" : action.status
+                  }
+                />
                 <h2>{current.title}</h2>
                 <section>
-                  <h3>Sinopse</h3>
+                  <h3 className="ln-sr-only">Sinopse</h3>
                   <p className="ln-preserve">
                     {current.description || "Sem sinopse registrada."}
                   </p>
                 </section>
                 <dl className="ln-contract-facts">
                   {[
-                    ["Quando", formatContractDate(current.starts_at)],
+                    ["Quando", when(current)],
                     [
                       "Duração",
                       current.duration_minutes +
@@ -545,8 +636,26 @@ export function MissionsScreen({
                       "Mestre",
                       masterName + (current.gm_id === uid ? " (você)" : ""),
                     ],
-                    ["Níveis", current.band + "–" + (current.band + 3)],
-                    ["Recompensa", current.difficulty + " PEG"],
+                    current.session_level == null
+                      ? ["Níveis", levelRange(current).join(" a ")]
+                      : [
+                          "Nível da sessão",
+                          current.session_level +
+                            " · aceita " +
+                            levelRange(current).join(" a "),
+                        ],
+                    [
+                      "Dificuldade",
+                      difficulty[current.difficulty] +
+                        " · " +
+                        current.difficulty +
+                        " PEG",
+                    ],
+                    [
+                      "Faixa",
+                      bandNames[bands.indexOf(current.band)] ||
+                        levelRange(current).join(" a "),
+                    ],
                   ].map(([label, value]) => (
                     <div key={label}>
                       <dt>{label}</dt>
@@ -558,6 +667,7 @@ export function MissionsScreen({
                   <h3>Participantes</h3>
                   <div
                     className="ln-contract-seats"
+                    role="img"
                     aria-label={
                       current.booked +
                       " de " +
