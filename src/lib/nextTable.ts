@@ -2,6 +2,13 @@ import type { Mission } from "./types";
 
 /** Tolerância para sessões que passam da duração prevista. */
 const ONGOING_MS = 12 * 3600000;
+/** Quanto antes do início vale acompanhar se o mestre abriu a mesa. */
+const WATCH_MS = 3600000;
+/** Perto do início e durante a sessão; fora disso, consultar sempre seria à toa. */
+export const watchRoom = (m: Pick<Mission, "starts_at">, now: number) => {
+  const since = now - Date.parse(m.starts_at);
+  return since >= -WATCH_MS && since < ONGOING_MS;
+};
 export type NextTable = {
   mission: Mission;
   phase: "upcoming" | "ongoing" | "awaiting";

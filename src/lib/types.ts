@@ -47,6 +47,7 @@ export type Reservation = {
   spent?: boolean;
   /** Primeiro dia do mês em que o crédito foi gasto. */
   cycle?: string;
+  created_at?: string;
   peg_awarded: number;
   gold_awarded_cp: number;
 };

@@ -1,4 +1,5 @@
 import { formatDay, money, plural } from "./format.ts";
+import { readFailure } from "./readFailure.ts";
 import type { LedgerRow, Purchase } from "./types.ts";
 
 export const LEDGER_PAGE = 10;
@@ -20,7 +21,7 @@ export async function loadLedgerPage(
   const { data, error } = await read(LEDGER_PAGE + 1);
   if (error?.code === "PGRST205" || error?.code === "42P01")
     return { missing: true, rows: [], next: null };
-  if (error) throw new Error(error.message);
+  if (error) throw readFailure(error);
   const all = (data ?? []) as LedgerRow[],
     rows = all.slice(0, LEDGER_PAGE);
   return {

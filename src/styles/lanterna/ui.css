@@ -868,3 +868,19 @@
   outline: 2px solid var(--ln-brass-hi);
   outline-offset: 3px;
 }
+
+.ln-support-link,
+.ln-shell .dash-content .ln-support-link {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  min-height: 44px;
+  color: var(--ln-brass-hi);
+  font: 600 16px/1.3 var(--ln-body);
+}
+.ln-contract-action .ln-support-link {
+  justify-self: center;
+}
+.ln-subscription-notice > .ln-support-link {
+  margin-left: 16px;
+}

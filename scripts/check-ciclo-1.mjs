@@ -206,7 +206,8 @@ try {
       ).toBeVisible();
     } else {
       await expect(reserve).toHaveCount(0);
-      await expect(bar).toContainText("Sem créditos neste mês");
+      // Conta sem plano: o saldo não se renova sozinho, e a tela não promete isso.
+      await expect(bar).toContainText("Sem plano ativo");
       await leave.click();
       await expect(
         page.getByText("Seu nome foi retirado da lista de espera."),

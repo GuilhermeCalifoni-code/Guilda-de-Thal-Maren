@@ -37,6 +37,11 @@ export const subscriptionStatus = (
   role: string,
   subscription?: Subscription,
 ) => (isStaff(role) ? "active" : (subscription?.status ?? null));
+/** Na regra do crédito do mês: plano definido, em dia e sem vencimento passado. */
+export const hasPlan = (s: Subscription | undefined, now: number) =>
+  s?.status === "active" &&
+  !!s.plan &&
+  (!s.current_period_end || Date.parse(s.current_period_end) > now);
 export const subscriptionLabel = (status: Subscription["status"] | null) =>
   status === "active"
     ? "Ativa"

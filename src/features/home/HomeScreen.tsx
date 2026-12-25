@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { useQuery } from "@tanstack/react-query";
 import type { Profile } from "../../app/roles";
@@ -6,11 +7,12 @@ import {
   useCharacters,
   useMissions,
   useReservations,
-  useReports,
+  useReportCount,
   useRumors,
   useCredits,
   useMasterNames,
   useSubscription,
+  useFeature,
 } from "../../lib/queries";
 import { formatContractDate, money, plural } from "../../lib/format";
 import {
@@ -21,15 +23,14 @@ import {
 import { SubscriptionNotice } from "../profile/SubscriptionNotice";
 import { useActiveCharacter } from "../../lib/activeCharacter";
 import { compatible } from "../../lib/contractAction";
-import { nextTable } from "../../lib/nextTable";
-import { firstSteps } from "../../lib/firstSteps";
+import { nextTable, watchRoom } from "../../lib/nextTable";
+import { firstSteps, planStep } from "../../lib/firstSteps";
 import { peg } from "../../lib/rules";
 import { supabase } from "../../lib/supabase";
 import type {
   Char,
   Mission,
   Reservation,
-  Report,
   Rumor,
   Credit,
 } from "../../lib/types";
@@ -46,7 +47,7 @@ export function HomeScreen({
   const characters = useCharacters(scope),
     missions = useMissions(scope),
     reservations = useReservations(scope),
-    reports = useReports(scope),
+    reports = useReportCount(scope),
     rumors = useRumors(scope),
     credits = useCredits(scope);
   const chars = ((characters.data || []) as Char[]).filter(
@@ -57,7 +58,11 @@ export function HomeScreen({
     (reservations.data || []) as Reservation[]
   ).filter((r) => r.owner_id === uid && r.status === "reserved");
   const reserved = new Set(activeReservations.map((r) => r.mission_id));
-  const now = Date.now();
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 30000);
+    return () => clearInterval(timer);
+  }, []);
   const future = ((missions.data || []) as Mission[]).filter(
     (m) => m.status === "open" && new Date(m.starts_at).getTime() > now,
   );
@@ -76,17 +81,22 @@ export function HomeScreen({
       return result.data as { open: boolean };
     },
     staleTime: 30000,
-    refetchInterval: 30000,
+    refetchInterval: next && watchRoom(next, now) ? 30000 : false,
     retry: false,
   });
   const masterNames = useMasterNames(scope);
   const subscription = useSubscription(scope, !isStaff(profile.role));
+  const plan = subscriptionStatus(profile.role, subscription.data ?? undefined);
+  const noPlan =
+    !isStaff(profile.role) && subscription.isSuccess && plan !== "active";
+  const support = useFeature(scope, "support", noPlan);
   const upcomingHours = next
     ? Math.max(0, Math.floor((Date.parse(next.starts_at) - now) / 3600000))
     : 0;
+  // Sem personagem não há nível a comparar: conta o que o mural tem aberto.
   const openCount = future.filter(
     (m) =>
-      compatible(m, char) &&
+      (!char || compatible(m, char)) &&
       m.gm_id !== uid &&
       m.booked < m.capacity &&
       !reserved.has(m.id),
@@ -97,7 +107,7 @@ export function HomeScreen({
     uid,
   );
   const balance = wallet?.balance ?? 0;
-  const reportCount = ((reports.data || []) as Report[]).length;
+  const reportCount = reports.data ?? 0;
   const rumorCount = ((rumors.data || []) as Rumor[]).filter(
     (r) => r.status === "Rumor",
   ).length;
@@ -138,6 +148,7 @@ export function HomeScreen({
           (reservations.data as Reservation[]).filter(
             (r) => r.owner_id === uid,
           ),
+          noPlan ? planStep(plan, support) : undefined,
         )
       : [];
   const step = steps.find((item) => !item.done);
@@ -160,8 +171,8 @@ export function HomeScreen({
       url: "/contratos",
       live: live(
         openCount === 0
-          ? "Nenhum contrato aberto"
-          : `${openCount} ${plural(openCount, "contrato aberto", "contratos abertos")} para você`,
+          ? "Nenhum contrato aberto" + (char ? " para você" : "")
+          : `${openCount} ${plural(openCount, "contrato aberto", "contratos abertos")}${char ? " para você" : ""}`,
         missions,
         characters,
         reservations,
@@ -183,7 +194,9 @@ export function HomeScreen({
       name: "Mercado",
       url: "/mercado",
       live: live(
-        "Sua bolsa: " + (char ? money(char.gold_cp) : "0 PO"),
+        char
+          ? "Sua bolsa: " + money(char.gold_cp)
+          : "Equipamentos e mercadorias",
         characters,
       ),
     },
@@ -208,11 +221,9 @@ export function HomeScreen({
   return (
     <>
       <SubscriptionNotice
+        uid={uid}
         role={profile.role}
-        status={subscriptionStatus(
-          profile.role,
-          subscription.data ?? undefined,
-        )}
+        status={plan}
         ready={subscription.isSuccess}
       />
       <section className="ln-hall" aria-label="Salão interativo da Guilda">
@@ -383,10 +394,12 @@ export function HomeScreen({
               </strong>
               {char && (
                 <small>
-                  {char.peg}/{nextPeg} PEG · {money(char.gold_cp)} ·{" "}
+                  {char.peg}/{nextPeg} PEG · {money(char.gold_cp)}
                   {wallet?.unlimited
-                    ? "Créditos ilimitados"
-                    : `${balance} ${plural(balance, "crédito", "créditos")}`}
+                    ? " · Créditos ilimitados"
+                    : credits.data
+                      ? ` · ${balance} ${plural(balance, "crédito", "créditos")}`
+                      : ""}
                 </small>
               )}
             </span>

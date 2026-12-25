@@ -4,18 +4,33 @@ import {
   type QueryClient,
 } from "@tanstack/react-query";
 import { supabase } from "./supabase";
+import { allRows, byDate, PAGE_SIZE } from "./allRows";
 import { currentCycle } from "./rules";
+import { readFailure } from "./readFailure";
 import { loadCredits, supportOf } from "./monthlyCredits";
 import { isEnabled, loadFeatures, type Feature } from "./features";
 import { loadLedgerPage } from "./ledger";
 import { cancelHoursOf } from "./reservationRules";
 import type { SessionInfo } from "./sessionInfo";
 import type { Acceptance, Terms, TermsStatus } from "./terms";
-import type { Data } from "./types";
+import type { Data, Mission, Reservation } from "./types";
 type Resource = keyof Data;
 type Scope = { uid: string; role: string };
 export const resourceKey = (scope: Scope, key: Resource | "ledger") =>
   ["guild", scope.uid, scope.role, key] as const;
+/** Contratos e reservas crescem sem parar: lidos por inteiro, em páginas. */
+const everyRow = async <T extends { id: string }>(
+  table: string,
+  order: (a: T, b: T) => number,
+) => {
+  const { data, error } = await allRows<T>((after) => {
+    const rows = supabase!.from(table).select("*");
+    return (after === null ? rows : rows.lt("id", after))
+      .order("id", { ascending: false })
+      .limit(PAGE_SIZE);
+  });
+  return { data: data && data.sort(order), error };
+};
 const query = (
   key: Resource,
   scope: Scope,
@@ -38,8 +53,9 @@ const query = (
         characters: () =>
           db.from("guild_characters").select("*").order("created_at"),
         missions: () =>
-          db.from("guild_missions").select("*").order("starts_at"),
-        reservations: () => db.from("guild_reservations").select("*"),
+          everyRow<Mission>("guild_missions", byDate("starts_at")),
+        reservations: () =>
+          everyRow<Reservation>("guild_reservations", byDate("created_at")),
         items: () => db.from("guild_items").select("*").order("name"),
         lore: () =>
           db
@@ -68,7 +84,8 @@ const query = (
           db
             .from("guild_events")
             .select("*")
-            .order("created_at", { ascending: false })
+            // O id cresce a cada registro e, ao contrário da data, tem índice.
+            .order("id", { ascending: false })
             .limit(30),
         purchases: () => {
           const purchase = db
@@ -89,7 +106,7 @@ const query = (
             .limit(100),
       };
       const result = await requests[key]();
-      if (result.error) throw new Error(result.error.message);
+      if (result.error) throw readFailure(result.error);
       return result.data || [];
     },
   });
@@ -108,6 +125,24 @@ export const useRumors = (scope: Scope, enabled = true) =>
   query("rumors", scope, enabled);
 export const useReports = (scope: Scope, enabled = true) =>
   query("reports", scope, enabled);
+/** Quantos relatórios existem, sem baixar nenhum. */
+export const useReportCount = (scope: Scope) =>
+  useQuery({
+    queryKey: [...resourceKey(scope, "reports"), "count"],
+    enabled: !!supabase,
+    queryFn: async () => {
+      if (!supabase) throw new Error("Banco indisponível.");
+      const { count, data, error } = await supabase
+        .from("guild_reports")
+        .select("mission_id", { count: "exact", head: true });
+      if (error) throw readFailure(error);
+      // O modo de teste ignora a contagem e devolve as linhas.
+      const total = count ?? data?.length;
+      if (total === undefined)
+        throw new Error("Não foi possível contar os relatórios.");
+      return total;
+    },
+  });
 export const useCredits = (scope: Scope, enabled = true) =>
   query("credits", scope, enabled);
 export const useInventory = (scope: Scope, enabled = true) =>
@@ -197,7 +232,7 @@ export function useSessionInfo(
         .from("guild_session_info")
         .select("*")
         .eq("mission_id", missionId);
-      if (error) throw new Error(error.message);
+      if (error) throw readFailure(error);
       return (data?.[0] ?? null) as SessionInfo | null;
     },
   });
@@ -216,7 +251,7 @@ export function useParty(scope: Scope, missionId: string, enabled: boolean) {
       const { data, error } = await supabase!.rpc("guild_party", {
         mission: missionId,
       });
-      if (error) throw new Error(error.message);
+      if (error) throw readFailure(error);
       return (data ?? []) as PartyMember[];
     },
   });
@@ -242,7 +277,7 @@ export function useItemUses(
         .eq("character_id", characterId)
         .order("id", { ascending: false })
         .limit(20);
-      if (error) throw new Error(error.message);
+      if (error) throw readFailure(error);
       return (data ?? []) as ItemUse[];
     },
   });
@@ -254,7 +289,7 @@ export function useTermsStatus(scope: Scope, enabled: boolean) {
     enabled: enabled && !!supabase,
     queryFn: async () => {
       const { data, error } = await supabase!.rpc("guild_terms_status");
-      if (error) throw new Error(error.message);
+      if (error) throw readFailure(error);
       return data as TermsStatus;
     },
   });
@@ -276,7 +311,7 @@ export function useTerms(scope: Scope, enabled: boolean) {
           .eq("owner_id", scope.uid),
       ]);
       const error = texts.error ?? accepted.error;
-      if (error) throw new Error(error.message);
+      if (error) throw readFailure(error);
       return {
         texts: (texts.data ?? []) as Terms[],
         accepted: (accepted.data ?? []) as Acceptance[],
@@ -355,7 +390,7 @@ export function useSubscription(scope: Scope, enabled = true) {
         .from("guild_subscriptions")
         .select("*")
         .eq("owner_id", scope.uid);
-      if (result.error) throw new Error(result.error.message);
+      if (result.error) throw readFailure(result.error);
       return (result.data?.[0] ?? null) as
         import("./types").Subscription | null;
     },
@@ -369,7 +404,7 @@ export function useSubscriptions(scope: Scope, enabled = true) {
     queryFn: async () => {
       if (!supabase) throw new Error("Banco indisponível.");
       const result = await supabase.from("guild_subscriptions").select("*");
-      if (result.error) throw new Error(result.error.message);
+      if (result.error) throw readFailure(result.error);
       return (result.data ?? []) as import("./types").Subscription[];
     },
   });
@@ -401,7 +436,7 @@ export function useAbilitySupport(scope: Scope, enabled = true) {
         .select("ability_increases")
         .limit(1);
       if (error?.code === "42703") return false;
-      if (error) throw new Error(error.message);
+      if (error) throw readFailure(error);
       return !data?.length || "ability_increases" in data[0];
     },
   });
@@ -418,7 +453,7 @@ export function useLevelSupport(enabled: boolean) {
         .select("session_level")
         .limit(1);
       // 42703: a coluna não existe, então a migração do ciclo 5 ainda não entrou.
-      if (error && error.code !== "42703") throw new Error(error.message);
+      if (error && error.code !== "42703") throw readFailure(error);
       return !error;
     },
   });
@@ -430,7 +465,7 @@ export function useMasterNames(scope: Scope) {
     queryFn: async () => {
       if (!supabase) throw new Error("Banco indisponível.");
       const result = await supabase.rpc("guild_master_names");
-      if (result.error) throw new Error(result.error.message);
+      if (result.error) throw readFailure(result.error);
       return (result.data ?? []) as import("./types").MasterName[];
     },
   });

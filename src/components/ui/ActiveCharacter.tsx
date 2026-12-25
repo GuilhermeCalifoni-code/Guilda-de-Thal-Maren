@@ -9,12 +9,17 @@ export function ActiveCharacter({
   select,
   wallet,
   mode = "credits",
+  unknown,
+  walletUnknown,
 }: {
   char?: Char;
   chars: Char[];
   select: (id: string) => void;
   wallet?: Credit;
   mode?: "credits" | "gold";
+  /** Sem resposta do banco: nada de "nenhum personagem" nem de saldo zero. */
+  unknown?: "loading" | "failed";
+  walletUnknown?: "loading" | "failed";
 }) {
   const [open, setOpen] = useState(false),
     ref = useRef<HTMLDivElement>(null);
@@ -34,6 +39,15 @@ export function ActiveCharacter({
     };
   }, [open]);
   const n = wallet?.balance ?? 0;
+  const missing = !char && unknown;
+  const detail =
+    mode === "gold"
+      ? char && "Bolsa: " + money(char.gold_cp)
+      : wallet?.unlimited
+        ? "Créditos ilimitados"
+        : !wallet && walletUnknown
+          ? walletUnknown === "failed" && "Créditos indisponíveis"
+          : n + " " + plural(n, "crédito", "créditos");
   return (
     <div ref={ref} className="ln-active-character">
       <button
@@ -45,14 +59,15 @@ export function ActiveCharacter({
       >
         <Monogram name={char?.name || "?"} />
         <span>
-          <strong>{char?.name || "Escolha um personagem"}</strong>
-          <small>
-            {mode === "gold"
-              ? "Bolsa: " + money(char?.gold_cp ?? 0)
-              : wallet?.unlimited
-                ? "Créditos ilimitados"
-                : n + " " + plural(n, "crédito", "créditos")}
-          </small>
+          <strong>
+            {char?.name ||
+              (missing === "failed"
+                ? "Personagens indisponíveis"
+                : missing
+                  ? "Consultando personagens…"
+                  : "Nenhum personagem")}
+          </strong>
+          {detail && <small>{detail}</small>}
         </span>
         <span aria-hidden="true">⌄</span>
       </button>
@@ -78,7 +93,16 @@ export function ActiveCharacter({
               </span>
             </button>
           ))}
-          {!chars.length && <Link to="/personagens">Crie um personagem</Link>}
+          {missing && (
+            <p>
+              {missing === "failed"
+                ? "Não foi possível consultar seus personagens."
+                : "Consultando personagens…"}
+            </p>
+          )}
+          {!chars.length && !missing && (
+            <Link to="/personagens">Crie um personagem</Link>
+          )}
         </div>
       )}
     </div>

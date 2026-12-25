@@ -34,6 +34,7 @@ import {
   matchesText,
   shortDescription,
 } from "../../lib/lanternaRecords";
+import { withKey, type Draft } from "../../lib/messageDraft";
 import type { Item, Char, Inventory } from "../../lib/types";
 
 const glyphs: Record<string, string> = {
@@ -102,6 +103,11 @@ export function MarketScreen({
     [seen, setSeen] = useState<number | null>(null),
     // O preço novo que ela aceitou, se ele mudou com a confirmação aberta.
     [accepted, setAccepted] = useState<number | null>(null);
+  // A chave da compra em curso: repetir depois de uma resposta perdida não compra de novo.
+  const intent = useRef<Draft>({ values: {} });
+  useEffect(() => {
+    intent.current = { values: {} };
+  }, [selected, char?.id]);
   const confirm = seen !== null,
     saleOnly = onSale && prices.on;
   const { busy, run } = useLanternaAction(uid, profile.role);
@@ -133,7 +139,9 @@ export function MarketScreen({
     [cq, iq, vq].some((q) => q.isPending) || (!prices.known && !prices.failed);
   const reason = offer
     ? !char
-      ? "Crie um personagem para comprar"
+      ? cq.data
+        ? "Crie um personagem para comprar"
+        : "Não foi possível consultar seus personagens."
       : item.stock < 1
         ? "Mercadoria esgotada."
         : !prices.confirmed
@@ -209,6 +217,7 @@ export function MarketScreen({
             char={char}
             chars={chars}
             select={select}
+            unknown={cq.data ? undefined : cq.isError ? "failed" : "loading"}
           />
         }
       />
@@ -258,7 +267,7 @@ export function MarketScreen({
         <div className="ln-r3-market-main">
           <div className="ln-r3-section-label">
             <h2>{category === "Todos" ? "Mercadorias" : category}</h2>
-            {(prices.known || !prices.failed) && (
+            {!error && !loading && prices.known && (
               <small>
                 {list.length} {list.length === 1 ? "item" : "itens"}
               </small>
@@ -470,12 +479,15 @@ export function MarketScreen({
             if (blocked || prices.offer(item).price !== offer.price)
               return prices.redraw();
             closePurchase();
+            const attempt = withKey(intent.current, item.id + ":" + char.id);
+            intent.current = attempt;
             void run(
               "buy",
               {
                 item_id: item.id,
                 character_id: char.id,
                 expected_price_cp: offer.price,
+                key: attempt.sent.key,
               },
               {
                 message: item.name + " foi para a mochila de " + char.name,
@@ -486,7 +498,11 @@ export function MarketScreen({
                 },
               },
               true,
-            );
+            ).then((done) => {
+              // Concluída: comprar outro igual é outra compra.
+              if (done && intent.current === attempt)
+                intent.current = { values: {} };
+            });
           }}
         >
           {priceChanged && (

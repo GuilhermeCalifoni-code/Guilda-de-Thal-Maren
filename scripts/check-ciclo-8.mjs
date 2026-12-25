@@ -426,15 +426,12 @@ try {
         },
       ),
     () =>
-      section("mesmo horário: recusa na reserva e aviso na fila", async () => {
+      section("mesmo horário: aviso antes da reserva e na fila", async () => {
         const page = await open(390, second, "c8_no_overlap");
-        await detail(page)
-          .getByRole("button", { name: /^Reservar com/ })
-          .click();
-        await dialog(page).getByRole("button", { name: "Confirmar" }).click();
-        const feedback = page.locator(".ln-contract-feedback");
-        await expect(feedback).toContainText("Você já tem reserva em");
-        await expect(feedback).toBeInViewport();
+        // Desde o ciclo 13 a tela avisa antes; a recusa do servidor está em
+        // tests/ciclo-8-jogador.test.mjs.
+        await expect(button(page, "Choque de horário")).toBeDisabled();
+        await expect(detail(page)).toContainText("Você já tem reserva em");
         await shot(page, "mesmo-horario", 390, false);
         await close(page);
         const wait = await open(
@@ -589,6 +586,8 @@ try {
         await expect
           .poll(() => page.evaluate(() => [...window.__reads].sort()))
           .toEqual([
+            "guild_characters",
+            "guild_credits",
             "guild_missions",
             "guild_notifications",
             "guild_reservations",

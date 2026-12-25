@@ -32,6 +32,7 @@ import { plural, formatContractDate } from "../../lib/format";
 import { supabase } from "../../lib/supabase";
 import { supportPath } from "../../lib/messages";
 import { AccountSecurity } from "../auth/AccountSecurity";
+import { SupportLink } from "../../components/ui/SupportLink";
 import { SubscriptionNotice } from "./SubscriptionNotice";
 import { ProfileTerms } from "./ProfileTerms";
 
@@ -67,12 +68,16 @@ const price = (value: number) =>
   );
 
 function SubscriptionCard({
+  uid,
+  role,
   staff,
   subscription,
   wallet,
   loading,
   error,
 }: {
+  uid: string;
+  role: string;
   staff: boolean;
   subscription?: Subscription;
   wallet?: Credit;
@@ -174,7 +179,12 @@ function SubscriptionCard({
             )}
           </>
         )}
-        {!staff && <p className="ln-profile-muted">{ADMIN_PAYMENT_HELP}</p>}
+        {!staff && (
+          <>
+            <p className="ln-profile-muted">{ADMIN_PAYMENT_HELP}</p>
+            <SupportLink uid={uid} role={role} />
+          </>
+        )}
       </div>
     </div>
   );
@@ -293,6 +303,7 @@ export function ProfileScreen({
   return (
     <section className="ln-r2 ln-profile" aria-label="Seu registro na Guilda">
       <SubscriptionNotice
+        uid={uid}
         role={profile.role}
         status={subscriptionStatus(profile.role, sub)}
         ready={subscription.isSuccess}
@@ -376,6 +387,7 @@ export function ProfileScreen({
               <p>{email || "Não informado"}</p>
             </div>
             <small>Para trocar o e-mail, fale com a administração.</small>
+            <SupportLink uid={uid} role={profile.role} />
           </div>
         </Section>
         <Section id="seguranca" title="Segurança">
@@ -383,6 +395,8 @@ export function ProfileScreen({
         </Section>
         <Section id="assinatura" title="Assinatura">
           <SubscriptionCard
+            uid={uid}
+            role={profile.role}
             staff={staff}
             subscription={sub}
             wallet={wallet}

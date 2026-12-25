@@ -334,3 +334,10 @@
   padding: 0 8px;
   color: var(--ln-brass-hi);
 }
+
+/* O rodapé de src/home.css usa a fonte do sistema; aqui, a da Guilda. */
+.ln-shell.game-world .dashboard-main .dash-content .dash-footer {
+  color: var(--ln-muted);
+  font: 400 14px/1.6 var(--ln-body);
+  letter-spacing: 0;
+}

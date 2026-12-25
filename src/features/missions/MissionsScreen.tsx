@@ -5,6 +5,8 @@ import { attendanceText } from "../../lib/attendance";
 import type { Profile } from "../../app/roles";
 import { selectedRouteId } from "../../app/routes";
 import {
+  useCharacters,
+  useCredits,
   usePortalData,
   useReports,
   useMasterNames,
@@ -48,7 +50,14 @@ import {
 } from "../../components/ui";
 import { icsName, sessionIcs } from "../../lib/calendar";
 import { playedTables, playedText } from "../../lib/playedTables";
-import { reservationNotes } from "../../lib/reservationRules";
+import {
+  canceledText,
+  cancelNotes,
+  refundOf,
+  reservationNotes,
+} from "../../lib/reservationRules";
+import { clashFor } from "../../lib/sessionClash";
+import { SupportLink } from "../../components/ui/SupportLink";
 import { termsPath } from "../../lib/terms";
 import { Party, SessionDetails } from "./SessionDetails";
 import { ContractChat } from "../messages/ContractChat";
@@ -64,6 +73,7 @@ import { RecordError } from "../../components/ui/LanternaRecords";
 import { ActiveCharacter } from "../../components/ui/ActiveCharacter";
 import {
   effectiveWallet,
+  hasPlan,
   isStaff,
   subscriptionStatus,
 } from "../../lib/account";
@@ -106,6 +116,11 @@ export function MissionsScreen({
     refresh,
   } = usePortalData("missions", uid, profile.role);
   const reports = useReports(scope);
+  // Os mesmos dados de `data`, com a situação de cada leitura.
+  const unread = (q: { data: unknown; isError: boolean }) =>
+      q.data !== undefined ? undefined : q.isError ? "failed" : "loading",
+    characterUnknown = unread(useCharacters(scope)),
+    walletUnknown = unread(useCredits(scope));
   const chars = data.characters.filter((c) => c.owner_id === uid);
   const { char, select } = useActiveCharacter(uid, chars);
   const staff = isStaff(profile.role);
@@ -137,6 +152,7 @@ export function MissionsScreen({
     lateWithdraw = useFeature(scope, "late_withdraw"),
     sessionInfo = useFeature(scope, "session_info"),
     party = useFeature(scope, "party"),
+    noOverlap = useFeature(scope, "no_overlap"),
     chat = useFeature(scope, "contract_chat"),
     termsOn = useFeature(scope, "terms");
   const termsBlock = !!useTermsStatus(scope, termsOn && !staff).data?.blocks;
@@ -276,6 +292,23 @@ export function MissionsScreen({
         cancelHours,
         lateWithdraw,
         termsBlock,
+        planless:
+          subscription.isSuccess &&
+          !hasPlan(subscription.data ?? undefined, now),
+        clash: noOverlap
+          ? clashFor(
+              current,
+              data.missions,
+              new Set(
+                reservations
+                  .filter((r) => r.status === "reserved")
+                  .map((r) => r.mission_id),
+              ),
+              uid,
+            )
+          : undefined,
+        characterUnknown,
+        walletUnknown,
         now,
       })
     : null;
@@ -304,17 +337,15 @@ export function MissionsScreen({
     } else if (a.kind === "cancel" && r) {
       setConfirm({
         title: "Cancelar reserva",
-        content:
-          r.spent === false
-            ? `Seu nome será retirado do contrato. Nenhum crédito foi consumido. O cancelamento é permitido até ${cancelHours} horas antes.`
-            : `Seu nome será retirado do contrato. O crédito gasto será restituído se pertencer ao ciclo atual. O cancelamento é permitido até ${cancelHours} horas antes.`,
+        content: [
+          "Seu nome será retirado de " + m.title + ".",
+          ...Object.values(cancelNotes(m, r, cancelHours, Date.now())),
+        ],
         run: () =>
           void act(
             "cancel",
             { reservation_id: r.id },
-            r.spent === false
-              ? "Reserva de cortesia cancelada."
-              : "Reserva cancelada. Crédito devolvido se pertencente ao ciclo atual.",
+            canceledText(refundOf(r, Date.now())),
           ),
       });
     } else if (a.kind === "withdraw" && r) {
@@ -410,6 +441,7 @@ export function MissionsScreen({
     char && data.missions.some(hasSessionLevel) ? sheetMissing(char) : "";
   const noneForHero =
     !!char && filter === "Para mim" && !search && !diff && !band;
+  const noCharacter = !char && !characterUnknown && filter === "Para mim";
   function saveToCalendar(m: Mission) {
     const url = URL.createObjectURL(
         new Blob(
@@ -472,6 +504,7 @@ export function MissionsScreen({
         </Button>
       )}
       {a.legend && a.kind !== "disabled" && !busy && <small>{a.legend}</small>}
+      {a.askAdmin && <SupportLink uid={uid} role={profile.role} />}
       {a.status === "own" && staff && (
         <Link className="ln-r3-link ln-own-link" to="/mestres">
           Abrir no modo mestre →
@@ -488,6 +521,7 @@ export function MissionsScreen({
       aria-label="Contratos"
     >
       <SubscriptionNotice
+        uid={uid}
         role={profile.role}
         status={status}
         ready={subscription.isSuccess}
@@ -518,6 +552,8 @@ export function MissionsScreen({
             chars={chars}
             select={select}
             wallet={wallet}
+            unknown={characterUnknown}
+            walletUnknown={staff ? undefined : walletUnknown}
           />
         </header>
         {char && missingSheet && (
@@ -691,7 +727,9 @@ export function MissionsScreen({
                   ? "Nenhuma jornada para " + char.name + " agora"
                   : filter === "Já joguei" && !played.length
                     ? "Sua primeira mesa ainda está por vir"
-                    : "Nenhum contrato nesta seleção"
+                    : noCharacter
+                      ? "Sua história começa com um personagem"
+                      : "Nenhum contrato nesta seleção"
               }
             >
               <p>
@@ -699,10 +737,15 @@ export function MissionsScreen({
                   ? `Quando um mestre publicar um contrato que aceite o nível ${char.level}, ele aparece aqui.`
                   : filter === "Já joguei" && !played.length
                     ? "Depois que o mestre encerrar uma sessão sua, a presença e a recompensa aparecem aqui."
-                    : !char && filter === "Para mim"
-                      ? "Escolha ou crie um personagem para encontrar contratos compatíveis."
+                    : noCharacter
+                      ? "Crie um personagem para encontrar os contratos do nível dele. O mural completo já está aberto para você ler."
                       : "Experimente outra busca ou filtro."}
               </p>
+              {noCharacter && (
+                <Link className="ln-ui-button ln-ui-primary" to="/personagens">
+                  Criar personagem
+                </Link>
+              )}
               <Button
                 onClick={() => {
                   setFilter("Todos");
@@ -870,18 +913,27 @@ export function MissionsScreen({
                 {action.status !== "canceled" &&
                   action.kind === "none" &&
                   action.legend && <Notice>{action.legend}</Notice>}
-                {action.roomLink && (
-                  <Link
-                    className="ln-ui-button ln-ui-secondary"
-                    to={action.roomLink}
-                  >
-                    Entrar na mesa
-                  </Link>
-                )}
-                {action.kind !== "none" && (
-                  <StickyActionBar className="ln-contract-sticky">
-                    {actionView(action, current)}
-                  </StickyActionBar>
+                {action.roomLink ? (
+                  <>
+                    {/* A mesa aberta é o que importa: cancelar fica à parte, fora da barra. */}
+                    <StickyActionBar className="ln-contract-sticky">
+                      <Link
+                        className="ln-ui-button ln-ui-primary ln-contract-enter"
+                        to={action.roomLink}
+                      >
+                        Entrar na mesa
+                      </Link>
+                    </StickyActionBar>
+                    <div className="ln-contract-apart">
+                      {actionView(action, current)}
+                    </div>
+                  </>
+                ) : (
+                  action.kind !== "none" && (
+                    <StickyActionBar className="ln-contract-sticky">
+                      {actionView(action, current)}
+                    </StickyActionBar>
+                  )
                 )}
                 {current.hotmart_url && (
                   <a

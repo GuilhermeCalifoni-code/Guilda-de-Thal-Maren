@@ -6,10 +6,13 @@ const fresh = [
   "missions",
   "waitlist",
   "reservations",
+  "characters",
+  "credits",
 ] as const;
 /**
- * Ao voltar para a aba, relê mensagens, contratos, fila e reservas. Só os dados mudam:
- * a página não recarrega e o que está sendo escrito continua na tela.
+ * Ao voltar para a aba, relê mensagens, contratos, fila, reservas, personagens e créditos.
+ * Só os dados mudam: a página não recarrega e o que está sendo escrito continua na tela.
+ * Só o que a tela aberta usa é lido na hora; o resto, quando a tela que o usa abrir.
  */
 export function useReturnRefresh(uid: string, role: string, enabled: boolean) {
   const client = useQueryClient();
