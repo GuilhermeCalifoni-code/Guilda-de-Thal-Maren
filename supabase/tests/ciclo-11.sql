@@ -1,5 +1,5 @@
 -- Ciclo 11, denúncia na conversa: executar em banco local/de teste com a migração
--- 20270101120000 aplicada (psql -v ON_ERROR_STOP=1 -f ...), com ou sem a do MFA. Não executar
+-- 20261225183423 aplicada (psql -v ON_ERROR_STOP=1 -f ...), com ou sem a do MFA. Não executar
 -- em produção. Contas e textos fictícios; tudo é revertido no fim. As corridas entre duas
 -- sessões não cabem numa transação só: aqui se testam a chave única e a regra.
 begin;

@@ -1547,7 +1547,7 @@ export function createMockSupabase() {
   const releaseText = () => absenceRelease().split("-").reverse().join("/");
   // Ciclo 8: mirrors private.guild_overlap, guild_session_member, guild_terms_* and guild_only_hp.
   const notAvailable = "Esta função ainda não está disponível";
-  const overlap = (m: Row) => {
+  const overlap = (m: Row, who = uid) => {
     const span = (x: Row) => {
       const start = Date.parse(x.starts_at);
       return [start, start + x.duration_minutes * 60000];
@@ -1561,7 +1561,13 @@ export function createMockSupabase() {
           o.status === "open" &&
           from < end &&
           start < to &&
-          (o.gm_id === uid || activeBooking(o.id))
+          (o.gm_id === who ||
+            rows.guild_reservations.some(
+              (r) =>
+                r.mission_id === o.id &&
+                r.owner_id === who &&
+                r.status === "reserved",
+            ))
         );
       })
       .sort((x, y) => Date.parse(x.starts_at) - Date.parse(y.starts_at))[0];
@@ -1576,7 +1582,7 @@ export function createMockSupabase() {
     })
       .format(new Date(other.starts_at))
       .replace(/,? /, " às ");
-    return `${other.gm_id === uid ? "Você mestra" : "Você já tem reserva em"} ${other.title} nesse horário (${when})`;
+    return `${other.gm_id === who ? "Você mestra" : "Você já tem reserva em"} ${other.title} nesse horário (${when})`;
   };
   const activeBooking = (mission_id: string) =>
     rows.guild_reservations.some(
@@ -1720,13 +1726,18 @@ export function createMockSupabase() {
             n.target_id === m.id &&
             !n.read_at,
         )
-      )
+      ) {
+        const clash = features.no_overlap ? overlap(m, w.owner_id) : null;
         notify(
           w.owner_id,
           "vacancy",
-          `Uma vaga abriu em ${m.title}. Consulte o mural para reservar.`,
+          `Uma vaga abriu em ${m.title}. ${clash ? `${clash}, e por isso não dá para reservar esta.` : "Consulte o mural para reservar."}`.slice(
+            0,
+            300,
+          ),
           m.id,
         );
+      }
   };
   /** Mirrors private.guild_daily_limit. */
   const createdToday = (list: Row[], owner: string) =>
@@ -2704,6 +2715,16 @@ export function createMockSupabase() {
         await pause();
         await pause();
         await pause();
+        const sent =
+          b.key &&
+          rows.guild_purchases.find(
+            (x) => x.owner_id === uid && x.client_key === b.key,
+          );
+        if (sent)
+          return sent.item_id === b.item_id &&
+            sent.character_id === b.character_id
+            ? ok({ ok: true, id: sent.id })
+            : reject("Esta chave de envio já foi usada em outra compra");
         const item = rows.guild_items.find((x) => x.id === b.item_id),
           character = rows.guild_characters.find(
             (x) => x.id === b.character_id && x.owner_id === uid,
@@ -2740,6 +2761,7 @@ export function createMockSupabase() {
           character_id: character.id,
           item_id: item.id,
           price_cp: cost,
+          client_key: b.key ?? null,
           created_at: new Date().toISOString(),
           ...(noLedger
             ? {}
@@ -2769,15 +2791,20 @@ export function createMockSupabase() {
           return reject(
             "O prazo de 24 horas para devolver esta compra terminou",
           );
-        // Started, and its scheduled end is after the purchase; an absence counts too, only a canceled booking does not.
+        // Started, and its end (the scheduled one, or an earlier closing) is after the purchase; an absence counts too, only a canceled booking does not.
         const played = rows.guild_reservations.some((r) => {
-          const m = missions.find((x) => x.id === r.mission_id);
+          const m = missions.find((x) => x.id === r.mission_id),
+            closed = rows.guild_reports.find(
+              (x) => x.mission_id === r.mission_id,
+            )?.created_at;
           return (
             r.character_id === c.id &&
             r.status !== "canceled" &&
             m &&
-            Date.parse(m.starts_at) + m.duration_minutes * 60000 >
-              Date.parse(bought.created_at) &&
+            Math.min(
+              Date.parse(m.starts_at) + m.duration_minutes * 60000,
+              closed ? Date.parse(closed) : Infinity,
+            ) > Date.parse(bought.created_at) &&
             !future(m.starts_at)
           );
         });

@@ -1,5 +1,5 @@
 -- Ciclo 13, avisos e limites diários: executar em banco local/de teste com a migração
--- 20270102120000 aplicada (psql -v ON_ERROR_STOP=1 -f ...), com ou sem a do MFA e a do ciclo
+-- 20261225183703 aplicada (psql -v ON_ERROR_STOP=1 -f ...), com ou sem a do MFA e a do ciclo
 -- 11. Não executar em produção. Contas e textos fictícios; tudo é revertido no fim.
 begin;
 set constraints all immediate;
