@@ -284,3 +284,123 @@
 .ln-shell.game-world .dash-content .ln-draft-note .small-action {
   font-family: var(--ln-body);
 }
+/* Ciclo 16: inscritos do contrato e a ficha de cada um, só para ler. */
+.ln-shell .ln-enrolled {
+  margin: 24px 0;
+  padding: 20px 0 16px;
+  border-block: 1px solid var(--ln-line-strong);
+  position: relative;
+}
+.ln-shell .ln-enrolled::before {
+  content: "";
+  position: absolute;
+  top: -5px;
+  left: 4px;
+  width: 9px;
+  height: 9px;
+  background: var(--ln-brass);
+  transform: rotate(45deg);
+}
+.ln-shell.game-world .dash-content .ln-enrolled > h3 {
+  margin: 0 0 8px;
+  overflow-wrap: anywhere;
+}
+.ln-shell .ln-enrolled ul {
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.ln-shell .ln-enrolled li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 20px;
+  padding: 14px 0;
+  border-top: 1px solid var(--ln-line);
+}
+.ln-shell .ln-enrolled li > div:first-child {
+  flex: 1 1 260px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ln-shell .ln-enrolled li strong {
+  font: 600 18px/1.3 var(--ln-display);
+  color: var(--ln-text);
+}
+.ln-shell.game-world .dash-content .ln-enrolled p {
+  margin: 2px 0 0;
+  font: 400 17px/1.45 var(--ln-body);
+  color: var(--ln-text-2);
+}
+.ln-shell.game-world .dash-content .ln-enrolled .ln-enrolled-missing {
+  color: var(--ln-warn);
+}
+.ln-shell.game-world .dash-content .ln-enrolled .ln-enrolled-queue {
+  margin-top: 12px;
+}
+.ln-shell .ln-enrolled .ln-ui-button {
+  min-height: 44px;
+}
+.ln-shell .ln-enrolled li > .ln-ui-button-wrap {
+  margin-left: auto;
+}
+.ln-shell .ln-enrolled .ln-ui-notice {
+  margin: 12px 0;
+}
+.ln-shell .ln-enrolled .ln-ui-notice .ln-ui-button-wrap {
+  margin-top: 10px;
+}
+.ln-shell .ln-enrolled-dialog {
+  width: min(960px, calc(100vw - 32px));
+  max-width: none;
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+  padding: 0 24px 24px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--ln-bg);
+  color: var(--ln-text);
+  border: 1px solid var(--ln-line-strong);
+  border-radius: var(--ln-panel-radius);
+}
+.ln-enrolled-dialog::backdrop {
+  background: color-mix(in srgb, var(--ln-bg) 80%, transparent);
+}
+.ln-enrolled-dialog > header {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 0 12px;
+  background: var(--ln-bg);
+  border-bottom: 1px solid var(--ln-line-strong);
+}
+.ln-enrolled-dialog > header h2 {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ln-enrolled-dialog > header .ln-ui-button-wrap {
+  flex: none;
+}
+.ln-enrolled-identity {
+  display: grid;
+  gap: 8px;
+  padding-top: 16px;
+}
+@media (max-width: 640px) {
+  .ln-shell .ln-enrolled-dialog {
+    width: 100vw;
+    height: 100dvh;
+    max-height: none;
+    margin: 0;
+    padding: 0 16px 24px;
+    border: 0;
+    border-radius: 0;
+  }
+  .ln-enrolled-dialog > header h2 {
+    font-size: 22px;
+  }
+}

@@ -7,23 +7,12 @@ import { selectedRouteId } from "../../app/routes";
 import type { Char, Data } from "../../lib/types";
 import { useFeature, usePortalData } from "../../lib/queries";
 import { guildRpc, invalidateAction } from "../../lib/rpc";
-import { peg, sheetFields } from "../../lib/rules";
+import { peg } from "../../lib/rules";
 import { fmt, money, plural, field, n } from "../../lib/format";
-import {
-  abilities,
-  abilityShort,
-  skills,
-  modifier,
-  proficiencyBonus,
-  skillBonus,
-  signed,
-  parseSkills,
-  parseSavingThrows,
-} from "../../lib/sheet";
+import { abilities, abilityShort } from "../../lib/sheet";
 import {
   Button,
   Card,
-  StatTile,
   Tabs,
   Notice,
   EmptyState,
@@ -34,6 +23,13 @@ import {
 import { RecordError } from "../../components/ui/LanternaRecords";
 import { hasDraft } from "../../lib/draftKey";
 import { keepBasis } from "../../lib/evolutionBasis";
+import {
+  AbilityStats,
+  CombatStats,
+  Fields,
+  SaveList,
+  SkillList,
+} from "./SheetParts";
 import { CharacterEditor } from "./CharacterEditor";
 import { Backpack } from "./Backpack";
 import { CharacterCreation } from "./CharacterCreation";
@@ -107,20 +103,6 @@ function Creation({
     </Card>
   );
 }
-function Fields({ char, keys }: { char: Char; keys: string[] }) {
-  return (
-    <div className="ln-sheet-fields">
-      {keys.map((key) => (
-        <div key={key}>
-          <h4>{sheetFields.find(([k]) => k === key)?.[1]}</h4>
-          <p className="ln-preserve">
-            {char.sheet_details?.[key] || "Não registrado"}
-          </p>
-        </div>
-      ))}
-    </div>
-  );
-}
 function CharacterRead({
   char,
   data,
@@ -136,9 +118,6 @@ function CharacterRead({
 }) {
   const itemUse = useFeature({ uid: char.owner_id, role }, "item_use");
   const [tab, setTab] = useState("Visão geral");
-  const d = char.sheet_details || {},
-    training = parseSkills(d.skills || ""),
-    saves = parseSavingThrows(d.saving_throws || "");
   const next = peg[char.level],
     previous = peg[Math.max(0, char.level - 1)] ?? 0,
     remaining = next === undefined ? 0 : Math.max(0, next - char.peg),
@@ -154,8 +133,6 @@ function CharacterRead({
       (r) =>
         r.character_id === char.id && ["attended", "absent"].includes(r.status),
     );
-  const hp = Number(d.hp_current),
-    hpMax = Number(d.hp_max);
   const route = "/personagens/" + encodeURIComponent(char.id);
   return (
     <div className="ln-character-record">
@@ -215,41 +192,8 @@ function CharacterRead({
         </Notice>
       )}
       <EvolutionSlot char={char} uid={char.owner_id} role={role} />
-      <div className="ln-combat-grid">
-        <StatTile
-          label="Pontos de vida"
-          value={(d.hp_current || "—") + " / " + (d.hp_max || "—")}
-        >
-          {hpMax > 0 && Number.isFinite(hp) && (
-            <progress
-              aria-label="Pontos de vida"
-              value={Math.max(0, Math.min(hp, hpMax))}
-              max={hpMax}
-            />
-          )}
-        </StatTile>
-        <StatTile label="Classe de armadura" value={d.armor_class || "—"} />
-        <StatTile
-          label="Iniciativa"
-          value={d.initiative || signed(modifier(char.abilities[1] ?? 10))}
-        />
-        <StatTile label="Deslocamento" value={d.speed || "—"} />
-        <StatTile
-          label="Proficiência"
-          value={signed(proficiencyBonus(char.level))}
-        />
-      </div>
-      <div className="ln-ability-grid">
-        {abilities.map((ability, i) => (
-          <StatTile
-            key={ability}
-            label={ability}
-            value={signed(modifier(char.abilities[i] ?? 10))}
-            detail={char.abilities[i] ?? 10}
-            highlight={!!saves.trained[ability]}
-          />
-        ))}
-      </div>
+      <CombatStats char={char} />
+      <AbilityStats char={char} />
       <Tabs
         label="Seções da ficha"
         items={tabs}
@@ -262,41 +206,7 @@ function CharacterRead({
             <div>
               <Card>
                 <h3>Perícias</h3>
-                <div className="ln-training-list">
-                  {skills.map(([name, i]) => (
-                    <div className="ln-training-row" key={name}>
-                      <span
-                        className={
-                          training.trained[name] ? "ln-skill-trained" : ""
-                        }
-                      >
-                        {training.trained[name] === "expert"
-                          ? "★"
-                          : training.trained[name]
-                            ? "●"
-                            : "○"}{" "}
-                        {name}
-                        <small>{abilityShort[i]}</small>
-                      </span>
-                      <strong>
-                        {signed(
-                          skillBonus(
-                            char.abilities[i] ?? 10,
-                            char.level,
-                            !!training.trained[name],
-                            training.trained[name] === "expert",
-                          ),
-                        )}
-                      </strong>
-                    </div>
-                  ))}
-                </div>
-                {training.other && (
-                  <>
-                    <h4>Outras anotações de perícias</h4>
-                    <p className="ln-preserve">{training.other}</p>
-                  </>
-                )}
+                <SkillList char={char} />
               </Card>
               <Card>
                 <h3>Características</h3>
@@ -309,29 +219,7 @@ function CharacterRead({
             <div>
               <Card>
                 <h3>Testes de resistência</h3>
-                <div className="ln-training-list">
-                  {abilities.map((ability, i) => (
-                    <div className="ln-training-row" key={ability}>
-                      <span
-                        className={
-                          saves.trained[ability] ? "ln-skill-trained" : ""
-                        }
-                      >
-                        {saves.trained[ability] ? "●" : "○"} {ability}
-                      </span>
-                      <strong>
-                        {signed(
-                          skillBonus(
-                            char.abilities[i] ?? 10,
-                            char.level,
-                            !!saves.trained[ability],
-                          ),
-                        )}
-                      </strong>
-                    </div>
-                  ))}
-                </div>
-                {saves.other && <p className="ln-preserve">{saves.other}</p>}
+                <SaveList char={char} />
               </Card>
               <Card>
                 <h3>Progressão</h3>

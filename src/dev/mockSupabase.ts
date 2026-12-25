@@ -17,6 +17,7 @@ export function createMockSupabase() {
     scenario === "c8_gm" ||
     scenario === "c9_gm" ||
     scenario === "c11_gm" ||
+    scenario === "c16_gm" ||
     ["r4_gm", "r4_gm_reward", "r4_gm_no_credits", "r4_gm_past_due"].includes(
       scenario,
     )
@@ -854,6 +855,72 @@ export function createMockSupabase() {
       peg_awarded: 0,
       gold_awarded_cp: 0,
     });
+  }
+  // Ciclo 16: inscritos do mestre, com ficha completa, incompleta e fila de espera.
+  if (scenario === "c16_gm") {
+    Object.assign(missions[0], { gm_id: uid, booked: 3, capacity: 3 });
+    Object.assign(missions[1], { gm_id: uid, booked: 0 });
+    rows.guild_reservations = [];
+    const enroll = (n: number, name: string, review: string, extra: Row) => {
+      const owner_id = "mock-c16-" + n;
+      members.push({ id: owner_id, display_name: "Jogador " + n, role: "player" });
+      rows.guild_characters.push({
+        ...character(owner_id + "-char", name, 2, review, owner_id),
+        ...extra,
+      });
+      return { owner_id, character_id: owner_id + "-char" };
+    };
+    const booked = [
+      enroll(1, "Ayla Ventobravo", "approved", {
+        ancestry: "Meio-elfa",
+        class_name: "Maga",
+        subclass: "Escola de Evocação",
+        background: "Sábia",
+        abilities: [8, 14, 13, 17, 12, 10],
+        sheet_details: {
+          ...details,
+          hp_current: "9",
+          hp_max: "14",
+          armor_class: "12",
+          saving_throws: "Inteligência, Sabedoria",
+          skills: "Arcanismo (especialista), História, Percepção",
+          spells: "Truques: Luz, Raio de Fogo\n1º nível: Mísseis Mágicos, Escudo Arcano",
+          spell_slots: "1º nível: 3",
+          equipment: "Grimório, bordão, bolsa de componentes",
+          features: "Recuperação Arcana\nVisão no escuro",
+          languages: "Comum, Élfico, Dracônico",
+        },
+      }),
+      enroll(2, "Bento", "pending", {
+        sheet_details: { equipment: "Machado e escudo" },
+      }),
+      enroll(3, "Caetana das Colinas de Pedra Negra", "changes_requested", {
+        ancestry: "Anã",
+        class_name: "Clériga",
+        review_comment: "Confira a CA.",
+      }),
+    ];
+    booked.forEach((row, i) =>
+      rows.guild_reservations.push({
+        id: "mock-c16-res-" + i,
+        mission_id: missions[0].id,
+        ...row,
+        status: "reserved",
+        peg_awarded: 0,
+        gold_awarded_cp: 0,
+      }),
+    );
+    for (const [n, name] of [
+      [4, "Dario"],
+      [5, "Elora"],
+    ] as const)
+      rows.guild_waitlist.push({
+        id: "mock-c16-wait-" + n,
+        mission_id: missions[0].id,
+        ...enroll(n, name, "approved", {}),
+        status: "waiting",
+        created_at: date(-1),
+      });
   }
   // Ciclo 6: mirrors the balance triggers. Every change of gold or PEG goes through here.
   let ledgerId = 0;
@@ -2192,6 +2259,26 @@ export function createMockSupabase() {
           : [];
       if (["guild_credits", "guild_ledger"].includes(table) && !isAdmin())
         result = result.filter((row) => row.owner_id === uid);
+      // Mirrors reservations_read, waitlist_read and characters_read: own rows, everything for
+      // the administration and, for a GM, only what belongs to their contracts.
+      if (!isAdmin()) {
+        const mine = (missionId: string) =>
+          role === "gm" &&
+          rows.guild_missions.some((m) => m.id === missionId && m.gm_id === uid);
+        if (["guild_reservations", "guild_waitlist"].includes(table))
+          result = result.filter(
+            (row) => row.owner_id === uid || mine(row.mission_id),
+          );
+        if (table === "guild_characters")
+          result = result.filter(
+            (row) =>
+              row.owner_id === uid ||
+              // The waitlist does not open the sheet; a reservation does.
+              rows.guild_reservations.some(
+                (r) => r.character_id === row.id && mine(r.mission_id),
+              ),
+          );
+      }
       // Super ADM without a verified factor reads nothing but the own profile.
       if (table !== "profiles" && missingFactor()) result = [];
       if (table === "guild_session_info")
