@@ -5,7 +5,7 @@
 -- Aplique ANTES do front do ciclo 7: o servidor antigo ignora "bonus" e "details" sem avisar.
 -- A transação é controlada pelo executor da migração.
 --
--- Reversão: reaplicar private.guild_action do ciclo 6 (20261227120000) e private.guild_extra e
+-- Reversão: reaplicar private.guild_action do ciclo 6 (20261225124603) e private.guild_extra e
 -- private.guild_reservation_notice do ciclo 5 (20261225002948). Colunas, gatilho e funções
 -- auxiliares podem ficar; os atributos já aumentados continuam válidos.
 
@@ -14,7 +14,7 @@ do $$
 begin
  if to_regprocedure('private.guild_feature(text)') is null
     or position('purchase_refund' in pg_get_functiondef('private.guild_action(text,jsonb)'::regprocedure))=0 then
-   raise exception 'Ciclo 7 não aplicado: falta a migração do ciclo 6 (20261227120000). Nada foi alterado.';
+   raise exception 'Ciclo 7 não aplicado: falta a migração do ciclo 6 (20261225124603). Nada foi alterado.';
  end if;
  if exists(select 1 from pg_attribute where attrelid='public.guild_characters'::regclass and attname in ('ability_increases','review_comment') and not attisdropped) then
    raise exception 'Ciclo 7 não aplicado: os aumentos de atributo já existem neste banco. Nada foi alterado.';
@@ -80,7 +80,7 @@ revoke all on function private.guild_sheet_check(jsonb) from public,anon,authent
 revoke all on function private.guild_clip(text) from public,anon,authenticated;
 
 -- 3. Criar personagem e aumentar atributos -----------------------------------
--- Cópia da definição do ciclo 6 (20261227120000); muda só "character_create" e acrescenta
+-- Cópia da definição do ciclo 6 (20261225124603); muda só "character_create" e acrescenta
 -- "ability_apply".
 CREATE OR REPLACE FUNCTION private.guild_action(a text, b jsonb)
  RETURNS jsonb
