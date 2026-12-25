@@ -116,3 +116,30 @@ Uma rodada por vez, nesta ordem.
 - **Problema:** não há canal do contrato nem chamado de suporte.
 - Valor: combinar a mesa e pedir ajuda no site. · Esforço G · Risco: privacidade e moderação.
 - **Aceite:** só participantes e o mestre leem o canal; só o autor e a staff leem o chamado.
+
+## Jogador 100% redondo (levantado em 25/12/2026)
+
+Feito por leitura do código, a pedido do Guilherme. Entra depois do mural, da economia e do personagem.
+
+**Fazer já (sem decisão pendente):**
+1. Aviso ao jogador quando recebe falta, sem citar bloqueio, com o caminho para pedir correção.
+2. Textos da reserva: data-limite das 48 h, perda do crédito por falta e renovação automática do crédito (`contractAction.ts` ainda diz que a administração lança).
+3. Comentário na revisão da ficha, visível na ficha e na mensagem.
+4. Reler mensagens e contratos ao voltar para a aba.
+5. Página "Como funciona" e passos do primeiro acesso.
+6. "Já joguei" no mural e link nos avisos.
+7. Adicionar à agenda, com "horário de Brasília".
+
+**Esperam decisão do Guilherme (padrão sugerido):**
+1. Link da chamada e instruções da sessão, só para inscritos e mestre (sim).
+2. Duas mesas no mesmo horário (não pode).
+3. Desistir com menos de 48 h (libera a vaga, sem devolver o crédito).
+4. Aposentar personagem (sim) e excluir só o que nunca jogou nem comprou.
+5. Inscritos veem personagem, classe e nível uns dos outros (sim).
+6. Usar item da mochila (jogador marca "usei").
+7. Mudar só os PV atuais não pede nova revisão (sim).
+8. Saída da Guilda e dados pessoais: texto e regra com a chefia.
+
+**Preparar para a parte do mestre:** situação do personagem (ativo, aposentado, morto), tabela própria para informações privadas da sessão, movimentos de item com origem, e regra para remarcar sessão com reservas.
+
+**Pronto quando:** conta nova chega à primeira reserva sem ajuda; toda mudança em crédito, vaga, ouro, PEG ou ficha gera mensagem com motivo; o jogador sabe custo e prazo antes de confirmar, e hora, acesso e o que levar antes da sessão; vê presença, recompensa, crônica e extrato depois; e um jogador real percorreu tudo no site no ar.
