@@ -1,10 +1,15 @@
 import { useEffect, useRef } from "react";
 import { useLocation } from "react-router";
-import { useChat, useMessageAction } from "../../lib/conversation";
+import {
+  useCanReport,
+  useChat,
+  useMessageAction,
+} from "../../lib/conversation";
 import { limits } from "../../lib/messages";
 import { messageDraftKey } from "../../lib/messageDraft";
-import { Notice } from "../../components/ui";
+import { Button, Notice } from "../../components/ui";
 import { Composer } from "./Composer";
+import { useReport } from "./Report";
 import { Thread, ThreadStatus } from "./Thread";
 /** Conversa entre o mestre e quem tem reserva. Use `key` com o contrato. */
 export function ContractChat({
@@ -20,6 +25,8 @@ export function ContractChat({
     chat = useChat(scope, missionId),
     sending = useMessageAction(scope),
     deleting = useMessageAction(scope),
+    canReport = useCanReport(scope),
+    report = useReport(scope, missionId),
     heading = useRef<HTMLHeadingElement>(null),
     { hash, key } = useLocation();
   const { data } = chat,
@@ -38,6 +45,19 @@ export function ContractChat({
         Só o mestre e quem tem reserva neste contrato leem esta conversa,
         inclusive quem entrar depois.
       </p>
+      {canReport && (
+        <div className="ln-report-entry">
+          <p>
+            A administração não lê esta conversa, a não ser que alguém a
+            denuncie. Mensagem apagada some daqui, mas continua guardada para
+            esse caso.
+          </p>
+          <Button variant="ghost" onClick={() => report.start()}>
+            Denunciar a conversa
+          </Button>
+        </div>
+      )}
+      {report.view}
       <ThreadStatus what="a conversa" loaded={!!data} {...chat} />
       {data && (
         <>
@@ -62,6 +82,7 @@ export function ContractChat({
                   }
                 : undefined
             }
+            onReport={canReport ? report.start : undefined}
           />
           {deleting.error && <Notice alert>{deleting.error}</Notice>}
           {data.info === "write" ? (

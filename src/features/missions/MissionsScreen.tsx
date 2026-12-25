@@ -52,6 +52,7 @@ import { reservationNotes } from "../../lib/reservationRules";
 import { termsPath } from "../../lib/terms";
 import { Party, SessionDetails } from "./SessionDetails";
 import { ContractChat } from "../messages/ContractChat";
+import { FormerChat } from "../messages/Report";
 import { closedChapter, muralChapters } from "../../lib/muralChapters";
 import {
   hasSessionLevel,
@@ -900,6 +901,18 @@ export function MissionsScreen({
                     missionId={current.id}
                   />
                 )}
+                {chat &&
+                  !reservation &&
+                  !(staff && current.gm_id === uid) &&
+                  (current.gm_id === uid ||
+                    reservations.some((r) => r.mission_id === current.id)) && (
+                    <FormerChat
+                      key={"saiu-" + current.id}
+                      uid={uid}
+                      role={profile.role}
+                      missionId={current.id}
+                    />
+                  )}
               </div>
             </article>
           ) : (

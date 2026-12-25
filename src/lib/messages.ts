@@ -4,12 +4,38 @@ export type Message = {
   id: number;
   author: string | null;
   mine: boolean;
-  /** Nulo quando a mensagem foi apagada. */
+  /** Nulo quando a mensagem foi apagada, menos na leitura de uma denúncia. */
   body: string | null;
   created_at: string;
   deleted_at: string | null;
   from_gm?: boolean;
   from_staff?: boolean;
+  /** Só na leitura de uma denúncia. */
+  reported?: boolean;
+  account?: string;
+  account_email?: string | null;
+};
+/** Presente no chamado aberto por uma denúncia. */
+export type Complaint = {
+  mission_id: string;
+  mission: string;
+  /** Nulo: a denúncia é sobre a conversa inteira. */
+  message_id: number | null;
+  /** Falso: toda a administração participa do contrato, e ninguém pode atender. */
+  staffed: boolean;
+  can_read: boolean;
+};
+export type ComplaintPage = {
+  messages: Message[];
+  next: number | null;
+  reported: Message | null;
+};
+export type ComplaintRead = {
+  id: number;
+  reader: string;
+  reader_email: string | null;
+  mine: boolean;
+  read_at: string;
 };
 export type Ticket = {
   id: string;
@@ -21,6 +47,9 @@ export type Ticket = {
   answered: boolean;
   created_at: string;
   updated_at: string;
+  /** Ausentes no banco anterior ao ciclo 11. */
+  author_email?: string | null;
+  complaint?: Complaint | null;
 };
 /** O servidor manda da mais nova para a mais antiga; `next` é o `before` seguinte. */
 export type Page<Info> = {
@@ -104,6 +133,38 @@ export const markDeleted = <Info>(
   ...old,
   messages: old.messages.map((m) => (m.id === id ? erased(m) : m)),
 });
+
+/** Cada registro de leitura vale no máximo isto. */
+const readingLimit = 15 * 60000;
+/**
+ * Quanto falta para a leitura registrada vencer. Com o relógio do aparelho errado, vale
+ * o prazo cheio: quem decide é o servidor, que recusa depois dele.
+ */
+export function readingTime(until: string | undefined, now = Date.now()) {
+  const left = Date.parse(until ?? "") - now;
+  return left > 0 && left <= readingLimit ? left : readingLimit;
+}
+/** Conversa denunciada, da mais antiga à mais nova. O texto das apagadas continua. */
+export const complaintMessages = (pages: ComplaintPage[]): Message[] =>
+  pages.flatMap((p) => p.messages).reverse();
+/**
+ * Contratos cuja conversa a pessoa pode denunciar, do mais recente ao mais antigo: os que
+ * mestrou e os que reservou, mesmo que tenha saído ou que o contrato tenha sido cancelado.
+ */
+export function reportableMissions<
+  M extends { id: string; gm_id: string; starts_at: string },
+>(
+  missions: M[],
+  reservations: { mission_id: string; owner_id: string }[],
+  uid: string,
+): M[] {
+  const joined = new Set(
+    reservations.filter((r) => r.owner_id === uid).map((r) => r.mission_id),
+  );
+  return missions
+    .filter((m) => m.gm_id === uid || joined.has(m.id))
+    .sort((a, b) => Date.parse(b.starts_at) - Date.parse(a.starts_at));
+}
 
 export const authorName = (m: Message) => m.author || "Membro da Guilda";
 /** O que o leitor de tela ouve quando chega algo: só o que é novo. */
