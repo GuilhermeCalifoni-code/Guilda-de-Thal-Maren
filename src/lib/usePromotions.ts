@@ -59,7 +59,8 @@ function useTurn(reading: PromotionReading | undefined, reread: () => unknown) {
 }
 /**
  * Preços do mercado. Desligada ou sem a migração, vale o desconto permanente e nada mais é
- * lido. Ligada, a compra só é oferecida com a última leitura das promoções bem-sucedida.
+ * lido. Enquanto o servidor não responde, também: ninguém espera para ver o mercado, e ele
+ * recusa um valor diferente do que cobra. Se a leitura falha, a compra espera outra.
  */
 export function useMarketPrices(scope: Scope) {
   const on = useFeatureAnswer(scope, "promotions"),
@@ -72,13 +73,16 @@ export function useMarketPrices(scope: Scope) {
     });
   useSwitchCheck(scope, query.error);
   const reading = on ? query.data : undefined,
-    redraw = useTurn(reading, query.refetch);
+    redraw = useTurn(reading, query.refetch),
+    // Nova tentativa depois de uma falha: ainda não há preço em que confiar.
+    known =
+      on !== true || !!reading || (query.isPending && !query.errorUpdateCount);
   return {
     on: on === true,
     /** Há preço para mostrar. */
-    known: on === false || !!reading,
-    /** O preço mostrado foi conferido e pode ser cobrado. */
-    confirmed: on === false || (!!reading && !query.isError),
+    known,
+    /** Dá para comprar pelo preço mostrado. */
+    confirmed: known && !(on && query.isError),
     failed: on === true && query.isError,
     offer: (item: Item) =>
       offerOf(item, reading, reading ? serverTime(reading) : 0),

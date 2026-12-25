@@ -154,13 +154,19 @@ export async function invalidateAction(
     ["purchase_refund", "reserve", "wait_join", "buy"].includes(action) ||
     playerActions.includes(action) ||
     promotionActions.includes(action)
-  )
-    await client.invalidateQueries({ queryKey: ["guild-features", uid, role] });
-  await Promise.all(
+  ) {
+    const reading = client.invalidateQueries({
+      queryKey: ["guild-features", uid, role],
+    });
+    // A compra já foi respondida: não espera por uma leitura opcional.
+    if (action !== "buy") await reading;
+  }
+  const others = Promise.all(
     (alsoRead[action] ?? []).map((key) =>
       client.invalidateQueries({ queryKey: [key, uid, role] }),
     ),
   );
+  if (action !== "buy") await others;
   await Promise.all(
     [...keys].map((key) =>
       client.invalidateQueries({ queryKey: resourceKey({ uid, role }, key) }),

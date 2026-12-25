@@ -6,7 +6,7 @@ Versões anteriores estão no `README.md` e nos relatórios em `docs/`.
 
 ### Pronto e desligado
 Nada disto aparece no site até a migração `20261231120000` entrar no banco e o Guilherme mandar ligar o interruptor `promotions`.
-- **Mercado:** o item em promoção mostra o preço cheio riscado, o desconto e até quando vale. O preço muda na hora em que o prazo vira, pela hora do servidor. Se mudar com a confirmação aberta, a pessoa vê e aceita o preço novo antes de comprar.
+- **Mercado:** o item em promoção mostra o preço cheio riscado, o desconto e até quando vale. O preço muda na hora em que o prazo vira, pela hora do servidor. Se mudar com a confirmação aberta, a pessoa marca que aceita o preço novo antes de comprar.
 - Vale o maior desconto entre a promoção e o permanente, sem somar.
 - Se as promoções não puderem ser consultadas, o mercado explica e segura as compras até conseguir.
 - **Administração:** em "Promoções do mercado", criar com prévia do preço, ver ativas, agendadas e encerradas, e encerrar antes do prazo. Horários de Brasília.

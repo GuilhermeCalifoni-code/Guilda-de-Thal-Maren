@@ -99,7 +99,9 @@ export function MarketScreen({
     [selected, setSelected] = useState(""),
     [onSale, setOnSale] = useState(false),
     // O preço que a pessoa viu ao abrir a confirmação; nulo com ela fechada.
-    [seen, setSeen] = useState<number | null>(null);
+    [seen, setSeen] = useState<number | null>(null),
+    // O preço novo que ela aceitou, se ele mudou com a confirmação aberta.
+    [accepted, setAccepted] = useState<number | null>(null);
   const confirm = seen !== null,
     saleOnly = onSale && prices.on;
   const { busy, run } = useLanternaAction(uid, profile.role);
@@ -165,10 +167,29 @@ export function MarketScreen({
     if (button.disabled) title?.focus();
     else button.focus();
   }, [confirm, busy, selected]);
-  const priceChanged = confirm && !!offer && offer.price !== seen;
+  const priceChanged = confirm && !!offer && offer.price !== seen,
+    blocked =
+      reason ??
+      (priceChanged && accepted !== offer.price
+        ? "Aceite o preço novo para comprar."
+        : undefined);
+  // O botão focado foi desativado: o foco vai para o que a pessoa pode fazer agora.
+  useEffect(() => {
+    const dialog = document.querySelector(".ln-market .ln-ui-dialog[open]");
+    if (
+      confirm &&
+      blocked &&
+      dialog &&
+      !dialog.querySelector(":is(button, input):enabled:focus")
+    )
+      dialog
+        .querySelector<HTMLElement>(":is(button, input):enabled")
+        ?.focus({ preventScroll: true });
+  }, [confirm, blocked]);
   const closePurchase = () => {
     returnPurchaseFocus.current = selected;
     setSeen(null);
+    setAccepted(null);
   };
   const retryPrices = async (button: HTMLElement) => {
     const title = button
@@ -441,23 +462,20 @@ export function MarketScreen({
       {confirm && item && offer && char && (
         <ConfirmDialog
           title="Confirmar aquisição"
-          confirm={
-            priceChanged ? "Continuar por " + money(offer.price) : "Comprar"
-          }
-          blocked={reason}
+          confirm="Comprar"
+          blocked={blocked}
           onClose={closePurchase}
           onConfirm={() => {
-            // Primeiro a pessoa aceita o preço novo; só o clique seguinte compra.
-            if (priceChanged) return setSeen(offer.price);
             // O prazo pode ter virado entre o último desenho e o clique.
-            if (prices.offer(item).price !== seen) return prices.redraw();
+            if (blocked || prices.offer(item).price !== offer.price)
+              return prices.redraw();
             closePurchase();
             void run(
               "buy",
               {
                 item_id: item.id,
                 character_id: char.id,
-                expected_price_cp: seen,
+                expected_price_cp: offer.price,
               },
               {
                 message: item.name + " foi para a mochila de " + char.name,
@@ -491,6 +509,20 @@ export function MarketScreen({
             <p>
               Dá para devolver em até 24 horas, se o personagem não jogar antes.
             </p>
+          )}
+          {/* Aceitar e comprar são controles diferentes, em lugares diferentes: repetir
+              o clique ou a tecla num deles nunca aciona o outro. */}
+          {priceChanged && !reason && (
+            <label className="ln-r3-check">
+              <input
+                type="checkbox"
+                checked={accepted === offer.price}
+                onChange={(e) =>
+                  setAccepted(e.target.checked ? offer.price : null)
+                }
+              />
+              Aceito o preço novo, {money(offer.price)}
+            </label>
           )}
         </ConfirmDialog>
       )}

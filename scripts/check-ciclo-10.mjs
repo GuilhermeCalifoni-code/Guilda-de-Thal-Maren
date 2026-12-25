@@ -39,6 +39,9 @@ const patch = () => {
       window.__calls.push({ name, ...args });
       if (window.__fail === name)
         return { data: null, error: { code: "", message: "fetch failed" } };
+      // Resposta pendurada até o roteiro soltar.
+      while (window.__hang === name)
+        await new Promise((r) => requestAnimationFrame(r));
       const result = await rpc(name, args);
       if (name === "guild_promotions" && result.data && window.__change)
         window.__change(result.data);
@@ -280,6 +283,7 @@ try {
         });
         await card(page, "Amuleto da aurora").click();
         await button(page, "Comprar por 2,5 PO").click();
+        await dialog(page).getByRole("button", { name: "Comprar" }).focus();
         const reads = (await calls(page, "guild_promotions")).length;
         await page.clock.fastForward(2 * 3600000 + 2000);
         await expect(dialog(page).getByRole("alert")).toHaveText(
@@ -289,12 +293,29 @@ try {
           reads,
         );
         await shot(page, "mercado-preco-mudou", 390, false);
-        await button(page, "Continuar por 25 PO").click();
+        const buy = dialog(page).getByRole("button", {
+            name: "Comprar",
+            exact: true,
+          }),
+          accept = page.getByLabel("Aceito o preço novo, 25 PO");
+        await expect(accept).toBeFocused();
+        await expect(buy).toBeDisabled();
+        // Repetir o gesto que aceita nunca compra: Enter seguido, clique e toque duplos.
+        for (let n = 0; n < 4; n++) await page.keyboard.down("Enter");
+        await page.keyboard.up("Enter");
+        await accept.dblclick();
+        const box = await accept.boundingBox();
+        for (let n = 0; n < 2; n++)
+          await page.mouse.click(box.x + 10, box.y + 10);
         expect(await buys(page)).toHaveLength(0);
-        const buy = dialog(page)
-          .last()
-          .getByRole("button", { name: "Comprar", exact: true });
-        await expect(buy).toBeFocused();
+        await accessible(page, ".ln-ui-dialog[open]");
+        await assertViewport(page, "preço novo 390");
+        await accept.setChecked(false);
+        await accept.focus();
+        await page.keyboard.press("Space");
+        await expect(accept).toBeChecked();
+        await expect(accept).toBeFocused();
+        expect(await buys(page)).toHaveLength(0);
         await buy.click();
         await expect(
           page.getByText("Amuleto da aurora foi para a mochila"),
@@ -302,6 +323,94 @@ try {
         expect((await buys(page)).map((c) => c.b.expected_price_cp)).toEqual([
           2500,
         ]);
+        await close(page);
+      },
+    );
+  /** Aceite antigo ou novo: dois cliques seguidos onde a pessoa aceita o preço. */
+  const twice = () =>
+    section("clique duplo no aceite do preço novo não compra", async () => {
+      const page = await open(1440, "/mercado", "c10_player", { clock: true });
+      await card(page, "Amuleto da aurora").click();
+      await button(page, "Comprar por 2,5 PO").click();
+      await page.clock.fastForward(2 * 3600000 + 2000);
+      await expect(dialog(page).getByRole("alert")).toBeVisible();
+      await dialog(page)
+        .locator("input, button.ln-ui-primary")
+        .first()
+        .dblclick();
+      await page.clock.fastForward(3000);
+      expect(await buys(page)).toHaveLength(0);
+      await expect(dialog(page)).toBeVisible();
+      await close(page);
+    });
+  const hangs = {
+    guild_features: () => (window.__hang = "guild_features"),
+    guild_promotions: () => (window.__hang = "guild_promotions"),
+  };
+  const slowOff = () =>
+    section(
+      "desligado e interruptores pendurados: lista e compra na hora",
+      async () => {
+        const page = await open(390, "/mercado", "c10_off", {
+          before: () => (window.__hang = "guild_features"),
+        });
+        await expect(page.locator(".ln-r3-item")).toHaveCount(6);
+        await expect(page.getByLabel("Em promoção")).toHaveCount(0);
+        await card(page, "Poção de cura").click();
+        await button(page, "Comprar por 13,5 PO").click();
+        await dialog(page).getByRole("button", { name: "Comprar" }).click();
+        await expect(page.getByText("foi para a mochila")).toBeVisible();
+        await expect(buyFor(page)).toBeEnabled();
+        await close(page);
+      },
+    );
+  const slowOn = () =>
+    section(
+      "ligado e resposta lenta: preço da promoção entra e pede aceite",
+      async () => {
+        for (const name of ["guild_features", "guild_promotions"]) {
+          const page = await open(1440, "/mercado", "c10_player", {
+            before: hangs[name],
+          });
+          await expect(page.locator(".ln-r3-item")).toHaveCount(6);
+          await expect(card(page, "Espada longa").locator("del")).toHaveCount(
+            0,
+          );
+          await card(page, "Espada longa").click();
+          await button(page, "Comprar por 5 PO").click();
+          const buy = dialog(page).getByRole("button", { name: "Comprar" });
+          await buy.focus();
+          await page.evaluate(() => (window.__hang = ""));
+          await expect(dialog(page).getByRole("alert")).toHaveText(
+            "O preço mudou de 5 PO para 3,5 PO.",
+          );
+          await expect(buy).toBeDisabled();
+          await page.getByLabel("Aceito o preço novo, 3,5 PO").check();
+          await buy.click();
+          await expect(page.getByText("foi para a mochila")).toBeVisible();
+          expect((await buys(page)).map((c) => c.b.expected_price_cp)).toEqual([
+            350,
+          ]);
+          await close(page);
+        }
+      },
+    );
+  // Limite conhecido: sem os interruptores não dá para saber se há promoção. O servidor
+  // recusa o preço cheio, a tela pergunta de novo e se corrige.
+  const switchError = () =>
+    section(
+      "ligado e interruptores em erro: nada é cobrado errado e a tela se corrige",
+      async () => {
+        const page = await open(1440, "/mercado", "c10_player", {
+          before: () => (window.__fail = "guild_features"),
+        });
+        await card(page, "Espada longa").click();
+        await button(page, "Comprar por 5 PO").click();
+        await page.evaluate(() => (window.__fail = ""));
+        await dialog(page).getByRole("button", { name: "Comprar" }).click();
+        await expect(page.getByText("Preço alterado")).toBeVisible();
+        await expect(button(page, "Comprar por 3,5 PO")).toBeEnabled();
+        await expect(page.getByText("foi para a mochila")).toHaveCount(0);
         await close(page);
       },
     );
@@ -353,7 +462,11 @@ try {
         });
         await page.clock.fastForward(61000);
         // O preço cheio não cabe na bolsa: nem dá para continuar.
-        await expect(button(page, "Continuar por 25 PO")).toBeDisabled();
+        await expect(
+          dialog(page).getByRole("button", { name: "Comprar", exact: true }),
+        ).toBeDisabled();
+        await expect(page.getByLabel(/^Aceito/)).toHaveCount(0);
+        await expect(button(page, "Voltar")).toBeFocused();
         await expect(dialog(page)).toContainText("Faltam 15 PO.");
         await button(page, "Voltar").click();
         await expect(sheet(page)).toContainText("Faltam 15 PO.");
@@ -614,6 +727,10 @@ try {
     early,
     purchase,
     clockSkew,
+    twice,
+    slowOff,
+    slowOn,
+    switchError,
     pages,
     ...same,
   ];
