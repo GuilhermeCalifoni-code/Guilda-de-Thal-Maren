@@ -1,12 +1,14 @@
 # Backlog — Guilda de Thal'Maren
 
-Atualizado em 24/12/2026, no ciclo 4. Banco de produção, Vercel e painel do Supabase não foram consultados.
+Atualizado em 25/12/2026. Plano da Vercel e painel do Supabase não foram conferidos.
 
 Legenda: esforço P/M/G · prioridade P0 (mais urgente) a P3. "Migração" significa arquivo no repositório; aplicar só com o ok do Guilherme.
 
 ## 1. Entregue, falta concluir
 
-- Rodada 4 e ciclos 1 a 4 estão em produção (V0.14.0), com banco e Edge Function.
+- Rodada 4 e ciclos 1 a 5 estão em produção (V0.15.0), com banco e Edge Function.
+- Economia (V0.16.0) e personagem (V0.17.0): prontos, sem publicar; migrações não aplicadas. Estado em `STATUS.md`.
+- Ciclo 8: servidor das melhorias desligadas pronto; telas em construção.
 - Registrar o plano de cada jogador na Administração.
 - Super ADMs cadastram o autenticador; depois, aplicar `20261225120000` (MFA obrigatório).
 
@@ -17,12 +19,6 @@ Legenda: esforço P/M/G · prioridade P0 (mais urgente) a P3. "Migração" signi
 - Valor: recuperar acesso sem improviso. · Esforço P (procedimento) ou M (ação na tela) · Risco: remoção indevida de fator.
 - **Recomendação:** manter dois Super ADM reais e escrever o procedimento pelo painel do Supabase antes de ligar o MFA obrigatório. Botão no site fica para depois.
 - **Aceite:** procedimento escrito e testado uma vez com conta de teste; dois Super ADM ativos conferidos.
-
-### Fila de espera quando a faixa muda · P2
-- **Problema:** contrato sem reservas pode ter a faixa editada mesmo com gente na fila.
-- Valor: fila sem personagem incompatível. · Esforço P (migração) · Risco baixo.
-- **Recomendação:** tirar da fila os incompatíveis e avisar. A fase do mural (nível ±1) muda essa regra; decidir junto.
-- **Aceite:** ao mudar a faixa, quem não cabe sai da fila e recebe mensagem; os demais ficam.
 
 ### Editar identidade mantém ficha aprovada · P2
 - **Problema:** nome, antecedente, subclasse, história e notas mudam sem voltar para revisão.
@@ -93,23 +89,14 @@ Legenda: esforço P/M/G · prioridade P0 (mais urgente) a P3. "Migração" signi
 
 ## 4. Fases já decididas
 
-Uma rodada por vez, nesta ordem.
-
-### 1. Mural · P1
-- **Problema:** a reserva ainda usa faixa fixa e não exige ficha pronta.
-- Valor: mais contratos abertos a cada personagem. · Esforço G · Risco alto (regra de reserva e fila). Punição por faltas desligada, em discussão com o Guilherme.
-- **Aceite:** aceita de nível −1 a +1; exige ficha pronta (não precisa aprovada); faixa vira rótulo; mural com cara de saga.
+O mural está no ar (V0.15.0), com a punição por faltas desligada.
 
 ### 2. Economia · P2
-- **Problema:** não há extrato de ouro e PEG, promoções nem devolução de compra.
-- Valor: saldo explicável. · Esforço G · Risco alto (dinheiro do jogo).
-- **Aceite:** cada mudança de saldo gera um lançamento; a soma bate com o saldo; devolução não repete.
-- **Referência:** [pgledger](https://github.com/pgr0ss/pgledger) (MIT): só o padrão de tabela de lançamentos, sem dependência.
+- **Situação:** extrato de ouro e PEG, compras recentes e devolução (desligada) prontos na V0.16.0, sem publicar.
+- **Falta:** promoções.
 
 ### 3. Personagem · P2
-- **Problema:** não há assistente de criação nem de evolução.
-- Valor: ficha certa sem conhecer as regras. · Esforço G · Risco: licença do conteúdo (só SRD 5.1).
-- **Aceite:** criar e evoluir só com opções do SRD 5.1, com atribuição visível.
+- **Situação:** assistente de criação e evolução com SRD 5.1 pronto na V0.17.0, sem publicar.
 - **Referências:** [5e-srd-api](https://github.com/5e-bits/5e-srd-api): código MIT (conferido); conteúdo OGL 1.0a, segundo o README de `packages/5e-database`, em inglês. [rpg-world](https://github.com/rebecamorais/rpg-world): GPLv3 (conferido), só referência, sem copiar código.
 
 ### 4. Mensagens · P3
@@ -119,18 +106,20 @@ Uma rodada por vez, nesta ordem.
 
 ## Jogador 100% redondo (levantado em 25/12/2026)
 
-Feito por leitura do código, a pedido do Guilherme. Entra depois do mural, da economia e do personagem.
+Feito por leitura do código, a pedido do Guilherme.
 
-**Fazer já (sem decisão pendente):**
-1. Aviso ao jogador quando recebe falta, sem citar bloqueio, com o caminho para pedir correção.
-2. Textos da reserva: data-limite das 48 h, perda do crédito por falta e renovação automática do crédito (`contractAction.ts` ainda diz que a administração lança).
-3. Comentário na revisão da ficha, visível na ficha e na mensagem.
-4. Reler mensagens e contratos ao voltar para a aba.
-5. Página "Como funciona" e passos do primeiro acesso.
-6. "Já joguei" no mural e link nos avisos.
-7. Adicionar à agenda, com "horário de Brasília".
+**Pronto na V0.17.0, sem publicar:**
+- Aviso ao jogador quando recebe falta, sem citar bloqueio, com o caminho para pedir correção.
+- Comentário na revisão da ficha, visível na ficha e na mensagem.
 
-**Decidido em 25/12/2026: construir e deixar desligado** até o Guilherme mandar ligar. A lista e as regras estão no `CLAUDE.md`, em "Regras do jogo". Entram na mesma leva o regulamento e a política de privacidade com aceite.
+**Em construção no ciclo 8 (vai ligado):**
+- Textos da reserva: data-limite das 48 h, perda do crédito por falta e renovação automática do crédito.
+- Reler mensagens e contratos ao voltar para a aba.
+- Página "Como funciona" e passos do primeiro acesso.
+- "Já joguei" no mural e link nos avisos.
+- Adicionar à agenda, com "horário de Brasília".
+
+**Decidido em 25/12/2026: construir e deixar desligado** até o Guilherme mandar ligar. A lista e as regras estão no `CLAUDE.md`, em "Regras do jogo". Entram na mesma leva o regulamento e a política de privacidade com aceite. O servidor está pronto no ciclo 8 (migração não aplicada); as telas estão em construção.
 
 **Com a chefia:** saída da Guilda e dados pessoais.
 
