@@ -14,7 +14,6 @@ import {
   mergeOlder,
   readLatest,
   type Conversation,
-  type Message,
   type Page,
   type Ticket,
 } from "./messages";
@@ -97,12 +96,10 @@ export const useChat = (scope: Scope, mission: string) =>
     scope,
     ["guild-chat", scope.uid, scope.role, mission],
     async (before) => {
-      const { access, messages, next } = await read<{
-        access: "write" | "read";
-        messages: Message[];
-        next: number | null;
-      }>("guild_chat", { mission, before });
-      return { info: access, messages, next };
+      const { access, ...page } = await read<
+        { access: "write" | "read" } & Omit<Page<never>, "info">
+      >("guild_chat", { mission, before });
+      return { info: access, ...page };
     },
   );
 export const useTicket = (scope: Scope, id: string) =>
@@ -110,12 +107,10 @@ export const useTicket = (scope: Scope, id: string) =>
     scope,
     ["guild-support-ticket", scope.uid, scope.role, id],
     async (before) => {
-      const { ticket, messages, next } = await read<{
-        ticket: Ticket;
-        messages: Message[];
-        next: number | null;
-      }>("guild_support_ticket", { ticket: id, before });
-      return { info: ticket, messages, next };
+      const { ticket, ...page } = await read<
+        { ticket: Ticket } & Omit<Page<never>, "info">
+      >("guild_support_ticket", { ticket: id, before });
+      return { info: ticket, ...page };
     },
   );
 export const useTickets = (scope: Scope, state: Ticket["status"] | null) =>

@@ -23,6 +23,7 @@ import { messageDraftKey, readDraft } from "../../lib/messageDraft";
 import {
   isAdminRole,
   lengthHint,
+  messageText,
   limits,
   supportPath,
   ticketState,
@@ -223,7 +224,8 @@ function NewTicket({
     body = draft.values.body ?? "",
     title = lengthHint(subject, limits.subject),
     text = lengthHint(body, limits.support),
-    ready = !!subject.trim() && !!body.trim() && !title.over && !text.over;
+    sent = { subject: messageText(subject), body: messageText(body) },
+    ready = !!sent.subject && !!sent.body && !title.over && !text.over;
   useEffect(() => first.current?.focus(), []);
   return (
     <form
@@ -232,8 +234,7 @@ function NewTicket({
       onSubmit={async (e) => {
         e.preventDefault();
         if (busy || !ready) return;
-        const sent = { subject: subject.trim(), body: body.trim() },
-          key = draft.keyFor(JSON.stringify([sent.subject, sent.body])),
+        const key = draft.keyFor(JSON.stringify([sent.subject, sent.body])),
           done = await run("support_open", { ...sent, key });
         if (!done) return;
         draft.clear();

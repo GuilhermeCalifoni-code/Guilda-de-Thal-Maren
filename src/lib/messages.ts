@@ -27,11 +27,18 @@ export type Page<Info> = {
   info: Info;
   messages: Message[];
   next: number | null;
+  /** Só na leitura mais nova: todas as apagadas da conversa. */
+  deleted?: number[];
 };
 /** Na tela é o contrário: a mais antiga em cima. */
 export type Conversation<Info> = Page<Info>;
 export const limits = { chat: 1000, subject: 120, support: 4000 } as const;
 
+const erased = (m: Message): Message => ({
+  ...m,
+  body: null,
+  deleted_at: new Date().toISOString(),
+});
 const newest = (messages: Message[]) => messages.at(-1)?.id;
 /**
  * Lê do fim para trás até encontrar o que já estava na tela, para não deixar buraco
@@ -50,20 +57,26 @@ export async function readLatest<Info>(
     messages = [...messages, ...older.messages];
     next = older.next;
   }
-  return { info: page.info, messages, next };
+  return { info: page.info, messages, next, deleted: page.deleted };
 }
-/** Junta a leitura nova ao histórico aberto, sem descartar as páginas antigas. */
+/**
+ * Junta a leitura nova ao histórico aberto, sem descartar as páginas antigas. O que
+ * outra pessoa apagou nelas, a qualquer tempo, some também daqui.
+ */
 export function mergeLatest<Info>(
   old: Conversation<Info> | undefined,
   page: Page<Info>,
 ): Conversation<Info> {
   const fresh = [...page.messages].reverse(),
     first = fresh[0]?.id,
+    gone = new Set(page.deleted),
     joined =
       page.next === null || (newest(old?.messages ?? []) ?? 0) >= page.next,
     kept =
       old && joined && first !== undefined
-        ? old.messages.filter((m) => m.id < first)
+        ? old.messages
+            .filter((m) => m.id < first)
+            .map((m) => (gone.has(m.id) && !m.deleted_at ? erased(m) : m))
         : [];
   return {
     info: page.info,
@@ -89,11 +102,7 @@ export const markDeleted = <Info>(
   id: number,
 ): Conversation<Info> => ({
   ...old,
-  messages: old.messages.map((m) =>
-    m.id === id
-      ? { ...m, body: null, deleted_at: new Date().toISOString() }
-      : m,
-  ),
+  messages: old.messages.map((m) => (m.id === id ? erased(m) : m)),
 });
 
 export const authorName = (m: Message) => m.author || "Membro da Guilda";
@@ -121,6 +130,15 @@ export function byDay(messages: Message[], now = Date.now()) {
   }
   return days;
 }
+/**
+ * Espaços e sinais que não aparecem. A lista é a mesma de private.guild_message_text;
+ * o U+200D dos emojis compostos só conta quando não há mais nada no texto.
+ */
+const invisible =
+  /[\0- \x7F-\xA0\xAD\u034F\u061C\u115F\u1160\u1680\u17B4\u17B5\u180B-\u180F\u2000-\u200F\u2028-\u202F\u205F-\u206F\u2800\u3000\u3164\uFE00-\uFE0F\uFEFF\uFFA0\uFFF9-\uFFFB\u{1D173}-\u{1D17A}\u{E0000}-\u{E0FFF}]/gu;
+/** Texto pronto para enviar: aparado, ou vazio se não há nada visível. */
+export const messageText = (text: string) =>
+  text.replace(invisible, "") ? text.trim() : "";
 /** Conta como o servidor: caracteres, e não unidades do JavaScript. */
 export function lengthHint(text: string, max: number) {
   const left = max - [...text.trim()].length;
