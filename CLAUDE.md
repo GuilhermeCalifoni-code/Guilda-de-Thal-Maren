@@ -126,7 +126,6 @@ O dono do projeto é o Guilherme. As sessões do Claude Code planejam, implement
 **Aprovado pelo Guilherme em 25/12/2026 para construir, mas desligado até ele mandar ligar:**
 - Cancelamento com devolução do crédito até **24 horas** antes, no lugar de 48. Enquanto não ligar, valem as 48 horas acima.
 - Depois do prazo, o jogador pode desistir: libera a vaga para a fila e não recebe o crédito de volta.
-- Até **duas fichas ativas ao mesmo tempo** por jogador. Aposentar libera o lugar, e dá para reativar. Excluir, só ficha que nunca reservou nem comprou.
 - Link da chamada e instruções da sessão, visíveis só para inscritos e mestre.
 - Ninguém reserva duas mesas no mesmo horário.
 - Inscritos veem personagem, classe e nível uns dos outros.
@@ -138,6 +137,8 @@ O dono do projeto é o Guilherme. As sessões do Claude Code planejam, implement
 Cada um fica atrás de um interruptor no banco (`private.guild_features`). Ligar é decisão do Guilherme.
 
 **Em discussão, desligado:** bloquear novas reservas até o fim do mês depois de 3 faltas. O Guilherme está avaliando com um interessado no projeto. Não ligue nem mostre essa regra sem o ok dele.
+
+**Em espera, não construir:** limite de duas fichas ativas e aposentar ou excluir personagem. O Guilherme vai debater com o pessoal.
 
 ## Situação atual
 

@@ -4,7 +4,7 @@
 
 O Guilherme aprovou construir as oito propostas e pediu para não publicar nada delas ainda: ficam salvas para ligar depois. Mudou duas:
 - **Prazo de cancelamento:** 24 horas no lugar de 48.
-- **Personagens:** o jogador usa duas fichas ao mesmo tempo. Leitura adotada: no máximo duas ativas, e aposentar libera o lugar. Falta ele confirmar, e definir o caso de quem já tiver mais de duas.
+- **Personagens:** duas fichas ativas e aposentadoria ficaram em espera. Ele vai debater com o pessoal, então nada disso é construído por enquanto.
 
 A devolução de compra está na lista, então sai desligada junto com o extrato da economia, que fica ligado.
 
