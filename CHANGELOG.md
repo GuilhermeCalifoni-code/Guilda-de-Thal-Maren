@@ -24,7 +24,7 @@ Depende da migração `20261228120000`. Sem ela, a criação usa o formulário a
 - Devolução de compra em até 24 horas, pronta e **desligada**.
 - Interruptores no banco (`private.guild_features`) para funções prontas que esperam aprovação.
 
-O extrato depende da migração `20261227120000`. Sem ela, a seção não aparece.
+O extrato depende da migração `20261225124603`. Sem ela, a seção não aparece.
 
 ## V0.15.0 — Ciclo 5, o mural
 
