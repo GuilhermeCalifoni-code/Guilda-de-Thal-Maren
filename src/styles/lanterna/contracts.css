@@ -58,34 +58,6 @@
   font-size: 15px;
   margin: 0 0 12px;
 }
-.ln-contract-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
-}
-.ln-contract-card {
-  display: block;
-  min-width: 0;
-  overflow: hidden;
-  border: 2px solid var(--ln-line);
-  background: var(--ln-surface);
-  border-radius: 8px;
-  color: var(--ln-text);
-  transition: border-color 0.15s;
-}
-.ln-contract-card:hover,
-.ln-contract-selected {
-  border-color: var(--ln-brass);
-}
-.ln-contract-cover-wrap {
-  position: relative;
-}
-.ln-contract-card-badge {
-  position: absolute;
-  top: 10px;
-  left: 10px;
-  right: 10px;
-}
 .ln-contract-cover {
   height: 150px;
   background: var(--ln-surface-2);
@@ -121,24 +93,6 @@
 .ln-cover-glyph.ln-difficulty-4 {
   color: var(--ln-warn);
 }
-.ln-contract-card-body {
-  padding: 14px;
-  display: grid;
-  gap: 8px;
-}
-.ln-contract-card-body h3 {
-  font-size: 20px;
-  line-height: 1.3;
-  overflow-wrap: anywhere;
-}
-.ln-contract-card-body small {
-  font-size: 15px;
-  line-height: 1.35;
-}
-.ln-contract-card-body > span {
-  color: var(--ln-brass-hi);
-  font-size: 15px;
-}
 .ln-contract-detail {
   border: 1px solid var(--ln-line-strong);
   border-radius: 8px;
@@ -169,11 +123,6 @@
 }
 .ln-contract-detail-body h3 {
   font-size: 18px;
-}
-.ln-contract-detail-body .ln-detail-meta {
-  font-size: 15px;
-  color: var(--ln-brass-hi);
-  margin-bottom: -12px;
 }
 .ln-contract-facts {
   display: grid;
@@ -245,9 +194,6 @@
   .ln-contract-layout {
     gap: 16px;
   }
-  .ln-contract-grid {
-    gap: 12px;
-  }
 }
 @media (max-width: 959px) {
   .ln-shell.game-world.room-missions:has(.ln-contracts) .dash-content,
@@ -287,9 +233,6 @@
   }
   .ln-contract-layout {
     display: block;
-  }
-  .ln-contract-grid {
-    grid-template-columns: minmax(0, 1fr);
   }
   .ln-contract-detail-region {
     display: none;
@@ -334,9 +277,6 @@
 .ln-contract-detail-body {
   gap: 12px;
 }
-.ln-contract-detail-body .ln-detail-meta {
-  margin-bottom: 0;
-}
 .ln-contract-detail-body .ln-contract-facts {
   gap: 8px;
 }
@@ -347,5 +287,276 @@
   .ln-contract-detail-region {
     position: sticky;
     top: 84px;
+  }
+}
+
+/* Mural: roteiro de jornadas (ciclo 5).
+   Capítulos: linha e ornamento no lugar de caixas */
+.ln-mural-chapter + .ln-mural-chapter {
+  margin-top: 32px;
+}
+.ln-r2 .ln-mural-chapter > h2,
+.ln-shell.game-world .dash-content .ln-r2 .ln-mural-chapter > h2 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font: 600 20px/1.25 var(--ln-display);
+  color: var(--ln-brass-hi);
+}
+.ln-mural-chapter > h2::before {
+  content: "";
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border: 1px solid var(--ln-brass);
+  transform: rotate(45deg);
+  margin-left: 2px;
+}
+.ln-shell.game-world .dash-content .ln-r2 .ln-result-count {
+  margin: 8px 0 20px;
+  font-size: 15px;
+  color: var(--ln-muted);
+}
+.ln-mural-chapter > h2::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(to right, var(--ln-line-strong), transparent);
+}
+.ln-mural-chapter > h2 small {
+  white-space: nowrap;
+}
+.ln-contracts .ln-contract-grid {
+  display: block;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+/* Contrato: marco na trilha + texto; sem caixa */
+.ln-contracts .ln-contract-card {
+  position: relative;
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr);
+  gap: 0 16px;
+  padding: 20px 12px 20px 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  overflow: visible;
+  transition: none;
+}
+/* a trilha liga os marcos do mesmo capítulo */
+.ln-contract-card::before {
+  content: "";
+  position: absolute;
+  left: 24px;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--ln-line-strong);
+}
+.ln-contract-grid > li:first-child .ln-contract-card::before {
+  top: 20px;
+}
+.ln-contract-grid > li:last-child .ln-contract-card::before {
+  bottom: auto;
+  height: 44px;
+}
+.ln-contract-grid > li:only-child .ln-contract-card::before {
+  display: none;
+}
+.ln-contract-grid > li + li .ln-mural-text::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 64px;
+  right: 0;
+  height: 1px;
+  background: var(--ln-line);
+}
+.ln-contract-card .ln-cover-glyph {
+  position: relative;
+  width: 48px;
+  height: 48px;
+  background: var(--ln-bg);
+}
+.ln-contract-card .ln-cover-glyph svg {
+  width: 28px;
+  height: 28px;
+}
+.ln-mural-text {
+  display: grid;
+  /* Sem isto, um nome longo na situação alarga a coluna para fora da tela. */
+  grid-template-columns: minmax(0, 1fr);
+  overflow-wrap: anywhere;
+  gap: 6px;
+  min-width: 0;
+}
+.ln-mural-when {
+  color: var(--ln-brass-hi);
+  font-weight: 700;
+  font-size: 16px;
+}
+.ln-r2 .ln-contract-card h3 {
+  font-size: 22px;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.ln-shell.game-world .dash-content .ln-r2 .ln-mural-hook {
+  font: 400 18px/1.45 var(--ln-font-read);
+  color: var(--ln-text-2);
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+.ln-mural-facts {
+  color: var(--ln-muted);
+  font-size: 16px;
+}
+.ln-contract-card .ln-ui-badge {
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 16px;
+  margin-top: 2px;
+}
+.ln-contract-card .ln-ui-state-reserved {
+  color: var(--ln-ok-text);
+}
+.ln-contract-card .ln-ui-state-level {
+  color: var(--ln-text-2);
+}
+.ln-contract-card .ln-ui-badge::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  margin-right: 8px;
+  background: currentColor;
+  transform: rotate(45deg);
+  flex: none;
+}
+.ln-contract-card:hover h3 {
+  color: var(--ln-brass-hi);
+}
+.ln-contract-selected .ln-cover-glyph {
+  background: var(--ln-brass);
+  border-color: var(--ln-brass-hi);
+  color: var(--ln-on-brass);
+}
+.ln-contract-selected h3 {
+  color: var(--ln-brass-hi);
+}
+.ln-shell
+  .dash-content
+  .ln-contracts
+  :is(a, button, input, select):focus-visible {
+  outline-color: var(--ln-brass-hi);
+}
+
+/* Detalhe: mesmo marco, fatos em linhas */
+.ln-contract-detail .ln-contract-cover-large {
+  height: auto;
+  padding: 20px 16px 0;
+  gap: 8px;
+  background: none;
+  border: 0;
+}
+.ln-contract-detail .ln-contract-cover-large > .ln-cover-glyph {
+  position: relative;
+  width: 56px;
+  height: 56px;
+}
+.ln-mural-rule {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+}
+.ln-mural-rule::before,
+.ln-mural-rule::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(to left, var(--ln-line-strong), transparent);
+}
+.ln-mural-rule::after {
+  background: linear-gradient(to right, var(--ln-line-strong), transparent);
+}
+.ln-contracts .ln-contract-facts {
+  background: none;
+  border: 0;
+  border-radius: 0;
+  padding: 12px 0;
+  border-block: 1px solid var(--ln-line);
+}
+.ln-shell.game-world .dash-content .ln-r2 .ln-contract-detail .ln-preserve {
+  font: 400 18px/1.55 var(--ln-font-read);
+}
+
+/* Avisos, vazio e carregando */
+.ln-mural-notice {
+  padding: 4px 0 4px 16px;
+  border-left: 2px solid var(--ln-brass);
+  color: var(--ln-text-2);
+  margin: 16px 0 8px;
+  max-width: 72ch;
+}
+.ln-mural-notice strong {
+  display: block;
+  font: 600 18px/1.3 var(--ln-display);
+  color: var(--ln-text);
+  margin-bottom: 4px;
+}
+.ln-mural-notice a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 700;
+}
+.ln-contracts .ln-ui-empty {
+  border: 0;
+  border-block: 1px solid var(--ln-line);
+  border-radius: 0;
+  color: var(--ln-text-2);
+}
+.ln-shell.game-world .dash-content .ln-r2 .ln-ui-empty p {
+  text-align: center;
+}
+.ln-contracts .ln-finish-skeleton {
+  background: none;
+  border: 0;
+  border-radius: 0;
+  padding: 20px 0;
+}
+.ln-contracts .ln-finish-skeleton-list .ln-finish-skeleton-block {
+  width: 48px;
+  border-radius: 50%;
+}
+.ln-contracts .ln-ui-button {
+  min-height: 44px;
+}
+
+@media (max-width: 959px) {
+  .ln-contracts .ln-contract-card {
+    gap: 0 12px;
+    padding-right: 0;
+  }
+  .ln-contract-grid > li + li .ln-mural-text::before {
+    left: 60px;
+  }
+  .ln-contracts .ln-contract-detail {
+    border: 0;
+    background: none;
+  }
+  .ln-contracts .ln-contract-detail-body {
+    padding: 16px 0;
+  }
+  .ln-contracts .ln-detail-back {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0;
   }
 }

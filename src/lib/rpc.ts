@@ -59,6 +59,7 @@ const affected: Record<string, (keyof Data | "ledger")[]> = {
     "waitlist",
     "ledger",
   ],
+  absence_fix: ["reservations", "notifications"],
   reserve: ["missions", "reservations", "credits", "waitlist", "notifications"],
   cancel: ["missions", "reservations", "credits", "waitlist", "notifications"],
   wait_join: ["missions", "waitlist"],

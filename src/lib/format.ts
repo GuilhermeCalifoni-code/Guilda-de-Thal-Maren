@@ -63,6 +63,10 @@ export function formatDay(value: string, now = Date.now()): string {
   return own === year(new Date(now)) ? day : day + " " + own;
 }
 
+/** Data de sessão passada: o ano aparece quando não é o atual. */
+export const formatPastDate = (value: string, now = Date.now()): string =>
+  formatDay(value, now) + " · " + formatContractDate(value).split(" · ")[1];
+
 const civilDateFormatter = new Intl.DateTimeFormat("en-CA", {
   timeZone: "America/Sao_Paulo",
   year: "numeric",

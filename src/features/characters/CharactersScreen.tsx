@@ -470,7 +470,9 @@ export function CharactersScreen({
     location = useLocation(),
     navigate = useNavigate();
   useEffect(() => {
-    window.scrollTo({ top: 0, behavior: "instant" });
+    // Com #pv, o editor já rolou até o campo que falta.
+    if (location.hash !== "#pv")
+      window.scrollTo({ top: 0, behavior: "instant" });
   }, [location.pathname]);
   const chars = data.characters.filter((c) => c.owner_id === uid),
     id = selectedRouteId(location.pathname),

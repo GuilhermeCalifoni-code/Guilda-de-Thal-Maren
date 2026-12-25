@@ -20,6 +20,7 @@ import {
 } from "../../lib/account";
 import { SubscriptionNotice } from "../profile/SubscriptionNotice";
 import { useActiveCharacter } from "../../lib/activeCharacter";
+import { compatible } from "../../lib/contractAction";
 import { nextTable } from "../../lib/nextTable";
 import { peg } from "../../lib/rules";
 import { supabase } from "../../lib/supabase";
@@ -84,9 +85,7 @@ export function HomeScreen({
     : 0;
   const openCount = future.filter(
     (m) =>
-      !!char &&
-      char.level >= m.band &&
-      char.level <= m.band + 3 &&
+      compatible(m, char) &&
       m.gm_id !== uid &&
       m.booked < m.capacity &&
       !reserved.has(m.id),
