@@ -144,10 +144,23 @@ export const noticeKinds: Record<string, NoticeKind> = {
     link: "Ver ficha",
     path: "/personagens/",
   },
-  notice: { icon: "◇", title: "Aviso da Guilda", contract: false },
+  // O servidor só preenche target_id de um aviso com o contrato de que ele trata.
+  notice: {
+    icon: "◇",
+    title: "Aviso da Guilda",
+    contract: true,
+    link: "Abrir o contrato",
+    path: "/contratos/",
+  },
+};
+/** Tipo que este front não conhece: sem link, porque não se sabe para onde aponta. */
+const unknownNotice: NoticeKind = {
+  icon: "◇",
+  title: "Aviso da Guilda",
+  contract: false,
 };
 export const noticeKind = (kind: string): NoticeKind =>
-  Object.hasOwn(noticeKinds, kind) ? noticeKinds[kind] : noticeKinds.notice;
+  Object.hasOwn(noticeKinds, kind) ? noticeKinds[kind] : unknownNotice;
 export function groupNotices(notices: Notice[], now = new Date()) {
   const groups: Record<string, Notice[]> = {
     Hoje: [],

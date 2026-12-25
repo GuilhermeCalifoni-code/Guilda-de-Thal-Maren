@@ -237,3 +237,13 @@
   font: 400 17px/1.4 var(--ln-body);
   resize: vertical;
 }
+.ln-shell.game-world .dash-content .ln-session-editor form {
+  display: grid;
+  gap: 10px;
+}
+.ln-shell.game-world .dash-content .ln-session-editor :is(input, textarea) {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  margin-top: 6px;
+}

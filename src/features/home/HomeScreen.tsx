@@ -22,6 +22,7 @@ import { SubscriptionNotice } from "../profile/SubscriptionNotice";
 import { useActiveCharacter } from "../../lib/activeCharacter";
 import { compatible } from "../../lib/contractAction";
 import { nextTable } from "../../lib/nextTable";
+import { firstSteps } from "../../lib/firstSteps";
 import { peg } from "../../lib/rules";
 import { supabase } from "../../lib/supabase";
 import type {
@@ -128,6 +129,18 @@ export function HomeScreen({
       : queries.some((q) => q.data === undefined)
         ? "Consultando…"
         : text;
+  // Só com tudo lido: quem já joga não pode ver "primeiros passos" por uma falha.
+  const steps =
+    characters.data && missions.data && reservations.data
+      ? firstSteps(
+          chars,
+          missions.data as Mission[],
+          (reservations.data as Reservation[]).filter(
+            (r) => r.owner_id === uid,
+          ),
+        )
+      : [];
+  const step = steps.find((item) => !item.done);
   const tableUnknown =
     !next &&
     [missions, reservations].some((q) => q.isError && q.data === undefined);
@@ -232,7 +245,7 @@ export function HomeScreen({
               <h2>{next.title}</h2>
               <p className="ln-next-meta">
                 <ShellIcon name="calendar" size={17} />
-                {formatContractDate(next.starts_at)}
+                {formatContractDate(next.starts_at)} (horário de Brasília)
               </p>
               <p className="ln-next-meta">
                 <ShellIcon name="characters" size={17} />
@@ -251,6 +264,31 @@ export function HomeScreen({
               >
                 {room.data?.open ? "Entrar na mesa" : "Ver contrato"}{" "}
                 <ShellIcon name="arrow" size={18} />
+              </Link>
+            </>
+          ) : step ? (
+            <>
+              <p className="ln-panel-kicker">
+                <ShellIcon name="characters" size={16} /> Primeiros passos
+              </p>
+              <h2>Sua entrada na Guilda</h2>
+              <ol className="ln-first-steps">
+                {steps.map((item) => (
+                  <li
+                    key={item.title}
+                    className={item.done ? "ln-step-done" : undefined}
+                    aria-current={item === step ? "step" : undefined}
+                  >
+                    {item.title}
+                    {item.done && <span className="ln-sr-only"> (feito)</span>}
+                  </li>
+                ))}
+              </ol>
+              <Link className="ln-primary-link" to={step.to}>
+                {step.action} <ShellIcon name="arrow" size={18} />
+              </Link>
+              <Link className="ln-steps-help" to="/como-funciona">
+                Como funciona a Guilda
               </Link>
             </>
           ) : (

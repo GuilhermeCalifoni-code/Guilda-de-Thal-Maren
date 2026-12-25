@@ -5,7 +5,7 @@ import { attendanceText } from "../../lib/attendance";
 import type { Profile } from "../../app/roles";
 import { selectedRouteId } from "../../app/routes";
 import type { Char, Data } from "../../lib/types";
-import { usePortalData } from "../../lib/queries";
+import { useFeature, usePortalData } from "../../lib/queries";
 import { guildRpc, invalidateAction } from "../../lib/rpc";
 import { peg, sheetFields } from "../../lib/rules";
 import { fmt, money, plural, field, n } from "../../lib/format";
@@ -35,6 +35,7 @@ import { RecordError } from "../../components/ui/LanternaRecords";
 import { hasDraft } from "../../lib/draftKey";
 import { keepBasis } from "../../lib/evolutionBasis";
 import { CharacterEditor } from "./CharacterEditor";
+import { Backpack } from "./Backpack";
 import { CharacterCreation } from "./CharacterCreation";
 import { EvolutionSlot } from "./EvolutionSlot";
 import { CharacterLedger } from "./CharacterLedger";
@@ -133,6 +134,7 @@ function CharacterRead({
   levelUp: () => void;
   busy: boolean;
 }) {
+  const itemUse = useFeature({ uid: char.owner_id, role }, "item_use");
   const [tab, setTab] = useState("Visão geral");
   const d = char.sheet_details || {},
     training = parseSkills(d.skills || ""),
@@ -353,7 +355,15 @@ function CharacterRead({
               <Card>
                 <h3>Bolsa e mochila</h3>
                 <strong>{money(char.gold_cp)}</strong>
-                {inventory.length ? (
+                {itemUse ? (
+                  <Backpack
+                    uid={char.owner_id}
+                    role={role}
+                    char={char}
+                    inventory={inventory}
+                    items={data.items}
+                  />
+                ) : inventory.length ? (
                   <ul className="ln-sheet-inventory">
                     {inventory.map((item, i) => (
                       <li key={item.item_id + "-" + i}>

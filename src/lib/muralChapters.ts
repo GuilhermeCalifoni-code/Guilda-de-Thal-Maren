@@ -24,11 +24,14 @@ export function muralChapters(missions: Mission[], now: number): Chapter[] {
   return chapters.filter((c) => c.missions.length);
 }
 /** Encerrados não têm agenda: uma lista só, do mais recente ao mais antigo. */
-export const closedChapter = (missions: Mission[]): Chapter[] =>
+export const closedChapter = (
+  missions: Mission[],
+  title = "Encerrados",
+): Chapter[] =>
   missions.length
     ? [
         {
-          title: "Encerrados",
+          title,
           missions: [...missions].sort((a, b) => start(b) - start(a)),
         },
       ]

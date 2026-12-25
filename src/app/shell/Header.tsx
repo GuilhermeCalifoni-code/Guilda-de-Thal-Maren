@@ -180,6 +180,9 @@ export function Header({
           <NavLink to="/perfil" onClick={() => setMenu(null)}>
             Meu perfil
           </NavLink>
+          <NavLink to="/como-funciona" onClick={() => setMenu(null)}>
+            Como funciona
+          </NavLink>
           <button
             onClick={() => {
               if (canLeaveDraft()) onLogout();

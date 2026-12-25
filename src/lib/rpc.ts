@@ -2,10 +2,18 @@ import { supabase } from "./supabase";
 import { resourceKey } from "./queries";
 import type { QueryClient } from "@tanstack/react-query";
 import type { Data } from "./types";
+/** Ações do ciclo 8: cada uma só existe com a função correspondente ligada. */
+const playerActions = [
+  "withdraw",
+  "session_info_set",
+  "item_use",
+  "terms_accept",
+  "terms_publish",
+];
 export async function guildRpc(
   action: string,
   body: Record<string, unknown>,
-): Promise<{ id?: string } | null> {
+): Promise<{ id?: string; warning?: string } | null> {
   if (!supabase) throw new Error("Banco indisponível.");
   const { data, error } = await supabase.rpc(
     [
@@ -24,7 +32,9 @@ export async function guildRpc(
             "rumor_edit",
           ].includes(action)
         ? "guild_edit"
-        : "guild_action",
+        : playerActions.includes(action)
+          ? "guild_player"
+          : "guild_action",
     { a: action, b: body },
   );
   if (error)
@@ -37,7 +47,7 @@ export async function guildRpc(
             ? error.message
             : "Não foi possível concluir a operação. Tente novamente.",
     );
-  return data as { id?: string } | null;
+  return data as { id?: string; warning?: string } | null;
 }
 const affected: Record<string, (keyof Data | "ledger")[]> = {
   character_create: ["characters"],
@@ -67,6 +77,8 @@ const affected: Record<string, (keyof Data | "ledger")[]> = {
   absence_fix: ["reservations", "notifications"],
   reserve: ["missions", "reservations", "credits", "waitlist", "notifications"],
   cancel: ["missions", "reservations", "credits", "waitlist", "notifications"],
+  withdraw: ["missions", "reservations", "waitlist", "notifications"],
+  item_use: ["inventory"],
   wait_join: ["missions", "waitlist"],
   wait_leave: ["waitlist"],
   notifications_read: ["notifications"],
@@ -89,6 +101,17 @@ const affected: Record<string, (keyof Data | "ledger")[]> = {
   credit_set: ["credits", "notifications"],
   subscription_set: ["credits"],
 };
+/** Leituras fora de `Data` que a ação muda, ou cuja recusa mostra que mudaram. */
+const alsoRead: Record<string, string[]> = {
+  reserve: ["guild-party", "guild-session-info", "guild-terms-status"],
+  wait_join: ["guild-terms-status"],
+  cancel: ["guild-party", "guild-session-info"],
+  withdraw: ["guild-party", "guild-session-info"],
+  session_info_set: ["guild-session-info"],
+  item_use: ["guild-item-uses"],
+  terms_accept: ["guild-terms", "guild-terms-status"],
+  terms_publish: ["guild-terms", "guild-terms-status"],
+};
 export async function invalidateAction(
   client: QueryClient,
   uid: string,
@@ -106,8 +129,13 @@ export async function invalidateAction(
       queryKey: ["guild-subscriptions", uid, role],
     });
   // Recusada porque foi desligada? A tela deixa de oferecer.
-  if (action === "purchase_refund")
+  if (action === "purchase_refund" || playerActions.includes(action))
     await client.invalidateQueries({ queryKey: ["guild-features", uid, role] });
+  await Promise.all(
+    (alsoRead[action] ?? []).map((key) =>
+      client.invalidateQueries({ queryKey: [key, uid, role] }),
+    ),
+  );
   await Promise.all(
     [...keys].map((key) =>
       client.invalidateQueries({ queryKey: resourceKey({ uid, role }, key) }),

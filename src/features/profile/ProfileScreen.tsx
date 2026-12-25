@@ -11,6 +11,7 @@ import {
   useMissions,
   useCredits,
   useSubscription,
+  useFeature,
 } from "../../lib/queries";
 import type {
   Char,
@@ -30,6 +31,7 @@ import { plural, formatContractDate } from "../../lib/format";
 import { supabase } from "../../lib/supabase";
 import { AccountSecurity } from "../auth/AccountSecurity";
 import { SubscriptionNotice } from "./SubscriptionNotice";
+import { ProfileTerms } from "./ProfileTerms";
 
 function Section({
   id,
@@ -199,6 +201,7 @@ export function ProfileScreen({
     missions = useMissions(scope, staff),
     credits = useCredits(scope, !staff),
     subscription = useSubscription(scope, !staff);
+  const termsOn = useFeature(scope, "terms");
   const sub = subscription.data ?? undefined;
   const wallet = (credits.data as Credit[] | undefined)?.find(
     (x) => x.owner_id === uid,
@@ -280,6 +283,7 @@ export function ProfileScreen({
     ["identidade", "Identidade"],
     ["seguranca", "Segurança"],
     ["assinatura", "Assinatura"],
+    ...(termsOn ? [["regras", "Regras e privacidade"]] : []),
     ...(staff ? [["papeis", "Seus papéis"]] : []),
   ];
   return (
@@ -382,6 +386,11 @@ export function ProfileScreen({
             error={subscription.isError || credits.isError}
           />
         </Section>
+        {termsOn && (
+          <Section id="regras" title="Regras e privacidade">
+            <ProfileTerms uid={uid} role={profile.role} />
+          </Section>
+        )}
         {staff && (
           <Section id="papeis" title="Seus papéis">
             <p>

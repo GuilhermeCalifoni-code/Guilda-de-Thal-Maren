@@ -1,4 +1,5 @@
 import { matchRoutes } from "react-router";
+import { lazyScreen } from "./LazyScreen";
 import type { Profile } from "./roles";
 import { NotificationsScreen } from "../features/notifications/NotificationsScreen";
 import { HomeScreen } from "../features/home/HomeScreen";
@@ -34,6 +35,8 @@ const routeDefinitions = [
   { id: "archive", path: "/cronicas/:missionId" },
   { id: "missions", path: "/mesa/:missionId" },
   { id: "credits", path: "/creditos" },
+  { id: "guide", path: "/como-funciona" },
+  { id: "terms", path: "/regras" },
 ];
 export function screenForPath(path: string) {
   return matchRoutes(routeDefinitions, path)?.at(-1)?.route.id;
@@ -54,6 +57,14 @@ const screens = {
   master: MasterScreen,
   admin: AdminScreen,
   credits: CreditsScreen,
+  guide: lazyScreen(
+    () => import("../features/help/HowItWorksScreen"),
+    "esta página",
+  ),
+  terms: lazyScreen(
+    () => import("../features/terms/TermsScreen"),
+    "as regras da Guilda",
+  ),
 };
 export function FeatureScreen({
   page,

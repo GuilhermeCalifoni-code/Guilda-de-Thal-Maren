@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { attendanceText } from "../../lib/attendance";
@@ -9,6 +9,9 @@ import {
   useReports,
   useMasterNames,
   useSubscription,
+  useCancelHours,
+  useFeature,
+  useTermsStatus,
 } from "../../lib/queries";
 import { guildRpc, invalidateAction } from "../../lib/rpc";
 import { supabase } from "../../lib/supabase";
@@ -43,6 +46,11 @@ import {
   states,
   type BadgeState,
 } from "../../components/ui";
+import { icsName, sessionIcs } from "../../lib/calendar";
+import { playedTables, playedText } from "../../lib/playedTables";
+import { reservationNotes } from "../../lib/reservationRules";
+import { termsPath } from "../../lib/terms";
+import { Party, SessionDetails } from "./SessionDetails";
 import { closedChapter, muralChapters } from "../../lib/muralChapters";
 import {
   hasSessionLevel,
@@ -59,7 +67,13 @@ import {
   subscriptionStatus,
 } from "../../lib/account";
 import { SubscriptionNotice } from "../profile/SubscriptionNotice";
-const filters = ["Para mim", "Minhas reservas", "Todos", "Encerrados"] as const;
+const filters = [
+  "Para mim",
+  "Minhas reservas",
+  "Já joguei",
+  "Todos",
+  "Encerrados",
+] as const;
 /** Marco da trilha: o símbolo da dificuldade. */
 function Mark({ m }: { m: Mission }) {
   return (
@@ -114,9 +128,25 @@ export function MissionsScreen({
     [notice, setNotice] = useState(""),
     [confirm, setConfirm] = useState<{
       title: string;
-      content: string;
+      content: string | string[];
+      action?: string;
       run: () => void;
     } | null>(null);
+  const cancelHours = useCancelHours(scope),
+    lateWithdraw = useFeature(scope, "late_withdraw"),
+    sessionInfo = useFeature(scope, "session_info"),
+    party = useFeature(scope, "party"),
+    termsOn = useFeature(scope, "terms");
+  const termsBlock = !!useTermsStatus(scope, termsOn && !staff).data?.blocks;
+  // No celular o botão fica no pé da tela e a resposta no topo: leva até ela.
+  const feedback = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (error || notice)
+      feedback.current?.scrollIntoView({
+        block: "nearest",
+        behavior: "instant",
+      });
+  }, [error, notice]);
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 30000);
@@ -174,6 +204,7 @@ export function MissionsScreen({
     retry: false,
   });
   const masterNames = useMasterNames(scope);
+  const played = playedTables(data.missions, reservations, uid);
   const visible = data.missions.filter((m) => {
     const future = m.status === "open" && Date.parse(m.starts_at) > now,
       r = resFor(m.id),
@@ -186,6 +217,11 @@ export function MissionsScreen({
     if (
       filter === "Minhas reservas" &&
       !(m.status === "open" && (r?.status === "reserved" || !!w))
+    )
+      return false;
+    if (
+      filter === "Já joguei" &&
+      !played.some(({ mission }) => mission.id === m.id)
     )
       return false;
     if (filter === "Todos" && !future) return false;
@@ -209,9 +245,12 @@ export function MissionsScreen({
     setError("");
     setNotice("");
     try {
-      await guildRpc(action, body);
+      const result = await guildRpc(action, body);
       await invalidateAction(client, uid, profile.role, action);
-      setNotice(message);
+      // A fila aceita dois compromissos no mesmo horário, mas o servidor avisa.
+      setNotice(
+        message + (result?.warning ? " Atenção: " + result.warning + "." : ""),
+      );
     } catch (e) {
       setError(e instanceof Error ? e.message : "Não foi possível concluir.");
       // A recusa costuma indicar dados velhos na tela (vaga, crédito, fila).
@@ -232,6 +271,9 @@ export function MissionsScreen({
         reservation,
         wait: waiting,
         roomOpen: room.data?.open,
+        cancelHours,
+        lateWithdraw,
+        termsBlock,
         now,
       })
     : null;
@@ -239,14 +281,17 @@ export function MissionsScreen({
     if (a.kind === "reserve" && char) {
       setConfirm({
         title: "Aceitar contrato",
-        content:
-          char.name +
-          " será inscrito em " +
-          m.title +
-          ". " +
-          (wallet?.unlimited
-            ? "Créditos ilimitados. Nenhum crédito será consumido."
-            : "Será consumido um crédito do ciclo atual."),
+        content: [
+          char.name + " será inscrito em " + m.title + ".",
+          ...reservationNotes({
+            mission: m,
+            name: char.name,
+            unlimited: !!wallet?.unlimited,
+            cancelHours,
+            lateWithdraw,
+            now: Date.now(),
+          }),
+        ],
         run: () =>
           void act(
             "reserve",
@@ -259,8 +304,8 @@ export function MissionsScreen({
         title: "Cancelar reserva",
         content:
           r.spent === false
-            ? "Seu nome será retirado do contrato. Nenhum crédito foi consumido. O cancelamento é permitido até 48 horas antes."
-            : "Seu nome será retirado do contrato. O crédito gasto será restituído se pertencer ao ciclo atual. O cancelamento é permitido até 48 horas antes.",
+            ? `Seu nome será retirado do contrato. Nenhum crédito foi consumido. O cancelamento é permitido até ${cancelHours} horas antes.`
+            : `Seu nome será retirado do contrato. O crédito gasto será restituído se pertencer ao ciclo atual. O cancelamento é permitido até ${cancelHours} horas antes.`,
         run: () =>
           void act(
             "cancel",
@@ -268,6 +313,26 @@ export function MissionsScreen({
             r.spent === false
               ? "Reserva de cortesia cancelada."
               : "Reserva cancelada. Crédito devolvido se pertencente ao ciclo atual.",
+          ),
+      });
+    } else if (a.kind === "withdraw" && r) {
+      setConfirm({
+        title: "Desistir da vaga",
+        action: "Desistir da vaga",
+        content: [
+          "Seu nome sai de " +
+            m.title +
+            " e a vaga fica livre para outra pessoa.",
+          r.spent
+            ? "O prazo para cancelar já passou: o crédito desta reserva não volta."
+            : "Esta reserva não gastou crédito.",
+          "Não conta como falta. Para voltar, só reservando de novo, se ainda houver vaga.",
+        ],
+        run: () =>
+          void act(
+            "withdraw",
+            { reservation_id: r.id },
+            "Você desistiu do contrato e a vaga foi liberada.",
           ),
       });
     } else if (a.kind === "wait_join" && char)
@@ -303,6 +368,11 @@ export function MissionsScreen({
   const levelOut = (m: Mission, state: string) =>
     ["open", "full"].includes(state) && !!char && !compatible(m, char);
   const cardState = (m: Mission): { state: BadgeState; text: string } => {
+    const mine =
+      filter === "Já joguei" &&
+      played.find(({ mission }) => mission.id === m.id);
+    if (mine)
+      return { state: "closed", text: playedText(mine.reservation, chars) };
     const raw = contractStatus(m, resFor(m.id), waitFor(m.id), now);
     const state: BadgeState =
       m.gm_id === uid && m.status === "open"
@@ -330,12 +400,34 @@ export function MissionsScreen({
   const chapters =
     filter === "Encerrados"
       ? closedChapter(visible)
-      : muralChapters(visible, now);
+      : filter === "Já joguei"
+        ? closedChapter(visible, "Suas mesas")
+        : muralChapters(visible, now);
   // O servidor antigo não exige a ficha, e então a tela também não.
   const missingSheet =
     char && data.missions.some(hasSessionLevel) ? sheetMissing(char) : "";
   const noneForHero =
     !!char && filter === "Para mim" && !search && !diff && !band;
+  function saveToCalendar(m: Mission) {
+    const url = URL.createObjectURL(
+        new Blob(
+          [
+            sessionIcs(
+              m,
+              window.location.origin + "/contratos/" + encodeURIComponent(m.id),
+            ),
+          ],
+          { type: "text/calendar;charset=utf-8" },
+        ),
+      ),
+      link = document.createElement("a");
+    link.href = url;
+    link.download = icsName(m.title);
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+  }
   const actionView = (a: ContractAction, m: Mission) => (
     <div className="ln-contract-action">
       {a.kind === "link" && a.to ? (
@@ -365,6 +457,16 @@ export function MissionsScreen({
           }
         >
           Sair da lista de espera
+        </Button>
+      )}
+      {a.canWithdraw && (
+        <Button
+          disabled={busy}
+          onClick={() =>
+            perform({ ...a, kind: "withdraw" }, m, reservation, waiting)
+          }
+        >
+          Desistir da vaga
         </Button>
       )}
       {a.legend && a.kind !== "disabled" && !busy && <small>{a.legend}</small>}
@@ -427,13 +529,26 @@ export function MissionsScreen({
           </aside>
         )}
       </div>
-      {error && <Notice alert>{error}</Notice>}
+      {termsBlock && (
+        <aside className="ln-mural-notice" aria-label="Regras da Guilda">
+          <strong>Falta ler e aceitar as regras da Guilda</strong>
+          <p>
+            O aceite só é preciso para reservar e entrar em lista de espera. O
+            resto do portal continua aberto.
+          </p>
+          <Link to={termsPath(current?.id)}>Ler as regras</Link>
+        </aside>
+      )}
+      <div ref={feedback} className="ln-contract-feedback">
+        {error && <Notice alert>{error}</Notice>}
+        {notice && <Notice>{notice}</Notice>}
+      </div>
       {queryError && (
         <RecordError error={queryError} retry={() => void refresh()} />
       )}
-      {notice && <Notice>{notice}</Notice>}
       {loading && visible.length > 0 && (
-        <p className="portal-loading" role="status">
+        // Só para leitor de tela: reler ao voltar à aba não pode empurrar a lista.
+        <p className="portal-loading ln-sr-only" role="status">
           Consultando registros da Guilda…
         </p>
       )}
@@ -572,15 +687,19 @@ export function MissionsScreen({
               title={
                 noneForHero
                   ? "Nenhuma jornada para " + char.name + " agora"
-                  : "Nenhum contrato nesta seleção"
+                  : filter === "Já joguei" && !played.length
+                    ? "Sua primeira mesa ainda está por vir"
+                    : "Nenhum contrato nesta seleção"
               }
             >
               <p>
                 {noneForHero
                   ? `Quando um mestre publicar um contrato que aceite o nível ${char.level}, ele aparece aqui.`
-                  : !char && filter === "Para mim"
-                    ? "Escolha ou crie um personagem para encontrar contratos compatíveis."
-                    : "Experimente outra busca ou filtro."}
+                  : filter === "Já joguei" && !played.length
+                    ? "Depois que o mestre encerrar uma sessão sua, a presença e a recompensa aparecem aqui."
+                    : !char && filter === "Para mim"
+                      ? "Escolha ou crie um personagem para encontrar contratos compatíveis."
+                      : "Experimente outra busca ou filtro."}
               </p>
               <Button
                 onClick={() => {
@@ -625,7 +744,7 @@ export function MissionsScreen({
                 </section>
                 <dl className="ln-contract-facts">
                   {[
-                    ["Quando", when(current)],
+                    ["Quando", when(current) + " (horário de Brasília)"],
                     [
                       "Duração",
                       current.duration_minutes +
@@ -663,6 +782,23 @@ export function MissionsScreen({
                     </div>
                   ))}
                 </dl>
+                {current.status === "open" &&
+                  Date.parse(current.starts_at) > now &&
+                  (reservation?.status === "reserved" ||
+                    current.gm_id === uid) && (
+                    <Button onClick={() => saveToCalendar(current)}>
+                      Adicionar à agenda
+                    </Button>
+                  )}
+                {sessionInfo &&
+                  current.status === "open" &&
+                  reservation?.status === "reserved" && (
+                    <SessionDetails
+                      uid={uid}
+                      role={profile.role}
+                      missionId={current.id}
+                    />
+                  )}
                 <section>
                   <h3>Participantes</h3>
                   <div
@@ -698,6 +834,15 @@ export function MissionsScreen({
                     {slotText(current)} · {current.booked}/{current.capacity}{" "}
                     preenchidas
                   </small>
+                  {party &&
+                    current.status === "open" &&
+                    reservation?.status === "reserved" && (
+                      <Party
+                        uid={uid}
+                        role={profile.role}
+                        missionId={current.id}
+                      />
+                    )}
                 </section>
                 {action.status === "closed" && (
                   <section className="ln-contract-result">
@@ -764,7 +909,7 @@ export function MissionsScreen({
       {confirm && (
         <ConfirmDialog
           title={confirm.title}
-          confirm="Confirmar"
+          confirm={confirm.action || "Confirmar"}
           onClose={() => setConfirm(null)}
           onConfirm={() => {
             const run = confirm.run;
@@ -772,7 +917,9 @@ export function MissionsScreen({
             run();
           }}
         >
-          <p>{confirm.content}</p>
+          {[confirm.content].flat().map((line) => (
+            <p key={line}>{line}</p>
+          ))}
         </ConfirmDialog>
       )}
     </section>

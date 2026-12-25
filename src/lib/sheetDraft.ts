@@ -53,3 +53,17 @@ export function validateDetails(char: Char, details: Record<string, string>) {
       "A ficha contém um campo com mais de 4.000 caracteres ou um valor incompatível. Nada foi gravado.",
     );
 }
+
+/**
+ * Se a única diferença para a ficha gravada for o PV atual, devolve essa ficha com o PV
+ * novo e nada mais: um campo vazio a mais já faria o servidor pedir revisão.
+ */
+export function hpOnlyDetails(char: Char, details: Record<string, string>) {
+  const now = detailsOf(char),
+    changed = Object.keys(details).filter((key) => details[key] !== now[key]);
+  return changed.length === 1 &&
+    changed[0] === "hp_current" &&
+    /^[0-9]{1,4}$/.test(details.hp_current)
+    ? { ...char.sheet_details, hp_current: details.hp_current }
+    : null;
+}

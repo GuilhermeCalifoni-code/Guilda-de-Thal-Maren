@@ -2,7 +2,15 @@
  * Funções prontas que o servidor mantém desligadas até serem aprovadas. Para uma
  * nova: acrescente a chave aqui e use `useFeature(scope, "chave")` na tela.
  */
-export type Feature = "purchase_refund";
+export type Feature =
+  | "purchase_refund"
+  | "late_withdraw"
+  | "session_info"
+  | "no_overlap"
+  | "party"
+  | "item_use"
+  | "hp_no_review"
+  | "terms";
 type Result = { data?: unknown; error: unknown };
 
 /** Só `true` liga. Banco sem a função, erro ou resposta estranha: desligada. */
