@@ -10,6 +10,15 @@ const playerActions = [
   "terms_accept",
   "terms_publish",
 ];
+/** Ações do ciclo 9, das conversas e dos chamados. */
+const messageActions = [
+  "chat_send",
+  "chat_delete",
+  "support_open",
+  "support_reply",
+  "support_close",
+  "support_delete",
+];
 export async function guildRpc(
   action: string,
   body: Record<string, unknown>,
@@ -34,7 +43,9 @@ export async function guildRpc(
         ? "guild_edit"
         : playerActions.includes(action)
           ? "guild_player"
-          : "guild_action",
+          : messageActions.includes(action)
+            ? "guild_message"
+            : "guild_action",
     { a: action, b: body },
   );
   if (error)

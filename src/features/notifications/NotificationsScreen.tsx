@@ -6,7 +6,8 @@ import {
   RecordError,
   RecordEmpty,
 } from "../../components/ui/LanternaRecords";
-import { useNotifications } from "../../lib/queries";
+import { useFeature, useNotifications } from "../../lib/queries";
+import { noticeTopic, supportPath } from "../../lib/messages";
 import { useLanternaAction } from "../../lib/lanternaActions";
 import { relativeTime, plural } from "../../lib/format";
 import { groupNotices, noticeKind } from "../../lib/lanternaRecords";
@@ -22,6 +23,11 @@ export function NotificationsScreen({
     all = (query.data || []) as Notice[];
   const { busy, run } = useLanternaAction(uid, profile.role),
     unread = all.filter((x) => !x.read_at).length;
+  // Só pergunta ao servidor quando há um aviso dessas funções para abrir.
+  const topics = new Set(all.map(noticeTopic)),
+    scope = { uid, role: profile.role },
+    support = useFeature(scope, "support", topics.has("support")),
+    chat = useFeature(scope, "contract_chat", topics.has("chat"));
   const now = new Date();
   return (
     <section className="ln-r2 ln-finish ln-r3 ln-messages">
@@ -109,9 +115,26 @@ export function NotificationsScreen({
                       {kind.path && kind.link && note.target_id && (
                         <Link
                           className="ln-r3-link"
-                          to={kind.path + encodeURIComponent(note.target_id)}
+                          to={
+                            kind.path +
+                            encodeURIComponent(note.target_id) +
+                            (chat && noticeTopic(note) === "chat"
+                              ? "#conversa"
+                              : "")
+                          }
                         >
-                          {kind.link} →
+                          {chat && noticeTopic(note) === "chat"
+                            ? "Abrir a conversa"
+                            : kind.link}{" "}
+                          →
+                        </Link>
+                      )}
+                      {support && noticeTopic(note) === "support" && (
+                        <Link
+                          className="ln-r3-link"
+                          to={supportPath(profile.role)}
+                        >
+                          Abrir o suporte →
                         </Link>
                       )}
                     </div>

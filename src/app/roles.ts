@@ -116,4 +116,10 @@ export const openSections: Section[] = [
     icon: "library",
     desc: "Regulamento e política de privacidade.",
   },
+  {
+    id: "support",
+    label: "Suporte",
+    icon: "rumors",
+    desc: "Chamados para a administração.",
+  },
 ];

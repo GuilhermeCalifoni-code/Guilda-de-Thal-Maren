@@ -1,8 +1,9 @@
 import { useRef, useState } from "react";
+import { Link } from "react-router";
 import "../../styles/legacy-admin.css";
 import { ConfirmDialog } from "../../components/ui";
 import { useQueryClient } from "@tanstack/react-query";
-import { resourceKey, useCredits } from "../../lib/queries";
+import { resourceKey, useCredits, useFeature } from "../../lib/queries";
 import type { Profile } from "../../app/roles";
 import { usePortalFeature } from "../usePortalFeature";
 import {
@@ -86,6 +87,7 @@ export function AdminScreen({
   const opener = useRef<HTMLElement | null>(null);
   // Sem a resposta desta consulta, "sem linha" não significa "sem créditos".
   const credits = useCredits({ uid, role: profile.role }, admin);
+  const support = useFeature({ uid, role: profile.role }, "support", admin);
   const client = useQueryClient();
   /** O act() só recarrega quando dá certo; na recusa, busca aqui o valor atual. */
   const send = async (
@@ -198,6 +200,23 @@ export function AdminScreen({
                 >
                   Ver na Sala dos Mestres
                 </button>
+              </li>
+            </ul>
+          </section>
+        )}
+        {support && (
+          <section className="ln-overdue" aria-labelledby="support-title">
+            <ul>
+              <li>
+                <span>
+                  <strong id="support-title">Chamados de suporte</strong>
+                  <small>
+                    Leia, responda e encerre os pedidos dos membros.
+                  </small>
+                </span>
+                <Link className="small-action ln-chat-link" to="/admin/suporte">
+                  Abrir os chamados
+                </Link>
               </li>
             </ul>
           </section>

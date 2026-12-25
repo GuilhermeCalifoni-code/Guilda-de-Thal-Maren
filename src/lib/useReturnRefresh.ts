@@ -25,7 +25,13 @@ export function useReturnRefresh(uid: string, role: string, enabled: boolean) {
         void client.invalidateQueries({
           queryKey: resourceKey({ uid, role }, key),
         });
-      for (const key of ["guild-session-info", "guild-party"])
+      for (const key of [
+        "guild-session-info",
+        "guild-party",
+        "guild-chat",
+        "guild-support-ticket",
+        "guild-support-tickets",
+      ])
         void client.invalidateQueries({ queryKey: [key, uid, role] });
     };
     document.addEventListener("visibilitychange", back);

@@ -14,6 +14,7 @@ export function createMockSupabase() {
     scenario === "c5_gm" ||
     scenario === "c7_gm" ||
     scenario === "c8_gm" ||
+    scenario === "c9_gm" ||
     ["r4_gm", "r4_gm_reward", "r4_gm_no_credits", "r4_gm_past_due"].includes(
       scenario,
     )
@@ -26,6 +27,7 @@ export function createMockSupabase() {
             "c5_absence_fix",
             "c5_absences_on_admin",
             "c6_admin",
+            "c9_admin",
           ].includes(scenario)
         ? "admin"
         : scenario === "super_admin" ||
@@ -883,6 +885,11 @@ export function createMockSupabase() {
     ["c8_" + name, "c8_all", ...also].includes(scenario);
   // Banco ainda sem a migração do ciclo 8.
   const noPlayer = scenario === "c8_no_migration";
+  // Banco ainda sem a migração do ciclo 9. c9_chat e c9_support ligam uma função; c9_all,
+  // c9_gm e c9_admin ligam as duas.
+  const noMessages = noLedger || noPlayer || scenario === "c9_no_migration";
+  const messagesOn = (name: string) =>
+    [name, "c9_all", "c9_gm", "c9_admin"].includes(scenario);
   const features: Record<string, boolean> = {
     purchase_refund:
       scenario.startsWith("c6_refund_on") || featureOn("refund", "c8_item_use"),
@@ -897,6 +904,12 @@ export function createMockSupabase() {
           item_use: featureOn("item_use"),
           hp_no_review: featureOn("hp_no_review"),
           terms: featureOn("terms", "c8_super_admin"),
+        }),
+    ...(noMessages
+      ? {}
+      : {
+          contract_chat: messagesOn("c9_chat"),
+          support: messagesOn("c9_support"),
         }),
   };
   const cancelHours = features.cancel_24h ? 24 : 48;
@@ -1133,6 +1146,133 @@ export function createMockSupabase() {
         }));
     }
     characters[0].sheet_review = "approved";
+  }
+  // Fora de "rows": como no servidor, ninguém lê estas tabelas direto.
+  const chat: Row[] = [],
+    tickets: Row[] = [],
+    ticketMessages: Row[] = [];
+  let messageId = 0;
+  const post = (list: Row[], values: Row, minutesAgo = 0): Row => {
+    const row = {
+      id: ++messageId,
+      client_key: "mock-key-" + messageId,
+      deleted_at: null,
+      created_at: new Date(Date.now() - minutesAgo * 60000).toISOString(),
+      ...values,
+    };
+    list.push(row);
+    return row;
+  };
+  if (scenario.startsWith("c9_")) {
+    const [ponte, , , , patrulha] = missions;
+    const ayla = "mock-c9-ayla";
+    members.push(
+      { id: ayla, display_name: "Conta de Ayla", role: "player" },
+      { id: "mock-c9-admin", display_name: "Conta da Bruna", role: "admin" },
+    );
+    rows.guild_characters.push({
+      ...character(ayla + "-char", "Ayla", 3, "approved", ayla),
+      class_name: "Ladina",
+    });
+    if (role !== "player") rows.guild_reservations = [];
+    if (role === "gm") ponte.gm_id = patrulha.gm_id = uid;
+    for (const [m, status] of [
+      [ponte, "reserved"],
+      [patrulha, "attended"],
+    ] as const) {
+      if (role === "player" && m === patrulha)
+        rows.guild_reservations.push({
+          id: "mock-c9-res",
+          mission_id: m.id,
+          owner_id: uid,
+          character_id: characters[0].id,
+          status,
+          peg_awarded: 1,
+          gold_awarded_cp: 0,
+        });
+      rows.guild_reservations.push({
+        id: ayla + "-res-" + m.id,
+        mission_id: m.id,
+        owner_id: ayla,
+        character_id: ayla + "-char",
+        status,
+        peg_awarded: 0,
+        gold_awarded_cp: 0,
+      });
+      const fromAyla = { author_id: ayla, character_id: ayla + "-char" };
+      const fromGm = { author_id: m.gm_id, character_id: null };
+      // Conversa longa na primeira mesa, para a leitura por páginas.
+      if (m === ponte)
+        for (let n = 1; n <= 34; n++)
+          post(
+            chat,
+            {
+              mission_id: m.id,
+              ...(n % 3 ? fromAyla : fromGm),
+              body: `Combinado ${n} para a sessão.`,
+            },
+            3000 - n * 60,
+          );
+      post(
+        chat,
+        { mission_id: m.id, ...fromGm, body: "Tragam tochas e corda." },
+        50,
+      );
+      post(
+        chat,
+        {
+          mission_id: m.id,
+          ...fromAyla,
+          body: "Texto apagado que ninguém deve ver.",
+          deleted_at: new Date(Date.now() - 30 * 60000).toISOString(),
+        },
+        40,
+      );
+      post(
+        chat,
+        {
+          mission_id: m.id,
+          ...fromAyla,
+          body: "Levo a corda.\nAlguém leva as tochas?",
+        },
+        20,
+      );
+    }
+    ponte.booked = role === "player" ? 2 : 1;
+    for (const [owner_id, subject, status, body, reply] of [
+      [uid, "Troca de plano", "closed", "Quero trocar de plano.", "Feito!"],
+      [ayla, "Nome da conta", "open", "Meu nome está errado.", ""],
+      [uid, "Crédito do mês", "open", "Meu crédito não entrou.", "Vou ver."],
+    ] as const) {
+      const number = tickets.length + 1;
+      const created_at = hoursAgo(80 - number * 20);
+      const id = "mock-ticket-" + number;
+      tickets.push({
+        id,
+        number,
+        owner_id,
+        subject,
+        status,
+        created_at,
+        updated_at: created_at,
+      });
+      post(
+        ticketMessages,
+        { ticket_id: id, author_id: owner_id, from_staff: false, body },
+        (80 - number * 20) * 60,
+      );
+      if (reply)
+        post(
+          ticketMessages,
+          {
+            ticket_id: id,
+            author_id: "mock-c9-admin",
+            from_staff: true,
+            body: reply,
+          },
+          (79 - number * 20) * 60,
+        );
+    }
   }
   if (scenario === "empty") {
     rows.guild_characters = [];
@@ -1450,7 +1590,7 @@ export function createMockSupabase() {
     owner_id: string,
     kind: string,
     message: string,
-    target_id: string,
+    target_id: string | null,
   ) =>
     rows.guild_notifications.push({
       id: "mock-note-" + ++sequence,
@@ -1522,7 +1662,105 @@ export function createMockSupabase() {
       "terms_accept",
       "terms_publish",
     ];
+  if (!noMessages)
+    actionsOf.guild_message = [
+      "chat_send",
+      "chat_delete",
+      "support_open",
+      "support_reply",
+      "support_close",
+      "support_delete",
+    ];
   const clone = (data: any) => structuredClone(data);
+  // Ciclo 9: mirrors private.guild_chat_access, guild_support_access, guild_message_text and guild_message_notice.
+  const chatDenied = "Só quem participa deste contrato vê a conversa",
+    chatOver = "Este contrato terminou: a conversa fica só para leitura",
+    ticketMissing = "Chamado não encontrado",
+    messageMissing = "Mensagem não encontrada",
+    keyReused = "Esta chave de envio já foi usada em outra mensagem",
+    tooFast =
+      "Muitas mensagens em pouco tempo. Espere um minuto e tente de novo.";
+  const chatAccess = (mission_id: unknown) => {
+    const m = missions.find((x) => x.id === mission_id);
+    if (!m) return null;
+    const master = m.gm_id === uid && isStaff();
+    const booked = rows.guild_reservations.find(
+      (r) =>
+        r.mission_id === m.id &&
+        r.owner_id === uid &&
+        ["reserved", "attended", "absent"].includes(r.status),
+    )?.status;
+    if (m.status === "open" && (master || booked === "reserved"))
+      return "write";
+    return master || booked ? "read" : null;
+  };
+  const ownTicket = (id: unknown) =>
+    tickets.find((t) => t.id === id && (isAdmin() || t.owner_id === uid));
+  const messageText = (value: unknown, max: number, label: string) => {
+    const body =
+      typeof value === "string"
+        ? value.replace(/^[ \t\r\n]+|[ \t\r\n]+$/g, "")
+        : "";
+    if (!body) return { error: "Escreva " + label };
+    // O banco conta caracteres, e não unidades UTF-16.
+    return [...body].length > max
+      ? { error: `O limite é de ${max} caracteres` }
+      : { body };
+  };
+  const recent = (list: Row[], owner: string, minutes: number) =>
+    list.filter(
+      (x) =>
+        x[owner] === uid &&
+        Date.parse(x.created_at) > Date.now() - minutes * 60000,
+    ).length;
+  /** Someone who has not read the same notice gets no other. */
+  const notifyOnce = (
+    owner_id: string,
+    message: string,
+    target_id: string | null,
+  ) => {
+    const note = message.length > 300 ? message.slice(0, 299) + "…" : message;
+    if (
+      !rows.guild_notifications.some(
+        (n) =>
+          n.owner_id === owner_id &&
+          n.message === note &&
+          n.target_id === target_id &&
+          !n.read_at,
+      )
+    )
+      notify(owner_id, "notice", note, target_id);
+  };
+  const accountName = (id: unknown) =>
+    members.find((x) => x.id === id)?.display_name;
+  const messagePage = (list: Row[], by: string, before: unknown) => {
+    const rest = list
+      .filter((x) => before == null || x[by] < Number(before))
+      .sort((x, y) => y[by] - x[by]);
+    const page = rest.slice(0, 30);
+    return { page, next: rest.length > 30 ? page[29][by] : null };
+  };
+  const ticketItem = (t: Row) => ({
+    id: t.id,
+    number: t.number,
+    subject: t.subject,
+    status: t.status,
+    mine: t.owner_id === uid,
+    author: isAdmin() ? (accountName(t.owner_id) ?? null) : null,
+    answered:
+      ticketMessages.filter((x) => x.ticket_id === t.id && !x.deleted_at).at(-1)
+        ?.from_staff ?? false,
+    created_at: t.created_at,
+    updated_at: t.updated_at,
+  });
+  const messageItem = (x: Row, author: Row) => ({
+    id: x.id,
+    ...author,
+    mine: x.author_id === uid,
+    body: x.deleted_at ? null : x.body,
+    created_at: x.created_at,
+    deleted_at: x.deleted_at,
+  });
   const getRoom = () => ({
     ...room,
     characters: characters
@@ -1675,7 +1913,13 @@ export function createMockSupabase() {
               `Could not find the table 'public.${table}' in the schema cache`,
               "PGRST205",
             )
-          : null;
+          : [
+                "guild_chat_messages",
+                "guild_support_tickets",
+                "guild_support_messages",
+              ].includes(table)
+            ? reject(`permission denied for table ${table}`, "42501")
+            : null;
       let profileUpdate: string | undefined;
       let ownProfileFilter = false;
       const q = {
@@ -1831,6 +2075,80 @@ export function createMockSupabase() {
             })
             .sort((x, y) => x.name.localeCompare(y.name)),
         );
+      }
+      if (
+        [
+          "guild_chat",
+          "guild_support_tickets",
+          "guild_support_ticket",
+        ].includes(name)
+      ) {
+        if (noMessages)
+          return reject(
+            `Could not find the function public.${name}`,
+            "PGRST202",
+          );
+        if (!authorized()) return reject("Acesso não autorizado");
+        const p = (args ?? {}) as Row;
+        if (!features[name === "guild_chat" ? "contract_chat" : "support"])
+          return reject(notAvailable);
+        if (name === "guild_chat") {
+          const access = chatAccess(p.mission);
+          if (!access) return reject(chatDenied);
+          const { page, next } = messagePage(
+            chat.filter((x) => x.mission_id === p.mission),
+            "id",
+            p.before,
+          );
+          return ok({
+            access,
+            messages: page.map((x) =>
+              messageItem(x, {
+                author:
+                  x.character_id === null
+                    ? accountName(x.author_id)
+                    : rows.guild_characters.find((c) => c.id === x.character_id)
+                        ?.name,
+                from_gm: x.character_id === null,
+              }),
+            ),
+            next,
+          });
+        }
+        if (name === "guild_support_tickets") {
+          if (p.state != null && !["open", "closed"].includes(p.state))
+            return reject("Situação inválida");
+          const { page, next } = messagePage(
+            tickets.filter(
+              (t) =>
+                (isAdmin() || t.owner_id === uid) &&
+                (p.state == null || t.status === p.state),
+            ),
+            "number",
+            p.before,
+          );
+          return ok({ tickets: page.map(ticketItem), next });
+        }
+        const ticket = ownTicket(p.ticket);
+        if (!ticket) return reject(ticketMissing);
+        const { page, next } = messagePage(
+          ticketMessages.filter((x) => x.ticket_id === ticket.id),
+          "id",
+          p.before,
+        );
+        return ok({
+          ticket: ticketItem(ticket),
+          messages: page.map((x) =>
+            messageItem(x, {
+              author:
+                x.from_staff && !isAdmin()
+                  ? "Administração"
+                  : (accountName(x.author_id) ?? "Administração"),
+              from_staff: x.from_staff,
+            }),
+          ),
+          next,
+        });
       }
       if (name === "guild_credits_ensure") {
         if (!authorized()) return reject("Acesso não autorizado");
@@ -2749,6 +3067,171 @@ export function createMockSupabase() {
         });
         leaveQueue(b.mission_id, "fulfilled", uid);
         return done(id);
+      }
+      // No events here, as in the server: the staff must not see who talks to whom.
+      if (name === "guild_message") {
+        const action = String(a),
+          now = new Date().toISOString();
+        const sent = (id: unknown) => ok({ ok: true, id });
+        if (!features[action.startsWith("chat_") ? "contract_chat" : "support"])
+          return reject(notAvailable);
+        let title = "",
+          body = "";
+        if (["chat_send", "support_open", "support_reply"].includes(action)) {
+          if (!b.key)
+            return reject("Envio sem chave: atualize a página e tente de novo");
+          if (action === "support_open") {
+            const subject = messageText(b.subject, 120, "o assunto");
+            if (subject.error) return reject(subject.error);
+            title = subject.body!;
+          }
+          const message = messageText(
+            b.body,
+            action === "chat_send" ? 1000 : 4000,
+            "a mensagem",
+          );
+          if (message.error) return reject(message.error);
+          body = message.body!;
+        }
+        const repeated = (list: Row[]) =>
+          list.find((x) => x.author_id === uid && x.client_key === b.key);
+        if (action === "chat_send") {
+          const old = repeated(chat);
+          if (old)
+            return old.mission_id === b.mission_id && old.body === body
+              ? sent(old.id)
+              : reject(keyReused);
+          const access = chatAccess(b.mission_id);
+          if (!access) return reject(chatDenied);
+          if (access !== "write") return reject(chatOver);
+          if (recent(chat, "author_id", 1) >= 10) return reject(tooFast);
+          const m = missions.find((x) => x.id === b.mission_id)!;
+          const party = rows.guild_reservations.filter(
+            (r) => r.mission_id === m.id && r.status === "reserved",
+          );
+          const row = post(chat, {
+            mission_id: m.id,
+            author_id: uid,
+            character_id:
+              m.gm_id === uid
+                ? null
+                : party.find((r) => r.owner_id === uid)!.character_id,
+            body,
+            client_key: b.key,
+          });
+          for (const id of new Set([m.gm_id, ...party.map((r) => r.owner_id)]))
+            if (id !== uid)
+              notifyOnce(
+                id,
+                `Há mensagens novas na conversa de ${m.title}.`,
+                m.id,
+              );
+          return sent(row.id);
+        }
+        if (action === "chat_delete") {
+          const row = chat.find((x) => x.id === b.id && x.author_id === uid);
+          if (!row) return reject(messageMissing);
+          const access = chatAccess(row.mission_id);
+          if (!access) return reject(chatDenied);
+          if (access !== "write") return reject(chatOver);
+          row.deleted_at ??= now;
+          return sent(row.id);
+        }
+        if (action === "support_delete") {
+          const row = ticketMessages.find(
+            (x) =>
+              x.id === b.id && x.author_id === uid && ownTicket(x.ticket_id),
+          );
+          if (!row) return reject(messageMissing);
+          row.deleted_at ??= now;
+          return sent(row.id);
+        }
+        const noticeStaff = (t: Row) => {
+          for (const x of members)
+            if (["admin", "super_admin"].includes(x.role) && x.id !== uid)
+              notifyOnce(
+                x.id,
+                `O chamado nº ${t.number} espera resposta da administração.`,
+                null,
+              );
+        };
+        if (action === "support_open") {
+          const old = repeated(ticketMessages);
+          if (old) {
+            const t = tickets.find((x) => x.id === old.ticket_id)!;
+            return t.owner_id === uid &&
+              t.subject === title &&
+              old.body === body
+              ? sent(t.id)
+              : reject(keyReused);
+          }
+          if (recent(tickets, "owner_id", 1440) >= 5)
+            return reject(
+              "Você já abriu 5 chamados nas últimas 24 horas. Continue por um deles.",
+            );
+          const number = tickets.length + 1;
+          const t: Row = {
+            id: "mock-ticket-" + number,
+            number,
+            owner_id: uid,
+            subject: title,
+            status: "open",
+            created_at: now,
+            updated_at: now,
+          };
+          tickets.push(t);
+          post(ticketMessages, {
+            ticket_id: t.id,
+            author_id: uid,
+            from_staff: false,
+            body,
+            client_key: b.key,
+          });
+          noticeStaff(t);
+          return sent(t.id);
+        }
+        const t = ownTicket(b.ticket_id);
+        if (!t) return reject(ticketMissing);
+        const own = t.owner_id === uid;
+        if (action === "support_close") {
+          if (t.status === "open") {
+            Object.assign(t, { status: "closed", updated_at: now });
+            if (!own)
+              notifyOnce(
+                t.owner_id,
+                `Seu chamado nº ${t.number} foi encerrado. Para reabrir, responda nele.`,
+                null,
+              );
+          }
+          return sent(t.id);
+        }
+        const old = repeated(ticketMessages);
+        if (old)
+          return old.ticket_id === t.id && old.body === body
+            ? sent(old.id)
+            : reject(keyReused);
+        if (t.status === "closed" && !own)
+          return reject(
+            "Este chamado foi encerrado: só quem abriu pode reabrir",
+          );
+        if (recent(ticketMessages, "author_id", 1) >= 10)
+          return reject(tooFast);
+        const row = post(ticketMessages, {
+          ticket_id: t.id,
+          author_id: uid,
+          from_staff: !own,
+          body,
+          client_key: b.key,
+        });
+        Object.assign(t, { status: "open", updated_at: now });
+        if (own) noticeStaff(t);
+        else
+          notifyOnce(
+            t.owner_id,
+            `A administração respondeu ao seu chamado nº ${t.number}: ${t.subject}`,
+            null,
+          );
+        return sent(row.id);
       }
       if (name === "guild_player") {
         const feature: Record<string, string> = {

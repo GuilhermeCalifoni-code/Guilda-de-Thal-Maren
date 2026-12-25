@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { Link } from "react-router";
 import "../../styles/legacy-admin.css";
 import type { Profile } from "../../app/roles";
 import { usePortalFeature } from "../usePortalFeature";
@@ -92,7 +93,8 @@ export function MasterScreen({
     submit,
     setVtt,
   } = feature;
-  const sessionInfo = useFeature({ uid, role: profile.role }, "session_info");
+  const sessionInfo = useFeature({ uid, role: profile.role }, "session_info"),
+    chat = useFeature({ uid, role: profile.role }, "contract_chat");
   const support = useServerSupport({ uid, role: profile.role }, staff);
   const panel = useRef<HTMLDivElement>(null),
     // Conta os cliques, para que reabrir o mesmo contrato também leve ao painel.
@@ -403,6 +405,15 @@ export function MasterScreen({
                     </button>
                   )}
                 </>
+              )}
+              {chat && m.gm_id === uid && (
+                <Link
+                  className="small-action ln-chat-link"
+                  to={"/contratos/" + encodeURIComponent(m.id) + "#conversa"}
+                  aria-label={"Abrir a conversa de " + m.title}
+                >
+                  Abrir a conversa
+                </Link>
               )}
             </MissionCard>
           ))}

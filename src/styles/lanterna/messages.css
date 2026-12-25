@@ -1,0 +1,254 @@
+/* Ciclo 9: conversa do contrato e chamados de suporte. */
+.ln-chat {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  padding-top: 18px;
+  border-top: 1px solid var(--ln-line-strong);
+}
+.ln-chat > h3 {
+  scroll-margin-top: 90px;
+}
+/* Títulos recebem o foco só para situar quem chega; não são controles. */
+.ln-shell
+  .dash-content
+  .ln-r2
+  :is(.ln-chat > h3, .ln-ticket-heading h1):focus-visible {
+  outline: 0;
+}
+.ln-thread {
+  position: relative;
+  min-width: 0;
+}
+.ln-thread-log {
+  position: relative;
+  max-height: min(60vh, 480px);
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  /* A tela cuida da posição de quem lê o histórico. */
+  overflow-anchor: none;
+  border-block: 1px solid var(--ln-line);
+  padding: 4px 8px 12px 0;
+  scrollbar-color: var(--ln-line-strong) transparent;
+}
+.ln-support .ln-thread-log {
+  max-height: min(64vh, 640px);
+}
+.ln-shell .ln-thread-log:focus-visible {
+  outline-offset: -2px;
+}
+.ln-thread-log ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.ln-shell.game-world .dash-content .ln-r2 .ln-thread-day {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 14px 0 4px;
+  font: 600 15px/1.3 var(--ln-display);
+  color: var(--ln-brass-hi);
+}
+.ln-thread-day::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(to right, var(--ln-line-strong), transparent);
+}
+.ln-thread-log li {
+  padding: 8px 0 8px 14px;
+  border-left: 2px solid var(--ln-line);
+}
+.ln-thread-log li + li {
+  margin-top: 6px;
+}
+.ln-thread-log .ln-thread-mine {
+  border-left-color: var(--ln-brass);
+}
+.ln-thread-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 8px;
+  font: 400 15px/1.3 var(--ln-body);
+  color: var(--ln-muted);
+  overflow-wrap: anywhere;
+}
+.ln-thread-head strong {
+  min-width: 0;
+  font-size: 17px;
+  color: var(--ln-text);
+}
+.ln-thread-head .ln-thread-role {
+  color: var(--ln-warn);
+  font-weight: 700;
+}
+.ln-thread-head button {
+  margin-left: auto;
+}
+.ln-r2 :is(.ln-thread, .ln-thread-offline) .ln-text-button {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 4px;
+  cursor: pointer;
+}
+.ln-shell.game-world .dash-content .ln-r2 .ln-thread-body {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font: 400 17px/1.5 var(--ln-body);
+  color: var(--ln-text-2);
+}
+.ln-shell.game-world .dash-content .ln-r2 .ln-thread-gone,
+.ln-shell.game-world .dash-content .ln-r2 .ln-thread-empty {
+  margin: 0;
+  font: 400 16px/1.5 var(--ln-body);
+  color: var(--ln-muted);
+}
+.ln-shell.game-world .dash-content .ln-r2 .ln-thread-empty {
+  padding: 16px 0;
+}
+.ln-r2 .ln-thread-new {
+  position: absolute;
+  left: 50%;
+  bottom: 10px;
+  transform: translateX(-50%);
+  min-height: 44px;
+  max-width: 100%;
+  padding: 8px 18px;
+  border: 1px solid var(--ln-brass);
+  border-radius: 999px;
+  background: var(--ln-surface-2);
+  color: var(--ln-brass-hi);
+  font: 700 16px/1.2 var(--ln-body);
+  cursor: pointer;
+}
+.ln-composer {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+.ln-composer small:empty {
+  display: none;
+}
+.ln-r2 .ln-composer .ln-composer-over {
+  color: var(--ln-danger);
+}
+.ln-composer > .ln-ui-button-wrap {
+  justify-self: start;
+}
+:is(.ln-chat, .ln-support) .ln-ui-button {
+  min-height: 44px;
+}
+
+/* Suporte */
+.ln-support {
+  grid-template-columns: minmax(0, 1fr);
+  max-width: 860px;
+  margin-inline: auto;
+}
+.ln-support > .ln-ui-button-wrap,
+.ln-ticket-close {
+  justify-self: start;
+}
+.ln-ticket-heading {
+  display: grid;
+  gap: 8px;
+}
+.ln-r2 .ln-ticket-heading h1 {
+  font-size: 30px;
+  overflow-wrap: anywhere;
+}
+.ln-ticket-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--ln-line-strong);
+}
+.ln-ticket-list li {
+  border-bottom: 1px solid var(--ln-line);
+}
+.ln-r2 .ln-ticket-list a {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 16px;
+  align-items: baseline;
+  min-height: 44px;
+  padding: 14px 4px;
+  color: var(--ln-text);
+}
+.ln-ticket-list strong {
+  font: 600 19px/1.3 var(--ln-display);
+  overflow-wrap: anywhere;
+}
+.ln-ticket-list a:hover strong {
+  color: var(--ln-brass-hi);
+}
+.ln-ticket-list small {
+  grid-column: 1 / -1;
+}
+.ln-ticket-state {
+  font-weight: 700;
+  color: var(--ln-muted);
+}
+.ln-ticket-waiting {
+  color: var(--ln-warn);
+}
+.ln-ticket-answered {
+  color: var(--ln-ok-text);
+}
+.ln-ticket-new {
+  padding-block: 18px;
+  border-block: 1px solid var(--ln-line-strong);
+}
+.ln-r2 .ln-ticket-new h2 {
+  font-size: 22px;
+}
+.ln-ticket-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 10px;
+}
+.ln-profile #suporte > a,
+.ln-shell.game-world .dash-content .ln-chat-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  text-decoration: none;
+}
+@media (max-width: 640px) {
+  .ln-r2 .ln-ticket-list a {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* No Perfil, uma linha a mais na grade, só quando a seção existe. */
+.ln-profile-suporte {
+  grid-area: suporte;
+}
+.ln-profile-grid:has(.ln-profile-suporte) {
+  grid-template-areas: "sidebar identidade" "sidebar seguranca" "sidebar assinatura" "sidebar suporte" "sidebar papeis";
+}
+@media (max-width: 960px) {
+  .ln-profile-grid:has(.ln-profile-suporte) {
+    grid-template-areas: "sidebar" "assinatura" "identidade" "seguranca" "suporte" "papeis" "signout";
+  }
+}
+
+/* No celular, a barra fixa cobriria o campo de escrever: com a conversa, ela fica no fluxo. */
+@media (max-width: 959px) {
+  .ln-contract-detail:has(.ln-chat) .ln-contract-sticky {
+    position: static;
+    padding: 14px 0 0;
+    background: transparent;
+  }
+  .ln-contract-has-detail:has(.ln-chat) {
+    padding-bottom: 0;
+  }
+}
+.ln-shell .dash-content .ln-chat textarea:focus-visible {
+  outline-offset: -2px;
+}
