@@ -35,7 +35,7 @@ export async function guildRpc(action: string, body: Record<string, unknown>) {
             : "Não foi possível concluir a operação. Tente novamente.",
     );
 }
-const affected: Record<string, (keyof Data)[]> = {
+const affected: Record<string, (keyof Data | "ledger")[]> = {
   character_create: ["characters"],
   character_edit: ["characters"],
   sheet_save: ["characters"],
@@ -57,6 +57,7 @@ const affected: Record<string, (keyof Data)[]> = {
     "characters",
     "notifications",
     "waitlist",
+    "ledger",
   ],
   absence_fix: ["reservations", "notifications"],
   reserve: ["missions", "reservations", "credits", "waitlist", "notifications"],
@@ -64,7 +65,15 @@ const affected: Record<string, (keyof Data)[]> = {
   wait_join: ["missions", "waitlist"],
   wait_leave: ["waitlist"],
   notifications_read: ["notifications"],
-  buy: ["characters", "inventory", "items", "purchases", "notifications"],
+  buy: [
+    "characters",
+    "inventory",
+    "items",
+    "purchases",
+    "notifications",
+    "ledger",
+  ],
+  purchase_refund: ["purchases", "inventory", "items", "characters", "ledger"],
   item_create: ["items"],
   item_offer: ["items"],
   lore_create: ["lore"],
@@ -91,6 +100,9 @@ export async function invalidateAction(
     await client.invalidateQueries({
       queryKey: ["guild-subscriptions", uid, role],
     });
+  // Recusada porque foi desligada? A tela deixa de oferecer.
+  if (action === "purchase_refund")
+    await client.invalidateQueries({ queryKey: ["guild-features", uid, role] });
   await Promise.all(
     [...keys].map((key) =>
       client.invalidateQueries({ queryKey: resourceKey({ uid, role }, key) }),

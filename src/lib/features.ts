@@ -1,0 +1,24 @@
+/**
+ * Funções prontas que o servidor mantém desligadas até serem aprovadas. Para uma
+ * nova: acrescente a chave aqui e use `useFeature(scope, "chave")` na tela.
+ */
+export type Feature = "purchase_refund";
+type Result = { data?: unknown; error: unknown };
+
+/** Só `true` liga. Banco sem a função, erro ou resposta estranha: desligada. */
+export const isEnabled = (features: unknown, feature: Feature): boolean =>
+  (features as Partial<Record<Feature, unknown>> | null | undefined)?.[
+    feature
+  ] === true;
+
+/** Nunca falha: função opcional não pode derrubar a tela que pergunta por ela. */
+export async function loadFeatures(
+  ask: () => PromiseLike<Result>,
+): Promise<unknown> {
+  try {
+    const { data, error } = await ask();
+    return error ? {} : (data ?? {});
+  } catch {
+    return {};
+  }
+}

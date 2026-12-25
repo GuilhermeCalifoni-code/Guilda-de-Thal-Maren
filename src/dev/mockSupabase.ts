@@ -23,6 +23,7 @@ export function createMockSupabase() {
             "c5_admin",
             "c5_absence_fix",
             "c5_absences_on_admin",
+            "c6_admin",
           ].includes(scenario)
         ? "admin"
         : scenario === "super_admin" ||
@@ -302,6 +303,7 @@ export function createMockSupabase() {
     ],
     guild_events: [],
     guild_purchases: [],
+    guild_ledger: [],
     guild_waitlist: [],
     guild_notifications: [
       {
@@ -773,8 +775,182 @@ export function createMockSupabase() {
       missions[0].starts_at = date(5);
     }
   }
+  // Ciclo 6: mirrors the balance triggers. Every change of gold or PEG goes through here.
+  let ledgerId = 0;
+  const changeBalance = (
+    c: Row,
+    kind: string,
+    gold: number,
+    points = 0,
+    reference_id: string | null = null,
+    created_at = new Date().toISOString(),
+  ) => {
+    if (!gold && !points) return;
+    c.gold_cp += gold;
+    c.peg += points;
+    rows.guild_ledger.push({
+      id: ++ledgerId,
+      character_id: c.id,
+      owner_id: c.owner_id,
+      kind,
+      gold_delta_cp: gold,
+      gold_balance_cp: c.gold_cp,
+      peg_delta: points,
+      peg_balance: c.peg,
+      reference_id,
+      created_at,
+    });
+  };
+  const hoursAgo = (hours: number) =>
+    new Date(today.getTime() - hours * 3600000).toISOString();
+  // Banco ainda sem a migração do ciclo 6: sem extrato, prazo ou devolução.
+  const noLedger = scenario === "c6_no_migration";
+  // Mirrors private.guild_features: off by default, as delivered.
+  const features = { purchase_refund: scenario.startsWith("c6_refund_on") };
+  if (scenario.startsWith("c6_")) {
+    const [aldric, lyra] = characters;
+    const purchase = (
+      id: string,
+      item: Row,
+      hours: number,
+      extra: Row = {},
+    ) => {
+      rows.guild_purchases.push({
+        id,
+        owner_id: uid,
+        character_id: aldric.id,
+        item_id: item.id,
+        price_cp: item.price_cp,
+        created_at: hoursAgo(hours),
+        ...(noLedger
+          ? {}
+          : {
+              refund_until: features.purchase_refund
+                ? hoursAgo(hours - 24)
+                : null,
+              refunded_at: null,
+            }),
+        ...extra,
+      });
+      return id;
+    };
+    purchase(
+      "mock-c6-old",
+      items[3],
+      25 * 24,
+      noLedger ? {} : { refund_until: null },
+    );
+    // Lyra nunca teve ouro nem PEG: extrato vazio.
+    Object.assign(lyra, { gold_cp: 0, peg: 0 });
+    if (!noLedger) {
+      Object.assign(aldric, { gold_cp: 0, peg: 0 });
+      changeBalance(aldric, "inicial", 9000, 3, null, hoursAgo(20 * 24));
+      // Histórico longo, para a leitura por páginas.
+      for (let n = 1; n <= 40; n++) {
+        const hours = 19 * 24 - n * 8;
+        if (n % 2)
+          changeBalance(
+            aldric,
+            "recompensa",
+            1500,
+            n < 10 ? 1 : 0,
+            missions[4].id,
+            hoursAgo(hours),
+          );
+        else {
+          const item = items[(n / 2) % 3];
+          changeBalance(
+            aldric,
+            "compra",
+            -item.price_cp,
+            0,
+            purchase("mock-c6-past-" + n, item, hours),
+            hoursAgo(hours),
+          );
+        }
+      }
+      changeBalance(aldric, "ajuste", -250, 0, null, hoursAgo(40));
+      const buy = (id: string, item: Row, hours: number, extra?: Row) =>
+        changeBalance(
+          aldric,
+          "compra",
+          -item.price_cp,
+          0,
+          purchase(id, item, hours, extra),
+          hoursAgo(hours),
+        );
+      buy("mock-c6-expired", items[4], 30);
+      if (features.purchase_refund) {
+        buy("mock-c6-returned", items[5], 10, { refunded_at: hoursAgo(9) });
+        changeBalance(
+          aldric,
+          "devolucao",
+          items[5].price_cp,
+          0,
+          "mock-c6-returned",
+          hoursAgo(9),
+        );
+      }
+      buy("mock-c6-fresh", items[1], 5);
+      rows.guild_inventory.push(
+        { character_id: aldric.id, item_id: items[4].id, quantity: 1 },
+        { character_id: aldric.id, item_id: items[1].id, quantity: 2 },
+      );
+      if (scenario === "c6_refund_on_missing_item")
+        rows.guild_inventory = rows.guild_inventory.filter(
+          (x) => x.item_id !== items[1].id,
+        );
+      if (scenario === "c6_refund_on_session") {
+        Object.assign(missions[5], { starts_at: hoursAgo(3), booked: 1 });
+        rows.guild_reservations.push({
+          id: "mock-c6-res",
+          mission_id: missions[5].id,
+          owner_id: uid,
+          character_id: aldric.id,
+          status: "reserved",
+          peg_awarded: 0,
+          gold_awarded_cp: 0,
+        });
+      }
+      if (scenario === "c6_admin") {
+        const other = character(
+          "mock-c6-ayla-char",
+          "Ayla",
+          2,
+          "approved",
+          "mock-c6-ayla",
+        );
+        members.push({
+          id: "mock-c6-ayla",
+          display_name: "Ayla Ventobravo",
+          role: "player",
+        });
+        rows.profiles.push({
+          id: "mock-c6-ayla",
+          display_name: "Ayla Ventobravo",
+          role: "player",
+          created_at: date(-20),
+        });
+        rows.guild_subscriptions.push({
+          ...newSubscription("mock-c6-ayla"),
+          plan: "explorador",
+        });
+        rows.guild_characters.push(other);
+        const { gold_cp, peg } = other;
+        Object.assign(other, { gold_cp: 0, peg: 0 });
+        changeBalance(other, "inicial", gold_cp, peg, null, hoursAgo(20 * 24));
+      }
+    }
+  } else
+    // Os outros cenários começam como no dia da migração: só o saldo inicial.
+    for (const c of rows.guild_characters) {
+      const { gold_cp, peg } = c;
+      Object.assign(c, { gold_cp: 0, peg: 0 });
+      changeBalance(c, "inicial", gold_cp, peg);
+    }
   if (scenario === "empty") {
     rows.guild_characters = [];
+    rows.guild_ledger = [];
     rows.guild_reservations = [];
     rows.guild_reports = [];
     rows.guild_rumors = [];
@@ -1020,6 +1196,7 @@ export function createMockSupabase() {
       "item_create",
       "item_offer",
       "buy",
+      ...(noLedger ? [] : ["purchase_refund"]),
       "lore_create",
       "rumor_create",
       "rumor_review",
@@ -1163,16 +1340,30 @@ export function createMockSupabase() {
         result = authorized()
           ? result.filter((row) => isAdmin() || row.owner_id === uid)
           : [];
-      if (table === "guild_credits" && !isAdmin())
+      if (["guild_credits", "guild_ledger"].includes(table) && !isAdmin())
         result = result.filter((row) => row.owner_id === uid);
       // Super ADM without a verified factor reads nothing but the own profile.
       if (table !== "profiles" && missingFactor()) result = [];
       let single = false;
       let writeError = false;
+      let readError =
+        noLedger && table === "guild_ledger"
+          ? reject(
+              "Could not find the table 'public.guild_ledger' in the schema cache",
+              "PGRST205",
+            )
+          : null;
       let profileUpdate: string | undefined;
       let ownProfileFilter = false;
       const q = {
-        select: (_columns: string) => q,
+        select: (columns: string) => {
+          if (noLedger && /refund_until|refunded_at/.test(columns))
+            readError = reject(
+              "column guild_purchases.refund_until does not exist",
+              "42703",
+            );
+          return q;
+        },
         // Only own display_name has direct UPDATE permission; subscriptions remain read-only.
         insert: (_values: unknown) => {
           writeError = true;
@@ -1201,10 +1392,16 @@ export function createMockSupabase() {
           result = result.filter((r) => r[key] === value);
           return q;
         },
+        lt: (key: string, value: number | string) => {
+          result = result.filter((r) => r[key] < value);
+          return q;
+        },
         order: (key: string, options?: { ascending?: boolean }) => {
           result.sort(
             (a, b) =>
-              String(a[key] ?? "").localeCompare(String(b[key] ?? "")) *
+              (typeof a[key] === "number" && typeof b[key] === "number"
+                ? a[key] - b[key]
+                : String(a[key] ?? "").localeCompare(String(b[key] ?? ""))) *
               (options?.ascending === false ? -1 : 1),
           );
           return q;
@@ -1240,9 +1437,11 @@ export function createMockSupabase() {
             }
           }
           return Promise.resolve(
-            writeError
-              ? reject("Permissão insuficiente", "42501")
-              : ok(single ? result[0] || null : result),
+            readError
+              ? readError
+              : writeError
+                ? reject("Permissão insuficiente", "42501")
+                : ok(single ? result[0] || null : result),
           ).then(resolve);
         },
       };
@@ -1257,6 +1456,15 @@ export function createMockSupabase() {
               "Could not find the function public.guild_mfa_required",
               "PGRST202",
             );
+      if (name === "guild_features") {
+        if (noLedger)
+          return reject(
+            "Could not find the function public.guild_features",
+            "PGRST202",
+          );
+        if (!authorized()) return reject("Acesso não autorizado");
+        return ok({ ...features });
+      }
       if (name === "guild_credits_ensure") {
         if (!authorized()) return reject("Acesso não autorizado");
         if (isAdmin()) grantCredits();
@@ -1419,7 +1627,8 @@ export function createMockSupabase() {
         if (character.gold_cp < cost) return reject("Ouro insuficiente");
         if (cost !== b.expected_price_cp)
           return reject("Preço alterado; atualize o mercado");
-        character.gold_cp -= cost;
+        const purchaseId = "purchase-" + ++sequence;
+        changeBalance(character, "compra", -cost, 0, purchaseId);
         item.stock--;
         const existing = rows.guild_inventory.find(
           (x) => x.character_id === character.id && x.item_id === item.id,
@@ -1431,15 +1640,68 @@ export function createMockSupabase() {
             item_id: item.id,
             quantity: 1,
           });
-        const purchaseId = "purchase-" + ++sequence;
         rows.guild_purchases.push({
           id: purchaseId,
+          owner_id: uid,
           character_id: character.id,
           item_id: item.id,
           price_cp: cost,
           created_at: new Date().toISOString(),
+          ...(noLedger
+            ? {}
+            : {
+                refund_until: features.purchase_refund
+                  ? new Date(Date.now() + 24 * 3600000).toISOString()
+                  : null,
+                refunded_at: null,
+              }),
         });
         return done(purchaseId);
+      }
+      if (a === "purchase_refund") {
+        await pause();
+        if (!features.purchase_refund)
+          return reject("A devolução de compras ainda não está disponível");
+        const bought = rows.guild_purchases.find(
+          (x) => x.id === b.purchase_id && ownCharacter(x.character_id),
+        );
+        if (!bought) return reject("Compra não encontrada");
+        const c = ownCharacter(bought.character_id)!,
+          item = rows.guild_items.find((x) => x.id === bought.item_id)!;
+        if (bought.refunded_at) return reject("Esta compra já foi devolvida");
+        if (!bought.refund_until)
+          return reject("Esta compra é anterior à regra de devolução");
+        if (!future(bought.refund_until))
+          return reject(
+            "O prazo de 24 horas para devolver esta compra terminou",
+          );
+        // Started, and its scheduled end is after the purchase; an absence counts too, only a canceled booking does not.
+        const played = rows.guild_reservations.some((r) => {
+          const m = missions.find((x) => x.id === r.mission_id);
+          return (
+            r.character_id === c.id &&
+            r.status !== "canceled" &&
+            m &&
+            Date.parse(m.starts_at) + m.duration_minutes * 60000 >
+              Date.parse(bought.created_at) &&
+            !future(m.starts_at)
+          );
+        });
+        if (played)
+          return reject(
+            `Esta compra não pode ser devolvida: ${c.name} teve uma sessão durante ou depois dela`,
+          );
+        const carried = rows.guild_inventory.find(
+          (x) => x.character_id === c.id && x.item_id === item.id,
+        );
+        if (!carried)
+          return reject(`O item não está mais na mochila de ${c.name}`);
+        if (--carried.quantity === 0)
+          rows.guild_inventory.splice(rows.guild_inventory.indexOf(carried), 1);
+        changeBalance(c, "devolucao", bought.price_cp, 0, bought.id);
+        item.stock = Math.min(item.stock + 1, 1000000);
+        bought.refunded_at = new Date().toISOString();
+        return done(bought.id);
       }
       if (a === "lore_create" || a === "lore_edit") {
         if (!isAdmin()) return reject(adminOnly);
@@ -1861,10 +2123,7 @@ export function createMockSupabase() {
           const peg = Number(reward.peg),
             gold = Number(reward.gold_cp ?? 0),
             present = reward.present ?? peg > 0;
-          if (c) {
-            c.peg += peg;
-            c.gold_cp += gold;
-          }
+          if (c) changeBalance(c, "recompensa", gold, peg, m.id);
           Object.assign(r, {
             status: present ? "attended" : "absent",
             absent_at: present ? null : new Date().toISOString(),

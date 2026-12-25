@@ -81,7 +81,7 @@ try {
       "Desligada",
     );
     await expect(page.locator(".ln-subscription-card")).toBeVisible();
-    await expect(page.locator("footer")).toContainText("V0.15.0");
+    await expect(page.locator("footer")).toContainText("V0.16.0");
   };
   const page = await make();
   await profile(page, "r4_gm");
@@ -384,7 +384,7 @@ try {
     await expect(messages.locator(".ln-r3-message")).toHaveCount(8);
     await assertViewport(messages, width + " mensagens");
     if (width !== 360) await shot(messages, "mensagens-" + width, true);
-    console.log("Largura", width, "11 estados OK; créditos ativos, bloqueados e cortesia OK; V0.15.0");
+    console.log("Largura", width, "11 estados OK; créditos ativos, bloqueados e cortesia OK; V0.16.0");
     await messages.close();
   }
   if (errors.length) throw Error(errors.join("\n"));

@@ -110,6 +110,22 @@ export type Purchase = {
   item_id: string;
   price_cp: number;
   created_at: string;
+  /** Ausentes sem a migração do ciclo 6; prazo nulo na compra anterior à regra. */
+  refund_until?: string | null;
+  refunded_at?: string | null;
+};
+export type LedgerRow = {
+  id: number;
+  character_id: string;
+  owner_id: string;
+  kind: string;
+  gold_delta_cp: number;
+  gold_balance_cp: number;
+  peg_delta: number;
+  peg_balance: number;
+  /** Contrato em "recompensa"; compra em "compra" e "devolucao". */
+  reference_id: string | null;
+  created_at: string;
 };
 export type Event = {
   id: number;

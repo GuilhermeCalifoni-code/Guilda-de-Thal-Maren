@@ -5,17 +5,10 @@ import { attendanceText } from "../../lib/attendance";
 import type { Profile } from "../../app/roles";
 import { selectedRouteId } from "../../app/routes";
 import type { Char, Data } from "../../lib/types";
-import { usePortalData, usePurchases } from "../../lib/queries";
+import { usePortalData } from "../../lib/queries";
 import { guildRpc, invalidateAction } from "../../lib/rpc";
 import { peg, sheetFields } from "../../lib/rules";
-import {
-  fmt,
-  money,
-  plural,
-  field,
-  n,
-  formatContractDate,
-} from "../../lib/format";
+import { fmt, money, plural, field, n } from "../../lib/format";
 import {
   abilities,
   abilityShort,
@@ -40,6 +33,8 @@ import {
 } from "../../components/ui";
 import { RecordError } from "../../components/ui/LanternaRecords";
 import { CharacterEditor } from "./CharacterEditor";
+import { CharacterLedger } from "./CharacterLedger";
+import { RecentPurchases } from "../market/RecentPurchases";
 const tabs = [
   "Visão geral",
   "Magias",
@@ -153,8 +148,6 @@ function CharacterRead({
       (r) =>
         r.character_id === char.id && ["attended", "absent"].includes(r.status),
     );
-  const purchases = usePurchases({ uid: char.owner_id, role }, true, char.id);
-  const recent = (purchases.data ?? []) as import("../../lib/types").Purchase[];
   const hp = Number(d.hp_current),
     hpMax = Number(d.hp_max);
   const route = "/personagens/" + encodeURIComponent(char.id);
@@ -365,32 +358,20 @@ function CharacterRead({
                 ) : (
                   <p>Nenhum item na mochila.</p>
                 )}
-                <div className="ln-recent-purchases">
-                  <h4>Compras recentes</h4>
-                  {purchases.isPending ? (
-                    <p>Consultando compras…</p>
-                  ) : purchases.isError ? (
-                    <Notice alert>Não foi possível consultar compras.</Notice>
-                  ) : recent.length ? (
-                    <ul>
-                      {recent.map((p) => (
-                        <li key={p.id}>
-                          <span>
-                            <strong>
-                              {data.items.find((item) => item.id === p.item_id)
-                                ?.name || "Item"}
-                            </strong>
-                            <small>{formatContractDate(p.created_at)}</small>
-                          </span>
-                          <span>{money(p.price_cp)}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  ) : (
-                    <p>Nenhuma compra registrada.</p>
-                  )}
-                </div>
+                <RecentPurchases
+                  uid={char.owner_id}
+                  role={role}
+                  char={char}
+                  items={data.items}
+                  heading="h4"
+                />
               </Card>
+              <CharacterLedger
+                role={role}
+                char={char}
+                items={data.items}
+                missions={data.missions}
+              />
               <Card>
                 <h3>Histórico de aventuras</h3>
                 {history.length ? (
