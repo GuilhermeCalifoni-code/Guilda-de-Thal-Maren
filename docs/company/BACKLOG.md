@@ -6,9 +6,8 @@ Legenda: esforço P/M/G · prioridade P0 (mais urgente) a P3. "Migração" signi
 
 ## 1. Entregue, falta concluir
 
-- Rodada 4 e ciclos 1 a 5 estão em produção (V0.15.0), com banco e Edge Function.
-- Economia (V0.16.0) e personagem (V0.17.0): prontos, sem publicar; migrações não aplicadas. Estado em `STATUS.md`.
-- Ciclo 8: servidor das melhorias desligadas pronto; telas em construção.
+- Rodada 4 e ciclos 1 a 6 estão em produção (V0.16.0), com banco e Edge Function.
+- Personagem (V0.17.0): em novo teste independente. Jornada do jogador (V0.18.0): aguardando teste. Nenhuma publicada nem com migração aplicada. Estado em `STATUS.md`.
 - Registrar o plano de cada jogador na Administração.
 - Super ADMs cadastram o autenticador; depois, aplicar `20261225120000` (MFA obrigatório).
 
@@ -87,16 +86,22 @@ Legenda: esforço P/M/G · prioridade P0 (mais urgente) a P3. "Migração" signi
 - Valor: menos dados no telefone. · Esforço P · Risco: apagar arquivo ainda usado.
 - **Aceite:** lista de imagens com peso e uso; cada tela em 390 px baixa só a versão que mostra.
 
+### Ajustes pequenos do personagem e das melhorias · P3
+- **Evolução em dois aparelhos:** quem sobe de nível num aparelho e abre em outro antes de registrar não vê o que falta atualizar.
+- **Seletor de personagem na ficha:** cerca de 43 px de altura no celular; o mínimo é 44.
+- **Regulamento:** o rascunho fala em 48 horas, sem cancelamento depois. Precisa mudar antes de ligar as 24 horas ou a desistência.
+- **Bárbaro nível 20:** o portal não aplica o +4 em Força e Constituição.
+
 ## 4. Fases já decididas
 
-O mural está no ar (V0.15.0), com a punição por faltas desligada.
+O mural (V0.15.0) e a economia (V0.16.0) estão no ar, com a punição por faltas desligada.
 
 ### 2. Economia · P2
-- **Situação:** extrato de ouro e PEG, compras recentes e devolução (desligada) prontos na V0.16.0, sem publicar.
+- **Situação:** extrato de ouro e PEG e compras recentes no ar (V0.16.0); devolução de compra desligada.
 - **Falta:** promoções.
 
 ### 3. Personagem · P2
-- **Situação:** assistente de criação e evolução com SRD 5.1 pronto na V0.17.0, sem publicar.
+- **Situação:** assistente de criação e evolução com SRD 5.1 na V0.17.0, em teste, sem publicar.
 - **Referências:** [5e-srd-api](https://github.com/5e-bits/5e-srd-api): código MIT (conferido); conteúdo OGL 1.0a, segundo o README de `packages/5e-database`, em inglês. [rpg-world](https://github.com/rebecamorais/rpg-world): GPLv3 (conferido), só referência, sem copiar código.
 
 ### 4. Mensagens · P3
@@ -112,14 +117,14 @@ Feito por leitura do código, a pedido do Guilherme.
 - Aviso ao jogador quando recebe falta, sem citar bloqueio, com o caminho para pedir correção.
 - Comentário na revisão da ficha, visível na ficha e na mensagem.
 
-**Em construção no ciclo 8 (vai ligado):**
+**Pronto na V0.18.0, aguardando teste (vai ligado):**
 - Textos da reserva: data-limite das 48 h, perda do crédito por falta e renovação automática do crédito.
 - Reler mensagens e contratos ao voltar para a aba.
 - Página "Como funciona" e passos do primeiro acesso.
 - "Já joguei" no mural e link nos avisos.
 - Adicionar à agenda, com "horário de Brasília".
 
-**Decidido em 25/12/2026: construir e deixar desligado** até o Guilherme mandar ligar. A lista e as regras estão no `CLAUDE.md`, em "Regras do jogo". Entram na mesma leva o regulamento e a política de privacidade com aceite. O servidor está pronto no ciclo 8 (migração não aplicada); as telas estão em construção.
+**Decidido em 25/12/2026: construir e deixar desligado** até o Guilherme mandar ligar. A lista e as regras estão no `CLAUDE.md`, em "Regras do jogo". Entram na mesma leva o regulamento e a política de privacidade com aceite. Telas e servidor estão prontos na V0.18.0, aguardando teste (migração `20261229120000` não aplicada); a devolução de compra já está no banco, desligada.
 
 **Com a chefia:** saída da Guilda e dados pessoais.
 
