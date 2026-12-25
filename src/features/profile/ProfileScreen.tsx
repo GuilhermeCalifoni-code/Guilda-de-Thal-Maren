@@ -108,7 +108,7 @@ function SubscriptionCard({
       </span>
       <div className="ln-subscription-details">
         <div className="ln-subscription-title">
-          <h3>{plan ? "Plano " + plan.name : "Assinatura"}</h3>
+          {plan && <h3>{"Plano " + plan.name}</h3>}
           <span
             className={
               "ln-profile-status ln-profile-status-" +

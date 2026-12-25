@@ -4,22 +4,20 @@ Leia este arquivo depois do `CLAUDE.md` ao começar uma sessão. Atualizado em 2
 
 ## Onde estamos
 
-- **Site:** V0.20.0, promoções do mercado, aprovada no segundo teste independente. Antes, V0.19.0, conversa do contrato e suporte (PR #18, merge `9dbd2de`), e V0.18.0, jornada do jogador (PR #14).
-- **Mensagens e promoções no banco:** `20261225152206` e `20261225152412` aplicadas em 25/12/2026, cada uma com o ok do Guilherme. Texto idêntico ao arquivo, sem acesso anônimo nem leitura direta das tabelas, dados existentes intactos. No mesmo dia, ele mandou ligar `promotions` e `support`. Só `contract_chat` segue desligado.
-- **Antes:** V0.17.1, movimento imediato no mapa da mesa (PR #13, merge `d11749b`), também aprovada no segundo teste e confirmada pela Vercel; V0.17.0, personagem (PR #12).
-- **Banco em produção:** migrações dos ciclos 1 a 10. A do ciclo 8, das funções do jogador, foi aplicada em 25/12/2026, com o ok do Guilherme, na versão `20261225134935` (antes `20261229120000`): texto idêntico ao arquivo, sem acesso anônimo, ninguém grava direto, fichas, reservas e contratos intactos. No mesmo dia, o Guilherme mandou ligar sete funções: `cancel_24h`, `session_info`, `no_overlap`, `party`, `item_use`, `hp_no_review` e `purchase_refund`. Desligados: `late_withdraw`, `terms` e a punição por faltas. O cancelamento agora vai até 24 horas antes. Jogador sem PV na ficha não reserva até preencher.
+- **Site:** V0.22.1 (PR #23), telas menos quadradas (ficha, Salão no celular e Perfil), só aparência, com teste independente aprovado. Antes, V0.22.0 (PR #22, merge `724aab7`), com os testes independentes aprovados: última revisão do jogador e conversa com denúncia. Antes, V0.21.0, primeira etapa do mestre (PR #21).
+- **Banco, aplicado em 25/12/2026:** `20261225183423` (denúncia) e `20261225183703` (avisos e limites de 10 boatos e 10 personagens por conta em 24 horas).
+- **Banco, escrito e não aplicado:** `20270103120000_guild_ciclo14_compras` (compra repetida, devolução pelo encerramento real e aviso de vaga com choque de horário), o pedido de confirmação na tela expirou e espera o Guilherme. `20261225120000_guild_ciclo4_mfa_super_adm` só entra depois que todos os Super ADM cadastrarem o autenticador.
+- **Interruptores:** as sete funções do ciclo 8, `promotions` e `support` estão ligados. `chat_complaints` e `contract_chat` foram ligados em 25/12/2026, às 18h59 UTC. Desligados: `late_withdraw`, `terms` e a punição por faltas.
 - **Edge Function `guild-accounts`:** versão do ciclo 4 publicada em 24/12/2026.
 - **Falta registrar:** o plano do jogador na Administração. Sem plano não há crédito automático.
-
 - **Custo da mesa mais rápida (estimativa):** até cerca de 140 MB de tráfego por pessoa em 4 h, contra cerca de 32 MB antes. O tempo real do Supabase é uma opção que depende do Guilherme.
-- **À parte:** `20261225120000_guild_ciclo4_mfa_super_adm` (MFA obrigatório). Só depois que todos os Super ADM cadastrarem o autenticador.
 
 ## Autorização em vigor
 
-- O Guilherme deu ok para publicar no site o que está planejado para o jogador (mural, economia, personagem), depois do teste independente aprovar.
-- Em 25/12/2026, renovou a autorização de publicar no site, sem perguntar, o que passar no teste independente, **por duas horas a partir de cerca de 12:44 UTC** (até cerca de 14:44 UTC). Depois disso, essa janela não vale.
-- **Banco: cada migração pede o ok do Guilherme.**
-- Não cobre: punição por faltas, MFA obrigatório antes de todos cadastrarem o autenticador, ligar função desligada, serviços ou custos novos e o que depende da chefia.
+- Informado pela coordenação em 25/12/2026: o Guilherme decidiu que o que está planejado é publicado sem pedir autorização a cada entrega, e já ligado. Ver `DECISIONS.md`. As regras 1 e 2 do `CLAUDE.md` ainda têm o texto antigo, até ele confirmar a redação.
+- Continua desligada a desistência depois do prazo sem devolver o crédito, em debate.
+- Pedido recusado na tela não se insiste.
+- Continuam dependendo dele: custo novo, exclusão de dados, regulamento sem texto final, punição por faltas e limite de fichas.
 
 ## Quem faz o quê
 
@@ -27,19 +25,21 @@ Os perfis dos onze agentes estão em `.claude/agents/`. A sessão principal coor
 
 ## Limites
 
-Valem as regras do `CLAUDE.md`: merge e banco de produção são do Guilherme, sem dependência ou serviço novo, VTT intocado. O Guilherme dispensou a pausa entre rodadas em 24/12/2026.
+Valem as regras do `CLAUDE.md`: sem dependência ou serviço novo e VTT intocado. O Guilherme dispensou a pausa entre rodadas em 24/12/2026.
 
 ## Riscos abertos
 
 - A renovação de login foi testada só no modo de teste, não com o Supabase real.
 - Jogador sem plano registrado não recebe crédito automático.
-- Sem prova no site real: mesa com duas pessoas, criação de personagem e o `.ics` num aplicativo de agenda.
+- Hora errada no aparelho esconde contratos.
+- Personagens, fila e mochila são limitados a 1.000 linhas.
+- Para atender denúncia, são necessários pelo menos dois ADMs ativos.
+- Sem prova no site real, que depende de gente: mesa com duas pessoas, criação de personagem e o `.ics` num aplicativo de agenda.
 
 ## Próxima atividade
 
-1. Provar no site real os três pontos de "Riscos abertos".
-2. Guilherme decide como tratar denúncias; só depois ligar a conversa do contrato.
-3. Conversar sobre a parte do mestre.
+1. Aplicar `20270103120000` quando o Guilherme confirmar.
+2. Levar a ele as perguntas sobre o mestre (`BACKLOG.md`).
 
 ## Como rodar os checks de navegador
 

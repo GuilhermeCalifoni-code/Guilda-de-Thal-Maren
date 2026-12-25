@@ -1,5 +1,18 @@
 # Decisões técnicas
 
+## 25/12/2026 — Publicar sem pedir autorização a cada entrega
+
+Registrado pela coordenação. O Guilherme decidiu: o que está planejado é publicado sem pedir autorização a cada entrega, e já ligado. Nas palavras dele: "A única coisa que você me avisa quando precisa de uma permissão". Motivo informado: o trabalho seguir sem ele.
+
+- Continua desligada a desistência depois do prazo sem devolver o crédito, em debate.
+- Pedido recusado na tela não se insiste.
+- Continuam dependendo dele: custo novo, exclusão de dados, regulamento sem texto final, punição por faltas e limite de fichas.
+- **Falta:** ele confirmar a nova redação das regras 1 e 2 do `CLAUDE.md`, que ainda têm o texto antigo.
+
+## 25/12/2026 — Denúncia na conversa do contrato
+
+O Guilherme aprovou a regra da denúncia e mandou ligar. `chat_complaints` e `contract_chat` foram ligados juntos, para a conversa não abrir sem denúncia, em 25/12/2026, às 18h59 UTC, com a V0.22.0 no ar.
+
 ## 25/12/2026 — Mensagens e promoções
 
 O Guilherme deu três oks separados: publicar a V0.20.0 (PR #19), aplicar a migração das mensagens (`20261225152206`) e a das promoções (`20261225152412`). Depois mandou ligar as promoções e o suporte. A conversa do contrato espera a regra de denúncia.

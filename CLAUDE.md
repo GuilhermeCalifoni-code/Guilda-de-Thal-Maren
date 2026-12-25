@@ -133,10 +133,10 @@ O dono do projeto é o Guilherme. As sessões do Claude Code planejam, implement
 - Devolução de compra em até 24 horas, se o personagem não jogou depois. Compra anterior a 25/12/2026 não entra.
 - Promoções com prazo no mercado (`promotions`), criadas pela administração. Vale o maior desconto, sem somar.
 - Chamados de suporte (`support`): só quem abriu, ADM e Super ADM leem.
+- Conversa do contrato com denúncia (`contract_chat`, `chat_complaints`): só inscritos e o mestre conversam. A administração só lê se houver denúncia, com o chamado aberto e a leitura registrada; quem participou da mesa não atende, e os participantes não sabem quem denunciou.
 
 **Desligadas no banco.** Ligar é decisão do Guilherme:
 - Desistir depois do prazo, liberando a vaga sem devolver o crédito (`late_withdraw`). Ele deixou de fora em 25/12/2026.
-- Conversa do contrato (`contract_chat`): pronta no site e no banco. Só inscritos e o mestre leem a conversa. Antes de ligar, decidir como tratar denúncia.
 - Regulamento e política de privacidade com aceite (`terms`). Aprovado, mas só liga depois de publicar os textos completos.
 
 **Em discussão, desligado:** bloquear novas reservas até o fim do mês depois de 3 faltas. O Guilherme está avaliando com um interessado no projeto. Não ligue nem mostre essa regra sem o ok dele.
@@ -145,11 +145,14 @@ O dono do projeto é o Guilherme. As sessões do Claude Code planejam, implement
 
 ## Situação atual
 
-- **No site:** V0.20.0, com as chamados de suporte e promoções ligados e a conversa do contrato (V0.19.0, PR #18) **desligada**. Antes, V0.18.0, jornada do jogador (PR #14): "Como funciona", primeiros passos, "Já joguei", agenda e textos da reserva. Antes dela saíram o movimento imediato no mapa da mesa (V0.17.1, PR #13) e o personagem (V0.17.0, PR #12). Banco com as migrações dos ciclos 1 a 10 (as últimas, `20261225152206`, mensagens, e `20261225152412`, promoções; em 25/12/2026 foram ligadas sete funções do ciclo 8, `promotions` e `support`) e Edge Function `guild-accounts` publicada em 24/12/2026. Desistência tardia, regulamento com aceite e punição por faltas desligados. Para reservar, o jogador precisa ter os PV preenchidos.
-- **Falta provar no site real:** mesa com duas pessoas, criação de personagem e o arquivo de agenda (.ics) num aplicativo de agenda.
-- **Escrita e não aplicada:** `20261225120000_guild_ciclo4_mfa_super_adm`. Só depois que todos os Super ADM cadastrarem o autenticador.
-- **Falta o Guilherme:** dar o ok para cada migração, registrar o plano da conta de jogador, na Administração, e cadastrar os autenticadores.
-- **Depois:** provar no site real a parte do jogador e começar a conversa sobre a parte do mestre.
+Em 25/12/2026. Detalhes em `docs/company/STATUS.md`.
+
+- **No ar:** V0.22.1 (PR #23), ficha, Salão no celular e Perfil com linhas no lugar de caixas. Antes, V0.22.0 (PR #22, merge `724aab7`), última revisão do jogador e conversa com denúncia, ligada em 25/12/2026. Antes, V0.21.0, primeira etapa do mestre.
+- **Banco:** em 25/12/2026 foram aplicadas `20261225183423` (denúncia) e `20261225183703` (avisos e limites de 10 boatos e 10 personagens por conta em 24 horas).
+- **Escrita e não aplicada:** `20270103120000_guild_ciclo14_compras`, cujo pedido de confirmação na tela expirou e espera o Guilherme, e `20261225120000_guild_ciclo4_mfa_super_adm`, só depois que todos os Super ADM cadastrarem o autenticador.
+- **Desligados:** desistência depois do prazo (em debate), regulamento com aceite e punição por faltas.
+- **Falta o Guilherme:** confirmar a migração das compras, responder as perguntas do mestre (`BACKLOG.md`), confirmar a nova redação das regras 1 e 2 (`DECISIONS.md`), registrar o plano dos jogadores e cadastrar os autenticadores.
+- **Falta provar no site real:** mesa com duas pessoas, criação de personagem e o arquivo de agenda (.ics).
 - **Dependem de aprovação da chefia:** pagamento pelo Asaas, tarefa agendada com e-mail (confirmação da reserva 3 horas antes) e armazenamento de imagens (retratos).
 
 ## Relatório de cada etapa

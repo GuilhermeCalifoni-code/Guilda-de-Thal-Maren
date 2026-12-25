@@ -424,3 +424,191 @@
   width: 120px;
   min-height: 44px;
 }
+
+/* Ficha aberta: faixas e seções separadas por linha e ornamento, sem caixas. */
+.ln-character-record .ln-ui-stat {
+  background: none;
+  border: 0;
+  border-radius: 0;
+  padding: 14px 16px;
+  position: relative;
+}
+.ln-character-record :is(.ln-combat-grid, .ln-ability-grid) {
+  gap: 0;
+}
+.ln-character-record .ln-combat-grid {
+  border-top: 1px solid var(--ln-line-strong);
+}
+.ln-character-record .ln-ability-grid {
+  border-block: 1px solid var(--ln-line-strong);
+  position: relative;
+  margin-top: -18px;
+}
+/* A evolução pendente já termina em linha. */
+.ln-character-record .ln-evolution + .ln-combat-grid {
+  border-top: 0;
+  margin-top: -18px;
+}
+/* Losango no meio da linha que une as duas faixas. */
+.ln-character-record .ln-ability-grid::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  top: -5px;
+  left: calc(50% - 5px);
+  width: 9px;
+  height: 9px;
+  background: var(--ln-brass);
+  box-shadow: 0 0 0 5px var(--ln-bg);
+  transform: rotate(45deg);
+}
+/* Fio curto entre os números; o primeiro de cada linha não tem. */
+.ln-character-record .ln-ui-stat::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 22%;
+  bottom: 22%;
+  width: 1px;
+  background: var(--ln-line-strong);
+}
+.ln-character-record .ln-ui-stat:first-child::before {
+  display: none;
+}
+.ln-character-record .ln-combat-grid .ln-ui-stat:first-child {
+  padding-left: 4px;
+}
+.ln-character-record .ln-ability-grid .ln-ui-stat > strong {
+  font-size: 32px;
+}
+/* Resistência treinada: cor e losango, para não depender só da cor. */
+.ln-character-record .ln-ui-stat-highlight > :is(span, strong) {
+  color: var(--ln-brass-hi);
+}
+.ln-character-record .ln-ui-stat-highlight > span::before {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-right: 7px;
+  vertical-align: 2px;
+  background: currentColor;
+  transform: rotate(45deg);
+}
+.ln-character-record .ln-ui-tabs {
+  gap: 4px;
+  padding: 0;
+  border-bottom: 1px solid var(--ln-line-strong);
+}
+.ln-r2 .ln-character-record .ln-ui-tabs button {
+  background: none;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+}
+.ln-r2 .ln-character-record .ln-ui-tabs button:hover {
+  color: var(--ln-brass-hi);
+}
+.ln-r2 .ln-character-record .ln-ui-tabs button[aria-selected="true"] {
+  border-color: var(--ln-brass);
+}
+/* As abas rolam para o lado: o foco fica por dentro para não ser cortado. */
+.ln-r2 .ln-character-record .ln-ui-tabs button:focus-visible {
+  outline-offset: -3px;
+}
+/* Mesmo desenho do extrato (ledger.css). */
+.ln-character-record .ln-ui-card {
+  background: none;
+  border: 0;
+  border-top: 1px solid var(--ln-line-strong);
+  border-radius: 0;
+  padding: 18px 4px 6px;
+  position: relative;
+}
+.ln-character-record .ln-ui-card::before {
+  content: "";
+  position: absolute;
+  top: -5px;
+  left: 4px;
+  width: 9px;
+  height: 9px;
+  background: var(--ln-brass);
+  transform: rotate(45deg);
+}
+.ln-character-record [role="tabpanel"] {
+  padding-top: 8px;
+}
+/* A linha das abas já abre a seção única. */
+.ln-character-record [role="tabpanel"] > .ln-ui-card {
+  border-top: 0;
+  padding-top: 0;
+}
+.ln-character-record [role="tabpanel"] > .ln-ui-card::before {
+  display: none;
+}
+.ln-character-record .ln-overview-grid {
+  column-gap: 40px;
+}
+.ln-character-record .ln-overview-grid > div {
+  gap: 26px;
+}
+.ln-character-record
+  :is(.ln-sheet-inventory, .ln-sheet-history, .ln-item-uses)
+  > li:last-child,
+.ln-character-record .ln-training-row:last-child {
+  border-bottom: 0;
+}
+/* Lista de aventureiros: linhas, com um fio de latão em quem está aberto. */
+.ln-character-roster {
+  gap: 0;
+}
+.ln-character-roster h3 {
+  padding-bottom: 12px;
+}
+.ln-roster-card {
+  background: none;
+  border: 0;
+  border-top: 1px solid var(--ln-line);
+  border-radius: 0;
+  padding: 16px 12px;
+  position: relative;
+}
+.ln-roster-card:hover strong,
+.ln-roster-selected strong {
+  color: var(--ln-brass-hi);
+}
+.ln-roster-selected::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 16px;
+  bottom: 16px;
+  width: 2px;
+  background: var(--ln-brass);
+}
+.ln-character-roster > .ln-ui-button-wrap,
+.ln-character-roster > .ln-ui-button {
+  margin-top: 8px;
+}
+@media (max-width: 959px) {
+  .ln-character-record .ln-ui-stat {
+    padding: 12px 10px;
+  }
+  /* PV ocupa duas colunas: cinco números fecham duas linhas de três. */
+  .ln-character-record .ln-combat-grid .ln-ui-stat:first-child {
+    grid-column: span 2;
+  }
+  .ln-character-record .ln-combat-grid .ln-ui-stat:nth-child(3)::before,
+  .ln-character-record .ln-ability-grid .ln-ui-stat:nth-child(4)::before {
+    display: none;
+  }
+  .ln-character-record .ln-combat-grid .ln-ui-stat:nth-child(3) {
+    padding-left: 4px;
+  }
+  .ln-character-record .ln-ability-grid .ln-ui-stat > strong {
+    font-size: 28px;
+  }
+  .ln-character-record .ln-overview-grid {
+    row-gap: 26px;
+  }
+}
