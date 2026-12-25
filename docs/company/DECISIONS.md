@@ -1,12 +1,12 @@
 # Decisões técnicas
 
-## 25/12/2026 — Mural no banco
+## 25/12/2026 — Mural e economia no banco
 
-O Guilherme deu ok para aplicar a migração do mural (`20261225002948`). Vale só para ela: cada migração seguinte pede o ok dele.
+O Guilherme deu ok, separadamente, para aplicar a migração do mural (`20261225002948`) e a da economia (`20261225124603`). Cada ok vale só para aquela migração.
 
 ## 25/12/2026 — Publicação sem perguntar, por duas horas
 
-O Guilherme autorizou publicar no site, sem perguntar, o que passar no teste independente, por duas horas a partir de cerca de 00:15 UTC. O banco fica de fora.
+O Guilherme autorizou publicar no site, sem perguntar, o que passar no teste independente, e renovou por mais duas horas a partir de cerca de 12:44 UTC (até cerca de 14:44 UTC). A primeira janela, iniciada por volta de 00:15 UTC, acabou. O banco fica de fora.
 
 ## 25/12/2026 — Melhorias do jogador
 

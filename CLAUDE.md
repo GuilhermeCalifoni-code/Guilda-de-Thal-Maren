@@ -142,11 +142,9 @@ Cada um fica atrás de um interruptor no banco (`private.guild_features`). Ligar
 
 ## Situação atual
 
-- **No ar:** V0.15.0, o mural (PR #8), com as migrações dos ciclos 1 a 5 aplicadas (a do mural, `20261225002948`, em 25/12/2026) e a Edge Function `guild-accounts` publicada em 24/12/2026. A punição por faltas segue desligada. Para reservar, o jogador precisa ter os PV preenchidos.
-- **Pronto, não publicado** (migrações não aplicadas):
-  - V0.16.0, economia (`claude/ciclo-6`), em teste independente: extrato de ouro e PEG, compras recentes e devolução desligada. Migração `20261227120000`.
-  - V0.17.0, personagem (`claude/ciclo-7`), na fila do teste: assistente de criação e evolução (SRD 5.1) e melhorias de ficha e créditos. Migração `20261228120000`, que precisa entrar **antes** do site.
-- **Em andamento:** ciclo 8 (`claude/ciclo-8`). O servidor das melhorias desligadas está pronto (migração `20261229120000`); em construção estão as telas e o que vai ligado: "Como funciona", primeiros passos, "Já joguei", agenda e textos da reserva.
+- **No ar:** V0.16.0, economia (PR #10): extrato de ouro e PEG e compras recentes. Banco com as migrações dos ciclos 1 a 6 (a da economia, `20261225124603`, em 25/12/2026) e Edge Function `guild-accounts` publicada em 24/12/2026. Devolução de compra e punição por faltas desligadas. Para reservar, o jogador precisa ter os PV preenchidos.
+- **Em teste independente:** V0.17.0, personagem (`claude/ciclo-7`): assistente de criação e evolução (SRD 5.1) e melhorias de ficha. O primeiro teste reprovou (a evolução podia somar PV duas vezes); corrigido, em novo teste. Migração `20261228120000`, não aplicada, precisa entrar **antes** do site.
+- **Aguardando teste independente:** V0.18.0, jornada do jogador (`claude/ciclo-8`): "Como funciona", primeiros passos, "Já joguei", agenda e textos da reserva, além das melhorias que vão desligadas. Migração `20261229120000`, não aplicada.
 - **Escrita e não aplicada:** `20261225120000_guild_ciclo4_mfa_super_adm`. Só depois que todos os Super ADM cadastrarem o autenticador.
 - **Falta o Guilherme:** dar o ok para cada migração, registrar o plano da conta de jogador, na Administração, e cadastrar os autenticadores.
 - **Depois,** sempre começando pela parte do jogador: promoções na economia e mensagens (canal do contrato e chamados de suporte).
