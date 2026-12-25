@@ -79,7 +79,12 @@ function Points({
   );
 }
 const snapshot = (c: Char) =>
-  JSON.stringify([c.level, c.abilities, c.ability_increases ?? null]);
+  JSON.stringify([
+    c.level,
+    c.abilities,
+    c.ability_increases ?? null,
+    c.sheet_details?.hp_max ?? null,
+  ]);
 const point = (b: Basis | null) => b && String([b.level, b.abilities]);
 const chosen = (value: (number | null)[]) =>
   value[0] != null && value[1] != null ? (value as number[]) : null;
@@ -177,7 +182,8 @@ export function CharacterEvolution({
         detailsOf(char),
         countedAbilities(from, counted, increases),
       ),
-    noted = from.counted ?? [],
+    // Só vale o que o servidor aplicou: do resto, o jogador ainda pode mudar a resposta.
+    noted = (from.counted ?? []).filter((x) => char.ability_increases?.[x]),
     asksHp =
       project(noted).details.hp_max !==
       project([...noted, ...oldSources]).details.hp_max,

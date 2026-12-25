@@ -125,7 +125,7 @@ export const countedAbilities = (
   sources: string[],
   increases: Record<string, number[]>,
 ) =>
-  sources.reduce(
+  [...new Set(sources)].reduce(
     (scores, s) => (increases[s] ? addBonus(scores, increases[s]) : scores),
     from.abilities,
   );

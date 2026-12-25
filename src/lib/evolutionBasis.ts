@@ -22,11 +22,22 @@ type Watched = Pick<Char, "id" | "level" | "abilities"> & {
 };
 type Store = Pick<Storage, "getItem" | "setItem" | "removeItem">;
 const key = (id: string) => "thalmaren:evolucao:" + id;
-const browserStore = (): Store | undefined => {
+// Com o armazenamento bloqueado, a anotação vale enquanto a página estiver aberta.
+const notes = new Map<string, string>(),
+  pageStore: Store = {
+    getItem: (k) => notes.get(k) ?? null,
+    setItem: (k, v) => void notes.set(k, v),
+    removeItem: (k) => void notes.delete(k),
+  };
+const browserStore = (): Store => {
   try {
-    return window.localStorage;
+    const store = window.localStorage,
+      probe = "thalmaren:evolucao";
+    store.setItem(probe, "1");
+    store.removeItem(probe);
+    return store;
   } catch {
-    return undefined;
+    return pageStore;
   }
 };
 export function readBasis(id: string, store = browserStore()): Basis | null {
@@ -51,6 +62,16 @@ export function wasSaved(basis: Basis | null, details: unknown) {
   return Object.entries(basis?.attempt?.changes ?? {}).some(
     ([k, v]) => k !== "hp_current" && now[k] === v,
   );
+}
+/**
+ * Gravação reconhecida vira o novo ponto de partida. Sem isso, editar a ficha depois
+ * apagaria o único sinal de que ela entrou, e a conta antiga voltaria a valer.
+ */
+export function settleBasis(char: Watched, store = browserStore()) {
+  if (!wasSaved(readBasis(char.id, store), char.sheet_details)) return;
+  const rest = pendingBasis(char, store);
+  if (rest) writeBasis(char.id, rest, store);
+  else clearBasis(char.id, store);
 }
 /** A anotação, se o personagem mudou desde então. */
 export function pendingBasis(

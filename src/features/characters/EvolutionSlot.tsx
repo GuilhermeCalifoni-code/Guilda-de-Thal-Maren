@@ -1,5 +1,5 @@
-import { useRef } from "react";
-import { pendingBasis } from "../../lib/evolutionBasis";
+import { useEffect, useRef } from "react";
+import { pendingBasis, settleBasis } from "../../lib/evolutionBasis";
 import type { Char } from "../../lib/types";
 import { useChunk } from "../../lib/useChunk";
 import { ChunkFailure } from "./ChunkFailure";
@@ -21,6 +21,7 @@ export function EvolutionSlot({
     opened = useRef(false);
   if (basis || (increases && (!increases.race || char.level >= 4)))
     opened.current = true;
+  useEffect(() => settleBasis(char), [char]);
   // Depois de registrar nada mais está pendente, mas o resumo continua na tela.
   const wanted = opened.current,
     chunk = useChunk(() => import("./CharacterEvolution"), wanted);
