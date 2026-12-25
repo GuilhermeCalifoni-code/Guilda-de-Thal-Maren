@@ -18,7 +18,13 @@ import {
   RecordEmpty,
   useDesktop,
 } from "../../components/ui/LanternaRecords";
-import { useCharacters, useItems, useInventory } from "../../lib/queries";
+import {
+  useCharacters,
+  useItems,
+  useInventory,
+  useFeature,
+} from "../../lib/queries";
+import { RecentPurchases } from "./RecentPurchases";
 import { useLanternaAction } from "../../lib/lanternaActions";
 import { categories, price } from "../../lib/rules";
 import { money } from "../../lib/format";
@@ -84,6 +90,7 @@ export function MarketScreen({
     vq = useInventory(scope);
   const chars = ((cq.data || []) as Char[]).filter((c) => c.owner_id === uid);
   const { char, select } = useActiveCharacter(uid, chars);
+  const canRefund = useFeature(scope, "purchase_refund");
   const [category, setCategory] = useState("Todos"),
     [search, setSearch] = useState(""),
     [affordable, setAffordable] = useState(false),
@@ -264,6 +271,16 @@ export function MarketScreen({
               })}
             </div>
           )}
+          {char && (
+            <RecentPurchases
+              key={char.id}
+              uid={uid}
+              role={profile.role}
+              char={char}
+              items={all}
+              heading="h2"
+            />
+          )}
         </div>
         {item ? (
           <Sheet
@@ -363,8 +380,15 @@ export function MarketScreen({
             );
           }}
         >
-          Adquirir {item.name} para {char.name} por {money(price(item))}? O ouro
-          será descontado e o item entregue ao inventário.
+          <p>
+            Adquirir {item.name} para {char.name} por {money(price(item))}? O
+            ouro será descontado e o item entregue ao inventário.
+          </p>
+          {canRefund && (
+            <p>
+              Dá para devolver em até 24 horas, se o personagem não jogar antes.
+            </p>
+          )}
         </ConfirmDialog>
       )}
     </section>

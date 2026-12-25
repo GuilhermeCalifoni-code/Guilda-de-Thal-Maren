@@ -1,11 +1,17 @@
-import { useQuery, type QueryClient } from "@tanstack/react-query";
+import {
+  useInfiniteQuery,
+  useQuery,
+  type QueryClient,
+} from "@tanstack/react-query";
 import { supabase } from "./supabase";
 import { currentCycle } from "./rules";
 import { loadCredits, supportOf } from "./monthlyCredits";
+import { isEnabled, loadFeatures, type Feature } from "./features";
+import { loadLedgerPage } from "./ledger";
 import type { Data } from "./types";
 type Resource = keyof Data;
 type Scope = { uid: string; role: string };
-export const resourceKey = (scope: Scope, key: Resource) =>
+export const resourceKey = (scope: Scope, key: Resource | "ledger") =>
   ["guild", scope.uid, scope.role, key] as const;
 const query = (
   key: Resource,
@@ -64,10 +70,11 @@ const query = (
         purchases: () => {
           const purchase = db
             .from("guild_purchases")
-            .select("id,character_id,item_id,price_cp,created_at")
+            .select("*")
             .order("created_at", { ascending: false });
           return characterId
-            ? purchase.eq("character_id", characterId).limit(10)
+            ? // Todas: o extrato busca aqui o nome dos itens.
+              purchase.eq("character_id", characterId).limit(1000)
             : purchase.limit(100);
         },
         waitlist: () => db.from("guild_waitlist").select("*"),
@@ -115,6 +122,36 @@ export const usePurchases = (
   enabled = true,
   characterId?: string,
 ) => query("purchases", scope, enabled, characterId);
+/** Extrato do personagem, do mais novo ao mais antigo, uma página por vez. */
+export function useLedger(scope: Scope, characterId: string) {
+  return useInfiniteQuery({
+    queryKey: [...resourceKey(scope, "ledger"), characterId],
+    enabled: !!supabase,
+    initialPageParam: null as number | null,
+    queryFn: ({ pageParam }) => {
+      if (!supabase) throw new Error("Banco indisponível.");
+      const rows = supabase
+        .from("guild_ledger")
+        .select("*")
+        .eq("character_id", characterId);
+      return loadLedgerPage((limit) =>
+        (pageParam === null ? rows : rows.lt("id", pageParam))
+          .order("id", { ascending: false })
+          .limit(limit),
+      );
+    },
+    getNextPageParam: (page) => page.next,
+  });
+}
+/** A função está ligada no servidor? Falso até ele responder que sim. */
+export function useFeature(scope: Scope, feature: Feature): boolean {
+  const { data } = useQuery({
+    queryKey: ["guild-features", scope.uid, scope.role],
+    enabled: !!supabase,
+    queryFn: () => loadFeatures(async () => supabase!.rpc("guild_features")),
+  });
+  return isEnabled(data, feature);
+}
 const needs: Record<string, Resource[]> = {
   notifications: ["notifications"],
   home: [
