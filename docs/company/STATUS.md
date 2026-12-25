@@ -1,18 +1,19 @@
 # Estado e continuidade
 
-Leia este arquivo depois do `CLAUDE.md` ao começar uma sessão. Atualizado em 24/12/2026.
+Leia este arquivo depois do `CLAUDE.md` ao começar uma sessão. Atualizado em 25/12/2026.
 
 ## Onde estamos
 
-- **Site em produção:** V0.14.0 (PRs #3 a #7 na `main`).
+- **Site em produção:** V0.15.0, o mural, funcionando pela faixa de nível até a migração `20261226120000` entrar.
 - **Banco em produção:** migrações dos ciclos 1 a 4 aplicadas em 24/12/2026, com autorização do Guilherme, e conferidas contra o repositório.
 - **Edge Function `guild-accounts`:** versão do ciclo 4 publicada em 24/12/2026.
-- **Falta aplicar:** só `20261225120000_guild_ciclo4_mfa_super_adm` (MFA obrigatório). Ela se recusa a entrar enquanto nenhum Super ADM tiver autenticador, e em 24/12/2026 nenhum tinha.
+- **Falta aplicar, nesta ordem:** `20261226120000` (mural), que espera o ok do Guilherme. Depois dela, jogador sem PV na ficha não reserva até preencher.
+- **À parte:** `20261225120000_guild_ciclo4_mfa_super_adm` (MFA obrigatório). Ela se recusa a entrar enquanto nenhum Super ADM tiver autenticador, e em 24/12/2026 nenhum tinha.
 - **Falta registrar:** o plano do jogador na Administração. Sem plano não há crédito automático.
 
 ## Autorização em vigor
 
-Em 24/12/2026 o Guilherme deu ok antecipado para publicar e aplicar no banco o que está planejado para o jogador: mural, economia e personagem, sempre depois do teste independente aprovar. Não cobre: punição por faltas, MFA obrigatório antes de todos cadastrarem o autenticador, serviços ou custos novos e o que depende da chefia.
+O Guilherme deu ok para publicar no site o que está planejado para o jogador (mural, economia, personagem), depois do teste independente aprovar. **Banco: chamar o Guilherme antes de aplicar.** Não cobre: punição por faltas, MFA obrigatório antes de todos cadastrarem o autenticador, ligar função desligada, serviços ou custos novos e o que depende da chefia.
 
 ## Quem faz o quê
 
@@ -30,8 +31,8 @@ Valem as regras do `CLAUDE.md`: merge e banco de produção são do Guilherme, s
 
 ## Próxima atividade
 
-1. Decisões do Guilherme em `BACKLOG.md`, seção 2.
-2. Depois do merge, os itens P1 da seção 3.
+1. Aplicar a migração do mural, com o ok do Guilherme.
+2. Economia (branch `claude/ciclo-6`), personagem (`claude/ciclo-7`) e melhorias desligadas (`claude/ciclo-8`), nesta ordem: teste independente, pull request e banco.
 
 ## Como rodar os checks de navegador
 
