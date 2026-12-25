@@ -96,3 +96,10 @@ export const sections: Section[] = [
     min: 3,
   },
 ];
+/** Página aberta a todos pelo rodapé, fora do menu. */
+export const creditsSection: Section = {
+  id: "credits",
+  label: "Créditos",
+  icon: "library",
+  desc: "Origem das regras usadas nas fichas.",
+};

@@ -327,3 +327,10 @@
   font-family: var(--ln-display);
   font-weight: 600;
 }
+.ln-shell .dash-content .ln-footer-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 8px;
+  color: var(--ln-brass-hi);
+}

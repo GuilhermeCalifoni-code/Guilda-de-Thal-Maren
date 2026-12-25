@@ -62,6 +62,7 @@ import { useServerSupport } from "../../lib/queries";
 import { isOverdue } from "../../lib/overdueMission";
 import { CloseMission } from "./CloseMission";
 import { SessionNotHeld } from "./SessionNotHeld";
+import { SheetReview } from "./SheetReview";
 export function MasterScreen({
   uid,
   profile,
@@ -344,39 +345,7 @@ export function MasterScreen({
                   ))}
                   <p className="preserve">{c.sheet_notes}</p>
                 </details>
-                <div className="row-actions">
-                  <button
-                    className="small-action"
-                    disabled={busy}
-                    onClick={() =>
-                      ask(
-                        "Aprovar ficha",
-                        <p>Confirma a revisão de {c.name}?</p>,
-                        () =>
-                          void act(
-                            "sheet_review",
-                            { id: c.id, status: "approved" },
-                            "Ficha aprovada.",
-                          ),
-                      )
-                    }
-                  >
-                    Aprovar
-                  </button>
-                  <button
-                    className="small-action"
-                    disabled={busy}
-                    onClick={() =>
-                      void act(
-                        "sheet_review",
-                        { id: c.id, status: "changes_requested" },
-                        "Revisão solicitada.",
-                      )
-                    }
-                  >
-                    Solicitar revisão
-                  </button>
-                </div>
+                <SheetReview char={c} busy={busy} ask={ask} act={act} />
               </div>
             ))}
           {!data.characters.some(

@@ -3,7 +3,7 @@ import type { Session } from "@supabase/supabase-js";
 import { Link, Navigate, useLocation, useNavigate } from "react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { resourceKey } from "../lib/queries";
-import { rank, sections, type Profile } from "./roles";
+import { creditsSection, rank, sections, type Profile } from "./roles";
 import { Accounts } from "../features/accounts/Accounts";
 import { GuildVtt } from "../features/vtt/GuildVtt";
 import "../portal.css";
@@ -39,7 +39,7 @@ export function Layout({
     client = useQueryClient();
   const tab = screenForPath(location.pathname);
   const vtt = location.pathname.startsWith("/mesa/");
-  const permitted = sections.filter(
+  const permitted = [...sections, creditsSection].filter(
     (section) => rank[profile.role] >= (section.min ?? 0),
   );
   const current =
@@ -152,7 +152,10 @@ export function Layout({
               </div>
               {current.id !== "home" && (
                 <footer className="dash-footer">
-                  THAL’MAREN · D&D 5e — 2014 · V0.14.0
+                  THAL’MAREN · Compatível com a quinta edição · V0.14.0 ·{" "}
+                  <Link className="ln-footer-link" to="/creditos">
+                    Créditos
+                  </Link>
                 </footer>
               )}
             </div>

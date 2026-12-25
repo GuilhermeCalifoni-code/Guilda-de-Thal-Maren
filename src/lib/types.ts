@@ -14,6 +14,10 @@ export type Char = {
   sheet_notes: string;
   sheet_details: Record<string, string>;
   sheet_review: "pending" | "approved" | "changes_requested";
+  /** Aumentos já somados em abilities, por origem. Ausente no banco antigo. */
+  ability_increases?: Record<string, number[]>;
+  /** Comentário do revisor enquanto a ficha espera ajustes. */
+  review_comment?: string | null;
 };
 export type Mission = {
   id: string;
