@@ -68,7 +68,8 @@ do $$
 declare f jsonb; a text;
 begin
   perform pg_temp.entrar(11);
-  f:=public.guild_features();
+  -- Sem os interruptores do ciclo 9, que tem o próprio teste.
+  f:=public.guild_features()-'contract_chat'-'support';
   if f is distinct from '{"purchase_refund":false,"cancel_24h":false,"late_withdraw":false,"session_info":false,"no_overlap":false,"party":false,"item_use":false,"hp_no_review":false,"terms":false,"cancel_hours":48}' then raise exception 'FAIL 0: %',f; end if;
   if pg_temp.reservar(201,111) is not null or pg_temp.reservar(204,111) is not null then raise exception 'FAIL 0: choque recusado com a regra desligada'; end if;
   reset role;
