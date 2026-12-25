@@ -4,7 +4,7 @@ Leia este arquivo depois do `CLAUDE.md` ao começar uma sessão. Atualizado em 2
 
 ## Onde estamos
 
-- **Site:** V0.22.1 (PR #23), telas menos quadradas (ficha, Salão no celular e Perfil), só aparência, com teste independente aprovado. Antes, V0.22.0 (PR #22, merge `724aab7`), com os testes independentes aprovados: última revisão do jogador e conversa com denúncia. Antes, V0.21.0, primeira etapa do mestre (PR #21).
+- **Site:** V0.23.0 (PR #24), o mestre vê os inscritos com a ficha antes da sessão, e Boatos, Crônicas, Biblioteca, editor e próxima mesa ficaram sem caixas. Antes, V0.22.1 (PR #23), telas menos quadradas (ficha, Salão no celular e Perfil), só aparência, com teste independente aprovado. Antes, V0.22.0 (PR #22, merge `724aab7`), com os testes independentes aprovados: última revisão do jogador e conversa com denúncia. Antes, V0.21.0, primeira etapa do mestre (PR #21).
 - **Banco, aplicado em 25/12/2026:** `20261225183423` (denúncia) e `20261225183703` (avisos e limites de 10 boatos e 10 personagens por conta em 24 horas).
 - **Banco, escrito e não aplicado:** `20270103120000_guild_ciclo14_compras` (compra repetida, devolução pelo encerramento real e aviso de vaga com choque de horário), o pedido de confirmação na tela expirou e espera o Guilherme. `20261225120000_guild_ciclo4_mfa_super_adm` só entra depois que todos os Super ADM cadastrarem o autenticador.
 - **Interruptores:** as sete funções do ciclo 8, `promotions` e `support` estão ligados. `chat_complaints` e `contract_chat` foram ligados em 25/12/2026, às 18h59 UTC. Desligados: `late_withdraw`, `terms` e a punição por faltas.

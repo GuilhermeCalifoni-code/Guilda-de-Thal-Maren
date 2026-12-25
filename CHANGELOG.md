@@ -2,6 +2,13 @@
 
 Versões anteriores estão no `README.md` e nos relatórios em `docs/`.
 
+## V0.23.0 — Inscritos do contrato e telas sem caixas
+
+Sem mudança no banco.
+- **Mestre:** "Gerenciar contrato" mostra quem se inscreveu, com nível, PV, CA e situação da ficha. "Ver ficha" abre a ficha só para leitura.
+- **Jogador:** Boatos, Crônicas, Biblioteca, editor da ficha e "Sua próxima mesa" com linha e ornamento no lugar de caixas.
+- **Acertos:** números da ficha alinhados, textos do Salão dentro da tela em 961 px e botões com pelo menos 44 px.
+
 ## V0.22.1 — Telas menos quadradas
 
 Só aparência; nenhuma regra muda.
