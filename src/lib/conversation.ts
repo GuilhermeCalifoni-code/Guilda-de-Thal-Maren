@@ -7,12 +7,15 @@ import {
 } from "@tanstack/react-query";
 import { supabase } from "./supabase";
 import { guildRpc } from "./rpc";
+import { useFeature } from "./queries";
 import { readDraft, withKey, writeDraft, type Draft } from "./messageDraft";
 import {
   markDeleted,
   mergeLatest,
   mergeOlder,
   readLatest,
+  type ComplaintPage,
+  type ComplaintRead,
   type Conversation,
   type Page,
   type Ticket,
@@ -127,6 +130,56 @@ export const useTickets = (scope: Scope, state: Ticket["status"] | null) =>
     getNextPageParam: (page) => page.next,
   });
 
+/** Denunciar depende dos três interruptores, como no servidor. */
+export function useCanReport(scope: Scope) {
+  const complaints = useFeature(scope, "chat_complaints"),
+    chat = useFeature(scope, "contract_chat"),
+    support = useFeature(scope, "support");
+  return complaints && chat && support;
+}
+/**
+ * Conversa denunciada. Só abre depois de `complaint_read`, que registra a leitura por
+ * tempo limitado: nada aqui se repete sozinho, nem fica guardado depois de fechado.
+ */
+export function useComplaintChat({ uid, role }: Scope, ticket: string) {
+  const client = useQueryClient(),
+    query = useInfiniteQuery({
+      queryKey: ["guild-complaint-chat", uid, role, ticket],
+      enabled: !!supabase,
+      staleTime: Infinity,
+      gcTime: 0,
+      refetchOnReconnect: false,
+      initialPageParam: null as number | null,
+      queryFn: ({ pageParam }) =>
+        read<ComplaintPage>("guild_complaint_chat", {
+          ticket,
+          before: pageParam,
+        }),
+      getNextPageParam: (page) => page.next,
+    });
+  const refused = query.error instanceof Refused;
+  useEffect(() => {
+    // Encerrada ou desligada enquanto era lida: o chamado mostra o motivo.
+    if (refused)
+      for (const key of ["guild-support-ticket", "guild-features"])
+        void client.invalidateQueries({ queryKey: [key, uid, role] });
+  }, [client, refused, uid, role]);
+  return { ...query, refused, data: refused ? undefined : query.data };
+}
+export const useComplaintReads = ({ uid, role }: Scope, ticket: string) =>
+  useInfiniteQuery({
+    queryKey: ["guild-complaint-reads", uid, role, ticket],
+    enabled: !!supabase,
+    staleTime: 0,
+    initialPageParam: null as number | null,
+    queryFn: ({ pageParam }) =>
+      read<{ reads: ComplaintRead[]; next: number | null }>(
+        "guild_complaint_reads",
+        { ticket, before: pageParam },
+      ),
+    getNextPageParam: (page) => page.next,
+  });
+
 /** Uma ação por vez, inclusive em clique duplo. O erro fica na tela de quem chamou. */
 export function useMessageAction({ uid, role }: Scope) {
   const client = useQueryClient(),
@@ -142,9 +195,12 @@ export function useMessageAction({ uid, role }: Scope) {
       for (const key of keys)
         void client.invalidateQueries({ queryKey: [key, uid, role] });
     };
-    const reads = action.startsWith("chat_")
-      ? ["guild-chat"]
-      : ["guild-support-ticket", "guild-support-tickets"];
+    const reads =
+      action === "chat_send" || action === "chat_delete"
+        ? ["guild-chat"]
+        : action === "complaint_read"
+          ? ["guild-support-ticket", "guild-complaint-reads"]
+          : ["guild-support-ticket", "guild-support-tickets"];
     try {
       const result = await guildRpc(action, body);
       refresh(reads);

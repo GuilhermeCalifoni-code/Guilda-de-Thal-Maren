@@ -4,14 +4,17 @@ import {
   isStaff,
   subscriptionLabel,
 } from "../../lib/account";
+import { SupportLink } from "../../components/ui/SupportLink";
 import type { Subscription } from "../../lib/types";
 
 export function SubscriptionNotice({
+  uid,
   role,
   status,
   ready,
   link = true,
 }: {
+  uid: string;
   role: string;
   status: Subscription["status"] | null;
   ready: boolean;
@@ -29,7 +32,8 @@ export function SubscriptionNotice({
         fazer reservas novas. As reservas que você já tem continuam valendo.
       </p>
       <p>{ADMIN_PAYMENT_HELP}</p>
-      {link && <Link to="/perfil#assinatura">Ver assinatura</Link>}
+      {link && <Link to="/perfil#assinatura">Ver assinatura</Link>}{" "}
+      <SupportLink uid={uid} role={role} />
     </aside>
   );
 }

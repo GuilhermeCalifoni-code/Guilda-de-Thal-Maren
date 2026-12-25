@@ -594,3 +594,13 @@
   border-bottom: 1px solid var(--ln-line);
   overflow-wrap: anywhere;
 }
+
+.ln-contract-enter {
+  width: 100%;
+}
+/* Longe de "Entrar na mesa": um toque errado não abre o cancelamento. */
+.ln-contract-apart {
+  margin-top: 32px;
+  padding-top: 24px;
+  border-top: 1px solid var(--ln-line);
+}

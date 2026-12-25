@@ -13,7 +13,8 @@ export type Feature =
   | "terms"
   | "contract_chat"
   | "support"
-  | "promotions";
+  | "promotions"
+  | "chat_complaints";
 type Result = { data?: unknown; error: unknown };
 
 /** Só `true` liga. Banco sem a função, erro ou resposta estranha: desligada. */

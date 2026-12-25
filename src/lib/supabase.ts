@@ -35,7 +35,8 @@ export const supabase =
             persistSession: true,
             autoRefreshToken: true,
             storage: withClockGuard(storage, Date.now, refusals.isRefused),
-            detectSessionInUrl: true,
+            // A sessão só nasce do login: as contas são criadas pela administração.
+            detectSessionInUrl: false,
             flowType: "implicit",
           },
           global: {

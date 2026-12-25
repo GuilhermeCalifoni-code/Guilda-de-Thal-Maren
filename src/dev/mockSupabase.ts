@@ -16,6 +16,7 @@ export function createMockSupabase() {
     scenario === "c7_gm" ||
     scenario === "c8_gm" ||
     scenario === "c9_gm" ||
+    scenario === "c11_gm" ||
     ["r4_gm", "r4_gm_reward", "r4_gm_no_credits", "r4_gm_past_due"].includes(
       scenario,
     )
@@ -30,6 +31,9 @@ export function createMockSupabase() {
             "c6_admin",
             "c9_admin",
             "c10_admin",
+            "c11_admin",
+            "c11_admin_party",
+            "prod_admin",
           ].includes(scenario)
         ? "admin"
         : scenario === "super_admin" ||
@@ -881,10 +885,25 @@ export function createMockSupabase() {
     new Date(today.getTime() - hours * 3600000).toISOString();
   // Banco ainda sem a migração do ciclo 6: sem extrato, prazo ou devolução.
   const noLedger = scenario === "c6_no_migration";
+  // prod e prod_admin: os interruptores de produção com a V0.22.0, conversa e denúncia ligadas.
+  const production = scenario === "prod" || scenario === "prod_admin";
+  const productionOn = [
+    "cancel_24h",
+    "session_info",
+    "no_overlap",
+    "party",
+    "item_use",
+    "hp_no_review",
+    "refund",
+    "promotions",
+    "support",
+    "chat",
+  ];
   // Mirrors private.guild_features: off by default, as delivered.
   // c8_<nome> liga só essa função; c8_all liga todas, com os textos já aceitos.
   const featureOn = (name: string, ...also: string[]) =>
-    ["c8_" + name, "c8_all", ...also].includes(scenario);
+    ["c8_" + name, "c8_all", ...also].includes(scenario) ||
+    (production && productionOn.includes(name));
   // Banco ainda sem a migração do ciclo 8.
   const noPlayer = scenario === "c8_no_migration";
   // Banco ainda sem a migração do ciclo 9. c9_chat e c9_support ligam uma função; c9_all,
@@ -892,10 +911,16 @@ export function createMockSupabase() {
   const noMessages = noLedger || noPlayer || scenario === "c9_no_migration";
   const messagesOn = (name: string) =>
     [name, "c9_all", "c9_gm", "c9_admin"].includes(scenario) ||
-    (name === "c9_chat" && scenario === "c9_ex_gm");
+    scenario.startsWith("c11_") ||
+    (name === "c9_chat" && scenario === "c9_ex_gm") ||
+    (production && productionOn.includes(name.slice(3)));
   // Banco ainda sem a migração do ciclo 10. c10_player e c10_admin ligam as promoções.
   const noPromotions = noMessages || scenario === "c10_no_migration";
-  const promotionsOn = scenario === "c10_player" || scenario === "c10_admin";
+  const promotionsOn =
+    scenario === "c10_player" || scenario === "c10_admin" || production;
+  // Banco ainda sem a migração do ciclo 11. Nos demais c11_*, conversa, chamados e denúncia
+  // ligados. c11_admin_party: o ADM tem reserva na conversa denunciada.
+  const noComplaints = noPromotions || scenario === "c11_no_migration";
   const features: Record<string, boolean> = {
     purchase_refund:
       scenario.startsWith("c6_refund_on") ||
@@ -920,6 +945,7 @@ export function createMockSupabase() {
           support: messagesOn("c9_support"),
         }),
     ...(noPromotions ? {} : { promotions: promotionsOn }),
+    ...(noComplaints ? {} : { chat_complaints: scenario.startsWith("c11_") || production }),
   };
   const cancelHours = features.cancel_24h ? 24 : 48;
   if (scenario.startsWith("c6_")) {
@@ -1159,7 +1185,9 @@ export function createMockSupabase() {
   // Fora de "rows": como no servidor, ninguém lê estas tabelas direto.
   const chat: Row[] = [],
     tickets: Row[] = [],
-    ticketMessages: Row[] = [];
+    ticketMessages: Row[] = [],
+    complaints: Row[] = [],
+    complaintReads: Row[] = [];
   let messageId = 0;
   const post = (list: Row[], values: Row, minutesAgo = 0): Row => {
     const row = {
@@ -1172,7 +1200,7 @@ export function createMockSupabase() {
     list.push(row);
     return row;
   };
-  if (scenario.startsWith("c9_")) {
+  if (scenario.startsWith("c9_") || scenario.startsWith("c11_")) {
     const [ponte, , , , patrulha] = missions;
     const ayla = "mock-c9-ayla";
     members.push(
@@ -1284,6 +1312,73 @@ export function createMockSupabase() {
           (79 - number * 20) * 60,
         );
     }
+    if (scenario === "c11_player")
+      // Já saiu desta mesa: não lê a conversa, mas pode denunciar.
+      rows.guild_reservations.push({
+        id: "mock-c11-left",
+        mission_id: missions[3].id,
+        owner_id: uid,
+        character_id: characters[0].id,
+        status: "canceled",
+        peg_awarded: 0,
+        gold_awarded_cp: 0,
+      });
+    if (scenario === "c11_admin_party") {
+      rows.guild_reservations.push({
+        id: "mock-c11-party",
+        mission_id: ponte.id,
+        owner_id: uid,
+        character_id: characters[0].id,
+        status: "reserved",
+        peg_awarded: 0,
+        gold_awarded_cp: 0,
+      });
+      ponte.booked++;
+    }
+    if (scenario.startsWith("c11_") && !noComplaints)
+      for (const [m, owner_id, status, body] of [
+        [
+          ponte,
+          role === "player" ? uid : ponte.gm_id,
+          "open",
+          "A mensagem apagada passou do limite.",
+        ],
+        [patrulha, ayla, "closed", "Discussão fora do combinado."],
+      ] as const) {
+        const number = tickets.length + 1,
+          id = "mock-ticket-" + number,
+          created_at = hoursAgo(1 / number);
+        tickets.push({
+          id,
+          number,
+          owner_id,
+          subject: "Denúncia na conversa de " + m.title,
+          status,
+          created_at,
+          updated_at: created_at,
+        });
+        post(
+          ticketMessages,
+          { ticket_id: id, author_id: owner_id, from_staff: false, body },
+          60 / number,
+        );
+        complaints.push({
+          ticket_id: id,
+          mission_id: m.id,
+          message_id:
+            m === ponte
+              ? chat.find((x) => x.mission_id === m.id && x.deleted_at)!.id
+              : null,
+          created_at,
+        });
+        complaintReads.push({
+          id: complaintReads.length + 1,
+          ticket_id: id,
+          reader_id: "mock-c9-admin",
+          period: -1,
+          read_at: hoursAgo(0.5 / number),
+        });
+      }
   }
   // Também fora de "rows". Em c10_off há uma promoção gravada, que não pode aparecer.
   const promotions: Row[] = [];
@@ -1453,7 +1548,7 @@ export function createMockSupabase() {
   const releaseText = () => absenceRelease().split("-").reverse().join("/");
   // Ciclo 8: mirrors private.guild_overlap, guild_session_member, guild_terms_* and guild_only_hp.
   const notAvailable = "Esta função ainda não está disponível";
-  const overlap = (m: Row) => {
+  const overlap = (m: Row, who = uid) => {
     const span = (x: Row) => {
       const start = Date.parse(x.starts_at);
       return [start, start + x.duration_minutes * 60000];
@@ -1467,7 +1562,13 @@ export function createMockSupabase() {
           o.status === "open" &&
           from < end &&
           start < to &&
-          (o.gm_id === uid || activeBooking(o.id))
+          (o.gm_id === who ||
+            rows.guild_reservations.some(
+              (r) =>
+                r.mission_id === o.id &&
+                r.owner_id === who &&
+                r.status === "reserved",
+            ))
         );
       })
       .sort((x, y) => Date.parse(x.starts_at) - Date.parse(y.starts_at))[0];
@@ -1482,7 +1583,7 @@ export function createMockSupabase() {
     })
       .format(new Date(other.starts_at))
       .replace(/,? /, " às ");
-    return `${other.gm_id === uid ? "Você mestra" : "Você já tem reserva em"} ${other.title} nesse horário (${when})`;
+    return `${other.gm_id === who ? "Você mestra" : "Você já tem reserva em"} ${other.title} nesse horário (${when})`;
   };
   const activeBooking = (mission_id: string) =>
     rows.guild_reservations.some(
@@ -1593,6 +1694,70 @@ export function createMockSupabase() {
         (!owner || w.owner_id === owner)
       )
         w.status = status;
+  };
+  /** Mirrors private.guild_mission_notice when the contract is canceled or closed. */
+  const endQueue = (m: Row) => {
+    for (const w of rows.guild_waitlist)
+      if (w.mission_id === m.id && w.status === "waiting")
+        notify(
+          w.owner_id,
+          "notice",
+          clip(
+            m.status === "canceled"
+              ? `O contrato ${m.title}, em que você esperava uma vaga, foi cancelado. Motivo: ${m.cancel_reason}`
+              : `O contrato ${m.title} foi encerrado, e a lista de espera em que você estava terminou.`,
+          ),
+          m.id,
+        );
+    leaveQueue(m.id, "left");
+  };
+  /** One seat freed: one unread notice per person and contract. */
+  const freeSeat = (m: Row) => {
+    const wasFull = m.booked === m.capacity;
+    m.booked--;
+    if (!wasFull) return;
+    for (const w of rows.guild_waitlist)
+      if (
+        w.mission_id === m.id &&
+        w.status === "waiting" &&
+        !rows.guild_notifications.some(
+          (n) =>
+            n.owner_id === w.owner_id &&
+            n.kind === "vacancy" &&
+            n.target_id === m.id &&
+            !n.read_at,
+        )
+      ) {
+        const clash = features.no_overlap ? overlap(m, w.owner_id) : null;
+        notify(
+          w.owner_id,
+          "vacancy",
+          `Uma vaga abriu em ${m.title}. ${clash ? `${clash}, e por isso não dá para reservar esta.` : "Consulte o mural para reservar."}`.slice(
+            0,
+            300,
+          ),
+          m.id,
+        );
+      }
+  };
+  /** Mirrors private.guild_daily_limit. */
+  const createdToday = (list: Row[], owner: string) =>
+    list.filter(
+      (x) =>
+        x[owner] === uid && Date.parse(x.created_at) > Date.now() - 86400000,
+    ).length;
+  const creditText = (row?: Row) =>
+    row?.unlimited
+      ? "créditos ilimitados"
+      : !row?.balance
+        ? "nenhum crédito"
+        : row.balance === 1
+          ? "1 crédito"
+          : row.balance + " créditos";
+  /** Players only: the staff does not depend on plan or credit. */
+  const accountNotice = (id: string, message: string) => {
+    if (rows.profiles.find((p) => p.id === id)?.role === "player")
+      notify(id, "notice", message, null);
   };
   const ownCredits = () =>
     rows.guild_credits.find(
@@ -1708,6 +1873,7 @@ export function createMockSupabase() {
       "support_reply",
       "support_close",
       "support_delete",
+      ...(noComplaints ? [] : ["chat_complaint", "complaint_read"]),
     ];
   if (!noPromotions)
     actionsOf.guild_promotion = ["promotion_create", "promotion_end"];
@@ -1750,8 +1916,68 @@ export function createMockSupabase() {
       return "write";
     return master || booked ? "read" : null;
   };
+  // Ciclo 11: mirrors private.guild_complaint_party, guild_complaint_conflict,
+  // guild_ticket_staff, guild_complaint_staffed and guild_complaint_message.
+  const complaintParty = (mission_id: unknown, account: string) =>
+    missions.some((m) => m.id === mission_id && m.gm_id === account) ||
+    rows.guild_reservations.some(
+      (r) => r.mission_id === mission_id && r.owner_id === account,
+    );
+  const complaintOf = (ticket_id: unknown) =>
+    complaints.find((x) => x.ticket_id === ticket_id);
+  const complaintConflict = (ticket_id: unknown, account: string) => {
+    const x = complaintOf(ticket_id);
+    return !!x && complaintParty(x.mission_id, account);
+  };
+  const ticketStaff = (ticket_id: unknown) =>
+    isAdmin() && !complaintConflict(ticket_id, uid);
+  const complaintStaffed = (ticket_id: unknown) =>
+    members.some(
+      (x) =>
+        ["admin", "super_admin"].includes(x.id === uid ? role : x.role) &&
+        !complaintConflict(ticket_id, x.id),
+    );
+  const accountEmail = (id: unknown) => id + "@example.test";
+  const complaintMessage = (x: Row, reported: unknown) => ({
+    id: x.id,
+    author:
+      rows.guild_characters.find((c) => c.id === x.character_id)?.name ??
+      accountName(x.author_id),
+    account: accountName(x.author_id),
+    account_email: accountEmail(x.author_id),
+    from_gm: x.character_id === null,
+    mine: false,
+    body: x.body,
+    created_at: x.created_at,
+    deleted_at: x.deleted_at,
+    reported: x.id === reported,
+  });
+  /** Until when the caller's registered read lets the conversation open. */
+  const readUntil = (ticket_id: unknown) => {
+    const last = complaintReads
+      .filter((x) => x.ticket_id === ticket_id && x.reader_id === uid)
+      .map((x) => Date.parse(x.read_at));
+    return last.length
+      ? new Date(Math.max(...last) + 900000).toISOString()
+      : null;
+  };
+  /** Mirrors private.guild_complaint_open. */
+  const openComplaint = (
+    id: unknown,
+  ): { ticket?: Row; complaint?: Row; error?: string } => {
+    const ticket = tickets.find((x) => x.id === id && ticketStaff(x.id));
+    if (!ticket) return { error: ticketMissing };
+    const complaint = complaintOf(ticket.id);
+    if (!complaint) return { error: "Este chamado não é uma denúncia" };
+    return ticket.status === "open"
+      ? { ticket, complaint }
+      : {
+          error:
+            "Esta denúncia foi encerrada: a conversa não pode mais ser lida",
+        };
+  };
   const ownTicket = (id: unknown) =>
-    tickets.find((t) => t.id === id && (isAdmin() || t.owner_id === uid));
+    tickets.find((t) => t.id === id && (ticketStaff(id) || t.owner_id === uid));
   const messageText = (value: unknown, max: number, label: string) => {
     const body =
       typeof value === "string"
@@ -1775,7 +2001,7 @@ export function createMockSupabase() {
     message: string,
     target_id: string | null,
   ) => {
-    const note = message.length > 300 ? message.slice(0, 299) + "…" : message;
+    const note = clip(message);
     if (
       !rows.guild_notifications.some(
         (n) =>
@@ -1805,13 +2031,34 @@ export function createMockSupabase() {
     subject: t.subject,
     status: t.status,
     mine: t.owner_id === uid,
-    author: isAdmin() ? (accountName(t.owner_id) ?? null) : null,
+    author: ticketStaff(t.id) ? (accountName(t.owner_id) ?? null) : null,
     answered:
       ticketMessages.filter((x) => x.ticket_id === t.id && !x.deleted_at).at(-1)
         ?.from_staff ?? false,
     created_at: t.created_at,
     updated_at: t.updated_at,
+    ...(noComplaints
+      ? {}
+      : {
+          author_email: ticketStaff(t.id) ? accountEmail(t.owner_id) : null,
+          complaint: complaintItem(t),
+        }),
   });
+  const complaintItem = (t: Row) => {
+    const x = complaintOf(t.id);
+    return x
+      ? {
+          mission_id: x.mission_id,
+          mission: missions.find((m) => m.id === x.mission_id)!.title,
+          message_id: x.message_id,
+          staffed: complaintStaffed(t.id),
+          can_read:
+            t.status === "open" &&
+            features.chat_complaints &&
+            ticketStaff(t.id),
+        }
+      : null;
+  };
   const messageItem = (x: Row, author: Row) => ({
     id: x.id,
     ...author,
@@ -1976,6 +2223,8 @@ export function createMockSupabase() {
                 "guild_chat_messages",
                 "guild_support_tickets",
                 "guild_support_messages",
+                "guild_complaints",
+                "guild_complaint_reads",
                 "guild_promotions",
               ].includes(table)
             ? reject(`permission denied for table ${table}`, "42501")
@@ -2179,7 +2428,7 @@ export function createMockSupabase() {
           const { page, next } = messagePage(
             tickets.filter(
               (t) =>
-                (isAdmin() || t.owner_id === uid) &&
+                (ticketStaff(t.id) || t.owner_id === uid) &&
                 (p.state == null || t.status === p.state),
             ),
             "number",
@@ -2196,7 +2445,7 @@ export function createMockSupabase() {
           messages: page.map((x) =>
             messageItem(x, {
               author:
-                x.from_staff && !isAdmin()
+                x.from_staff && !ticketStaff(ticket.id)
                   ? "Administração"
                   : (accountName(x.author_id) ?? "Administração"),
               from_staff: x.from_staff,
@@ -2204,6 +2453,67 @@ export function createMockSupabase() {
           ),
           next,
           deleted: deletedIds(all, p.before),
+        });
+      }
+      if (["guild_complaint_chat", "guild_complaint_reads"].includes(name)) {
+        if (noComplaints)
+          return reject(
+            `Could not find the function public.${name}`,
+            "PGRST202",
+          );
+        if (!authorized()) return reject("Acesso não autorizado");
+        const p = (args ?? {}) as Row;
+        if (name === "guild_complaint_reads") {
+          if (!isAdmin()) return reject(adminOnly);
+          if (!features.chat_complaints) return reject(notAvailable);
+          const { page, next } = messagePage(
+            complaintReads.filter(
+              (x) =>
+                (p.ticket == null || x.ticket_id === p.ticket) &&
+                ticketStaff(x.ticket_id),
+            ),
+            "id",
+            p.before,
+          );
+          return ok({
+            reads: page.map((x) => ({
+              id: x.id,
+              reader: accountName(x.reader_id),
+              reader_email: accountEmail(x.reader_id),
+              mine: x.reader_id === uid,
+              read_at: x.read_at,
+              ticket_id: x.ticket_id,
+              number: tickets.find((t) => t.id === x.ticket_id)!.number,
+              mission: missions.find(
+                (m) => m.id === complaintOf(x.ticket_id)!.mission_id,
+              )!.title,
+            })),
+            next,
+          });
+        }
+        if (!features.chat_complaints || !features.support)
+          return reject(notAvailable);
+        const { ticket: t, complaint, error } = openComplaint(p.ticket);
+        if (error) return reject(error);
+        const until = readUntil(t!.id);
+        if (!until || Date.parse(until) <= Date.now())
+          return reject("Registre a leitura para abrir esta conversa");
+        const x = complaint!;
+        const all = chat.filter((y) => y.mission_id === x.mission_id);
+        const { page, next } = messagePage(all, "id", p.before);
+        const reported = all.find((y) => y.id === x.message_id);
+        return ok({
+          ticket: ticketItem(t!),
+          until,
+          messages: page.map((y) => complaintMessage(y, x.message_id)),
+          next,
+          reported: reported ? complaintMessage(reported, reported.id) : null,
+          erased:
+            p.before == null
+              ? all
+                  .filter((y) => y.deleted_at)
+                  .map(({ id, deleted_at }) => ({ id, deleted_at }))
+              : [],
         });
       }
       if (name === "guild_promotions") {
@@ -2406,6 +2716,16 @@ export function createMockSupabase() {
         await pause();
         await pause();
         await pause();
+        const sent =
+          b.key &&
+          rows.guild_purchases.find(
+            (x) => x.owner_id === uid && x.client_key === b.key,
+          );
+        if (sent)
+          return sent.item_id === b.item_id &&
+            sent.character_id === b.character_id
+            ? ok({ ok: true, id: sent.id })
+            : reject("Esta chave de envio já foi usada em outra compra");
         const item = rows.guild_items.find((x) => x.id === b.item_id),
           character = rows.guild_characters.find(
             (x) => x.id === b.character_id && x.owner_id === uid,
@@ -2442,6 +2762,7 @@ export function createMockSupabase() {
           character_id: character.id,
           item_id: item.id,
           price_cp: cost,
+          client_key: b.key ?? null,
           created_at: new Date().toISOString(),
           ...(noLedger
             ? {}
@@ -2471,15 +2792,20 @@ export function createMockSupabase() {
           return reject(
             "O prazo de 24 horas para devolver esta compra terminou",
           );
-        // Started, and its scheduled end is after the purchase; an absence counts too, only a canceled booking does not.
+        // Started, and its end (the scheduled one, or an earlier closing) is after the purchase; an absence counts too, only a canceled booking does not.
         const played = rows.guild_reservations.some((r) => {
-          const m = missions.find((x) => x.id === r.mission_id);
+          const m = missions.find((x) => x.id === r.mission_id),
+            closed = rows.guild_reports.find(
+              (x) => x.mission_id === r.mission_id,
+            )?.created_at;
           return (
             r.character_id === c.id &&
             r.status !== "canceled" &&
             m &&
-            Date.parse(m.starts_at) + m.duration_minutes * 60000 >
-              Date.parse(bought.created_at) &&
+            Math.min(
+              Date.parse(m.starts_at) + m.duration_minutes * 60000,
+              closed ? Date.parse(closed) : Infinity,
+            ) > Date.parse(bought.created_at) &&
             !future(m.starts_at)
           );
         });
@@ -2558,6 +2884,10 @@ export function createMockSupabase() {
           Object.assign(r, values);
           return done(r.id);
         }
+        if (createdToday(rows.guild_rumors, "author_id") >= 10)
+          return reject(
+            "Você já contou 10 boatos nas últimas 24 horas. Volte a contar amanhã.",
+          );
         const id = "rumor-" + ++sequence;
         rows.guild_rumors.unshift({
           id,
@@ -2583,6 +2913,10 @@ export function createMockSupabase() {
         return ok({ ok: true });
       }
       if (a === "character_create") {
+        if (createdToday(rows.guild_characters, "owner_id") >= 10)
+          return reject(
+            "Você já criou 10 personagens nas últimas 24 horas. Volte a criar amanhã.",
+          );
         const matrix = [...(b.abilities ?? [])].map(Number);
         if (matrix.sort((x, y) => x - y).join() !== "8,10,12,13,14,15")
           return reject("Use os valores da matriz padrão 15,14,13,12,10,8");
@@ -2597,6 +2931,7 @@ export function createMockSupabase() {
         rows.guild_characters.push({
           ...character(id, b.name, 1, "pending"),
           gold_cp: 0,
+          created_at: new Date().toISOString(),
           ancestry: b.ancestry,
           class_name: b.class_name,
           bio: b.bio,
@@ -2695,6 +3030,11 @@ export function createMockSupabase() {
           balance: Number(b.balance),
           unlimited: b.unlimited ?? false,
         };
+        if (creditText(current) !== creditText(values))
+          accountNotice(
+            b.owner_id,
+            `A administração ajustou seus créditos deste mês. Agora você tem ${creditText(values)}.`,
+          );
         if (current) Object.assign(current, values);
         else
           rows.guild_credits.push({ owner_id: b.owner_id, cycle, ...values });
@@ -2830,13 +3170,28 @@ export function createMockSupabase() {
                     : ""),
                 m.id,
               );
+            else
+              notify(
+                r.owner_id,
+                "cancellation",
+                clip(
+                  `O contrato ${m.title} foi cancelado.` +
+                    (!r.spent
+                      ? ""
+                      : r.cycle === currentCycle()
+                        ? " Seu crédito foi devolvido."
+                        : " O crédito desta reserva era de outro mês e não volta.") +
+                    ` Motivo: ${b.reason.trim()}`,
+                ),
+                m.id,
+              );
           }
         Object.assign(m, {
           booked: 0,
           status: "canceled",
           cancel_reason: b.reason.trim(),
         });
-        leaveQueue(m.id, "left");
+        endQueue(m);
         return done(m.id);
       }
       if (a === "subscription_set") {
@@ -2859,6 +3214,29 @@ export function createMockSupabase() {
         let subscription = rows.guild_subscriptions.find(
           (row) => row.owner_id === b.owner_id,
         );
+        if (
+          !subscription ||
+          subscription.plan !== plan ||
+          subscription.status !== b.status
+        ) {
+          const chosen = plan && PLANS[plan as keyof typeof PLANS];
+          accountNotice(
+            b.owner_id,
+            `A administração atualizou sua assinatura. ${
+              chosen
+                ? `Plano ${chosen.name} ${
+                    {
+                      active: `ativo, com ${chosen.credits ? chosen.credits + " créditos por mês" : "créditos ilimitados"}.`,
+                      past_due:
+                        "em atraso: regularize para receber créditos e fazer novas reservas.",
+                      canceled:
+                        "cancelado: você não recebe novos créditos nem faz novas reservas.",
+                    }[b.status as "active"]
+                  }`
+                : "Você está sem plano."
+            }`,
+          );
+        }
         if (!subscription) {
           subscription = newSubscription(b.owner_id);
           rows.guild_subscriptions.push(subscription);
@@ -3032,7 +3410,7 @@ export function createMockSupabase() {
           created_at: new Date().toISOString(),
         });
         m.status = "closed";
-        leaveQueue(m.id, "left");
+        endQueue(m);
         return done(m.id);
       }
       if (a === "absence_fix") {
@@ -3237,8 +3615,35 @@ export function createMockSupabase() {
         const action = String(a),
           now = new Date().toISOString();
         const sent = (id: unknown) => ok({ ok: true, id });
-        if (!features[action.startsWith("chat_") ? "contract_chat" : "support"])
-          return reject(notAvailable);
+        const needed =
+          action === "chat_complaint"
+            ? ["chat_complaints", "contract_chat", "support"]
+            : action === "complaint_read"
+              ? ["chat_complaints", "support"]
+              : [action.startsWith("chat_") ? "contract_chat" : "support"];
+        if (needed.some((x) => !features[x])) return reject(notAvailable);
+        if (action === "complaint_read") {
+          const { ticket: t, error } = openComplaint(b.ticket_id);
+          if (error) return reject(error);
+          // Uma linha por pessoa, denúncia e período de 15 minutos.
+          const period = Math.floor(Date.now() / 900000);
+          if (
+            !complaintReads.some(
+              (y) =>
+                y.ticket_id === t!.id &&
+                y.reader_id === uid &&
+                y.period === period,
+            )
+          )
+            complaintReads.push({
+              id: complaintReads.length + 1,
+              ticket_id: t!.id,
+              reader_id: uid,
+              period,
+              read_at: new Date(Date.now()).toISOString(),
+            });
+          return ok({ ok: true, until: readUntil(t!.id) });
+        }
         let title = "",
           body = "";
         if (["chat_send", "support_open", "support_reply"].includes(action)) {
@@ -3319,13 +3724,87 @@ export function createMockSupabase() {
         }
         const noticeStaff = (t: Row) => {
           for (const x of members)
-            if (["admin", "super_admin"].includes(x.role) && x.id !== uid)
+            if (
+              ["admin", "super_admin"].includes(x.role) &&
+              x.id !== uid &&
+              !complaintConflict(t.id, x.id)
+            )
               notifyOnce(
                 x.id,
                 `O chamado nº ${t.number} espera resposta da administração.`,
                 null,
               );
         };
+        if (action === "chat_complaint") {
+          if (!b.key)
+            return reject("Envio sem chave: atualize a página e tente de novo");
+          const reason = messageText(b.reason, 4000, "o motivo");
+          if (reason.error) return reject(reason.error);
+          const message_id = b.message_id ?? null;
+          const filed = (t: Row) =>
+            ok({ ok: true, id: t.id, staffed: complaintStaffed(t.id) });
+          const old = repeated(ticketMessages);
+          if (old) {
+            const x = complaintOf(old.ticket_id);
+            return x &&
+              x.mission_id === b.mission_id &&
+              x.message_id === message_id &&
+              old.body === reason.body
+              ? filed({ id: old.ticket_id })
+              : reject(keyReused);
+          }
+          if (!complaintParty(b.mission_id, uid))
+            return reject(
+              "Só quem participou deste contrato denuncia a conversa",
+            );
+          if (message_id !== null) {
+            const x = chat.find(
+              (y) => y.id === message_id && y.mission_id === b.mission_id,
+            );
+            if (!x) return reject(messageMissing);
+            if (x.author_id === uid)
+              return reject("Escolha a mensagem de outra pessoa");
+          }
+          if (
+            recent(
+              tickets.filter((t) => complaintOf(t.id)),
+              "owner_id",
+              1440,
+            ) >= 5
+          )
+            return reject(
+              "Você já fez 5 denúncias nas últimas 24 horas. Continue por um dos chamados.",
+            );
+          const number = tickets.length + 1;
+          const t: Row = {
+            id: "mock-ticket-" + number,
+            number,
+            owner_id: uid,
+            subject: (
+              "Denúncia na conversa de " +
+              missions.find((m) => m.id === b.mission_id)!.title
+            ).slice(0, 120),
+            status: "open",
+            created_at: now,
+            updated_at: now,
+          };
+          tickets.push(t);
+          complaints.push({
+            ticket_id: t.id,
+            mission_id: b.mission_id,
+            message_id,
+            created_at: now,
+          });
+          post(ticketMessages, {
+            ticket_id: t.id,
+            author_id: uid,
+            from_staff: false,
+            body: reason.body,
+            client_key: b.key,
+          });
+          noticeStaff(t);
+          return filed(t);
+        }
         if (action === "support_open") {
           const old = repeated(ticketMessages);
           if (old) {
@@ -3431,7 +3910,7 @@ export function createMockSupabase() {
           status: "canceled",
           withdrawn_at: new Date().toISOString(),
         });
-        m.booked--;
+        freeSeat(m);
         notify(
           uid,
           "cancellation",
@@ -3592,7 +4071,7 @@ export function createMockSupabase() {
             `Cancelamento permitido até ${cancelHours} horas antes da missão`,
           );
         r.status = "canceled";
-        m.booked--;
+        freeSeat(m);
         refund(r);
         return done(r.id);
       }

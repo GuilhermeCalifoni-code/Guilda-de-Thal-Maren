@@ -310,6 +310,10 @@ test("como funciona não fala de bloqueio por faltas nem de função desligada",
   const text = readFileSync("src/features/help/HowItWorksScreen.tsx", "utf8");
   assert.doesNotMatch(
     text,
-    /3 faltas|três faltas|bloquead|devolver a compra|24 horas|D&D/i,
+    /3 faltas|três faltas|bloquead|D&D/i,
   );
+  // A devolução da compra só aparece com a função ligada; o prazo da reserva vem do servidor.
+  const [always, refund] = text.split("{refund && (");
+  assert.doesNotMatch(always, /24 horas/);
+  assert.match(refund, /24 horas/);
 });

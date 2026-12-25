@@ -10,10 +10,12 @@ const playerActions = [
   "terms_accept",
   "terms_publish",
 ];
-/** Ações do ciclo 9, das conversas e dos chamados. */
+/** Ações das conversas e dos chamados (ciclo 9) e da denúncia (ciclo 11). */
 const messageActions = [
   "chat_send",
   "chat_delete",
+  "chat_complaint",
+  "complaint_read",
   "support_open",
   "support_reply",
   "support_close",
@@ -24,7 +26,12 @@ const promotionActions = ["promotion_create", "promotion_end"];
 export async function guildRpc(
   action: string,
   body: Record<string, unknown>,
-): Promise<{ id?: string; warning?: string } | null> {
+): Promise<{
+  id?: string;
+  warning?: string;
+  staffed?: boolean;
+  until?: string;
+} | null> {
   if (!supabase) throw new Error("Banco indisponível.");
   const { data, error } = await supabase.rpc(
     [
@@ -62,7 +69,12 @@ export async function guildRpc(
             ? error.message
             : "Não foi possível concluir a operação. Tente novamente.",
     );
-  return data as { id?: string; warning?: string } | null;
+  return data as {
+    id?: string;
+    warning?: string;
+    staffed?: boolean;
+    until?: string;
+  } | null;
 }
 const affected: Record<string, (keyof Data | "ledger")[]> = {
   character_create: ["characters"],

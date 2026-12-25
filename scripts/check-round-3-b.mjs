@@ -167,6 +167,7 @@ try {
         character_id: "mock-char-1",
         item_id: "mock-item-0",
         expected_price_cp: 500,
+        key: expect.any(String),
       },
     },
   ]);

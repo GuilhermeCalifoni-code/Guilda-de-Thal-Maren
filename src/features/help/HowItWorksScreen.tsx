@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { Link } from "react-router";
 import "../../styles/lanterna/guide.css";
 import type { Profile } from "../../app/roles";
+import { SupportLink } from "../../components/ui/SupportLink";
 import { PLANS } from "../../lib/account";
 import { plural } from "../../lib/format";
 import { useCancelHours, useFeature, useLevelSupport } from "../../lib/queries";
@@ -17,6 +18,8 @@ const topics = [
   ["fila", "Lista de espera"],
   ["presenca", "Presença e recompensa"],
   ["niveis", "PEG e níveis"],
+  ["mercado", "Devolução de compra"],
+  ["ajuda", "Falar com a administração"],
 ] as const;
 function Topic({
   id,
@@ -42,8 +45,14 @@ export default function HowItWorksScreen({
   const scope = { uid, role: profile.role },
     hours = useCancelHours(scope),
     lateWithdraw = useFeature(scope, "late_withdraw"),
+    noOverlap = useFeature(scope, "no_overlap"),
+    refund = useFeature(scope, "purchase_refund"),
+    support = useFeature(scope, "support"),
     // Nível da sessão e ficha pronta chegaram juntos no servidor.
     levels = useLevelSupport(true).data === true;
+  const shown = topics.filter(
+    ([id]) => (id !== "mercado" || refund) && (id !== "ajuda" || support),
+  );
   return (
     <section className="ln-r2 ln-guide">
       <header className="ln-r2-pagehead">
@@ -53,7 +62,7 @@ export default function HowItWorksScreen({
         </div>
       </header>
       <nav aria-label="Assuntos" className="ln-guide-index">
-        {topics.map(([id, title]) => (
+        {shown.map(([id, title]) => (
           <a key={id} href={"#" + id}>
             {title}
           </a>
@@ -135,6 +144,13 @@ export default function HowItWorksScreen({
               ? "Depois do prazo, você ainda pode desistir antes de a sessão começar. A vaga é liberada, mas o crédito não volta."
               : "Depois do prazo, a reserva não pode mais ser desfeita."}
           </li>
+          {noOverlap && (
+            <li>
+              Ninguém fica em duas mesas no mesmo horário. Se a sessão choca com
+              outra que você reservou ou mestra, o portal avisa e não deixa
+              reservar. Uma que começa quando a outra termina não choca.
+            </li>
+          )}
           <li>Todos os horários do portal seguem o horário de Brasília.</li>
         </ul>
         <p>
@@ -159,7 +175,7 @@ export default function HowItWorksScreen({
           </li>
           <li>
             Marcaram falta por engano? Fale com a administração, que pode
-            corrigir a presença.
+            corrigir a presença. <SupportLink uid={uid} role={profile.role} />
           </li>
           <li>
             Se a sessão não aconteceu, a administração cancela o contrato, e o
@@ -197,6 +213,29 @@ export default function HowItWorksScreen({
           ))}
         </ol>
       </Topic>
+      {refund && (
+        <Topic id="mercado">
+          <p>
+            Comprou por engano? Dá para devolver em até{" "}
+            <strong>24 horas</strong>, se o personagem não teve sessão durante
+            ou depois da compra. O ouro volta para a bolsa dele.
+          </p>
+          <p>
+            <Link to="/mercado">Abrir o mercado</Link>
+          </p>
+        </Topic>
+      )}
+      {support && (
+        <Topic id="ajuda">
+          <p>
+            Dúvida, problema ou pedido? Abra um chamado e acompanhe a resposta
+            pelo portal. Só você e a administração leem seus chamados.
+          </p>
+          <p>
+            <SupportLink uid={uid} role={profile.role} />
+          </p>
+        </Topic>
+      )}
     </section>
   );
 }

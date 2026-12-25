@@ -59,7 +59,7 @@ test("extrato: página, cursor, tabela ausente e erro verdadeiro", async () => {
     loadLedgerPage(async () => ({ error: { code, message: "falhou" } }));
   assert.equal((await fail("PGRST205")).missing, true);
   for (const code of ["57014", "42501", ""])
-    await assert.rejects(fail(code), /falhou/);
+    await assert.rejects(fail(code), /Não foi possível consultar/);
 });
 
 test("extrato: variação com sinal e nome do lançamento", () => {

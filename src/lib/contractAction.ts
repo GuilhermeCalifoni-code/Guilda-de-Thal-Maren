@@ -6,8 +6,12 @@ import type {
   Wait,
   Subscription,
 } from "./types";
-import { fmt, plural } from "./format.ts";
-import { DEFAULT_CANCEL_HOURS, cancelLimit } from "./reservationRules.ts";
+import { plural } from "./format.ts";
+import {
+  DEFAULT_CANCEL_HOURS,
+  cancelLimit,
+  cancelNotes,
+} from "./reservationRules.ts";
 import { termsPath } from "./terms.ts";
 import {
   hasSessionLevel,
@@ -45,6 +49,8 @@ export type ContractAction = {
   canLeaveWait?: boolean;
   /** Prazo encerrado e mesa aberta: além de entrar, ainda pode desistir. */
   canWithdraw?: boolean;
+  /** A saída é falar com a administração. */
+  askAdmin?: boolean;
 };
 export function compatible(m: Mission, c?: Char) {
   const [min, max] = levelRange(m);
@@ -79,8 +85,31 @@ type ContractInput = {
   lateWithdraw?: boolean;
   /** Falta o aceite das regras, e isso impede reservar e entrar na fila. */
   termsBlock?: boolean;
+  /** Sem plano em vigor, o saldo não se renova. */
+  planless?: boolean;
+  /** Outra sessão da pessoa no mesmo horário, já escrita; só com `no_overlap` ligado. */
+  clash?: string;
+  /** Sem resposta do banco, a tela não afirma que falta personagem ou crédito. */
+  characterUnknown?: "loading" | "failed";
+  walletUnknown?: "loading" | "failed";
   now: number;
 };
+const unknown = (
+  base: { status: ContractStatus },
+  what: string,
+  why: "loading" | "failed",
+): ContractAction => ({
+  ...base,
+  kind: "disabled",
+  label:
+    why === "loading"
+      ? "Consultando " + what
+      : "Não foi possível consultar " + what,
+  legend:
+    why === "loading"
+      ? "Aguarde a resposta da Guilda."
+      : "Confira a sua internet e tente de novo.",
+});
 export function getContractAction(input: ContractInput): ContractAction {
   const {
     mission: m,
@@ -97,6 +126,10 @@ export function getContractAction(input: ContractInput): ContractAction {
     cancelHours = DEFAULT_CANCEL_HOURS,
     lateWithdraw = false,
     termsBlock = false,
+    planless = false,
+    clash,
+    characterUnknown,
+    walletUnknown,
   } = input;
   const status = contractStatus(m, reservation, wait, now),
     base = { status },
@@ -138,18 +171,17 @@ export function getContractAction(input: ContractInput): ContractAction {
           : "Sessão realizada · aguardando encerramento",
     };
   if (status === "reserved") {
-    if (now < limit)
+    if (now < limit) {
+      const { until, credit } = cancelNotes(m, reservation!, cancelHours, now);
       return {
         ...base,
         kind: "cancel",
         label: "Cancelar reserva",
         roomLink: roomOpen ? "/mesa/" + encodeURIComponent(m.id) : undefined,
         variant: "secondary",
-        legend:
-          "Sem perder o crédito até " +
-          fmt(new Date(limit).toISOString()) +
-          " (horário de Brasília)",
+        legend: until + " " + credit,
       };
+    }
     if (roomOpen)
       return {
         ...base,
@@ -229,7 +261,10 @@ export function getContractAction(input: ContractInput): ContractAction {
             : "Assinatura inativa",
       legend:
         "Você não pode fazer reservas novas até regularizar. Suas reservas atuais continuam valendo.",
+      askAdmin: true,
     };
+  if (!c && characterUnknown)
+    return unknown(base, "seus personagens", characterUnknown);
   if (!c)
     return {
       ...base,
@@ -282,13 +317,36 @@ export function getContractAction(input: ContractInput): ContractAction {
       kind: "wait_join",
       label: "Entrar na lista de espera",
       variant: "secondary",
-      legend: "Não usa crédito. Avisamos se abrir uma vaga.",
+      legend:
+        "Não usa crédito. Avisamos se abrir uma vaga." +
+        (clash ? " Atenção: " + clash : ""),
     };
-  if (!staff && !wallet?.unlimited && (wallet?.balance ?? 0) <= 0)
+  // O servidor recusaria: melhor saber antes de confirmar.
+  if (clash)
+    return {
+      ...base,
+      kind: "disabled",
+      label: "Choque de horário",
+      legend: clash,
+    };
+  if (!staff && !wallet && walletUnknown)
+    return unknown(base, "seus créditos", walletUnknown);
+  const broke = !staff && !wallet?.unlimited && (wallet?.balance ?? 0) <= 0;
+  if (broke && planless)
+    return {
+      ...base,
+      kind: "disabled",
+      label: "Sem plano ativo",
+      askAdmin: true,
+      legend:
+        "Sua conta está sem plano ativo e, por isso, não recebe créditos. Peça o seu plano à administração.",
+    };
+  if (broke)
     return {
       ...base,
       kind: "disabled",
       label: "Sem créditos neste mês",
+      askAdmin: true,
       legend:
         "Seu saldo se renova sozinho no dia 1º, conforme o seu plano. Para mudar de plano, fale com a administração.",
     };

@@ -14,6 +14,7 @@ import {
   RecordLoading,
 } from "../../components/ui/LanternaRecords";
 import {
+  useCanReport,
   useMessageAction,
   useMessageDraft,
   useTickets,
@@ -29,7 +30,8 @@ import {
   ticketState,
   type Ticket,
 } from "../../lib/messages";
-import { useFeatureAnswer } from "../../lib/queries";
+import { useFeature, useFeatureAnswer } from "../../lib/queries";
+import { ReportFromSupport } from "./Report";
 import { TicketView } from "./TicketView";
 type Scope = { uid: string; role: string };
 const filters = ["Abertos", "Encerrados", "Todos"] as const;
@@ -75,6 +77,8 @@ export default function SupportScreen({
 }
 function TicketList({ scope }: { scope: Scope }) {
   const staff = isAdminRole(scope.role),
+    canReport = useCanReport(scope),
+    complaints = useFeature(scope, "chat_complaints"),
     draftKey = messageDraftKey(scope.uid, "chamado-novo");
   const [filter, setFilter] = useState<string>(staff ? "Abertos" : "Todos"),
     // Um rascunho esperando volta a aparecer aberto.
@@ -122,6 +126,7 @@ function TicketList({ scope }: { scope: Scope }) {
           }}
         />
       )}
+      {canReport && <ReportFromSupport scope={scope} />}
       <Chips
         items={filters}
         value={filter}
@@ -175,6 +180,12 @@ function TicketList({ scope }: { scope: Scope }) {
                     {ticketState(t, staff)}
                   </span>
                   <small>
+                    {complaints && t.complaint && (
+                      <>
+                        <b className="ln-ticket-complaint">Denúncia</b>
+                        {" · "}
+                      </>
+                    )}
                     Nº {t.number}
                     {staff &&
                       " · " + (t.mine ? "Seu chamado" : t.author || "Membro")}
