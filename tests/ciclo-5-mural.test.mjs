@@ -55,6 +55,8 @@ const messages = async (db, start) =>
   (await table(db, "guild_notifications"))
     .filter((n) => n.kind === "notice")
     .map((n) => n.message)
+    // Aviso simples de falta, do ciclo 7: não faz parte destas regras.
+    .filter((m) => !m.endsWith("fale com a administração da Guilda."))
     .filter((m) => m.startsWith(start));
 const [year, month] = currentCycle().split("-").map(Number);
 const release = new Date(Date.UTC(year, month, 1)).toISOString().slice(0, 10);
