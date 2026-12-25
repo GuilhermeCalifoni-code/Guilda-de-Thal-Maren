@@ -4,6 +4,8 @@
 -- cabem numa transação só: aqui se testam a trava, a chave única e a regra.
 begin;
 set constraints all immediate;
+-- Ponto de partida da entrega, mesmo num banco com funções já ligadas. Desfeito no fim.
+update private.guild_features set enabled=false;
 
 create function pg_temp.id(n int) returns uuid language sql as
 $$ select ('c9000000-0000-4000-8000-'||lpad(n::text,12,'0'))::uuid $$;
@@ -92,7 +94,7 @@ begin
   perform pg_temp.entrar(1);
   if pg_temp.falar(201,'Boa noite',502) is not null then raise exception 'FAIL 1: mestre não escreveu'; end if;
   j:=pg_temp.conversa(pg_temp.id(201));
-  if j->>'access'<>'write' or j->'next'<>'null' or jsonb_array_length(j->'messages')<>2
+  if j->>'access'<>'write' or j->'next'<>'null' or j->'deleted'<>'[]' or jsonb_array_length(j->'messages')<>2
      or (select string_agg(concat_ws('/',v->>'author',v->>'from_gm',v->>'mine',v->>'body'),'|' order by o) from jsonb_array_elements(j->'messages') with ordinality x(v,o)) is distinct from E'Conta 1/true/true/Boa noite|P11/false/false/Oi,\nmesa' then raise exception 'FAIL 1: %',j; end if;
   -- Nada que identifique a conta do jogador.
   if j::text ~ 'Conta 11|c9000000|@' or (select string_agg(k,',' order by k) from jsonb_object_keys(j->'messages'->0) k)<>'author,body,created_at,deleted_at,from_gm,id,mine' then raise exception 'FAIL 1: vazou a conta: %',j; end if;
@@ -111,11 +113,13 @@ begin
   if pg_temp.ler(201)<>'write' or pg_temp.falar(201,'Eu vou',531) is not null or pg_temp.conversa(pg_temp.id(201))->'messages'->0->>'author'<>'P2' then raise exception 'FAIL 1: ADM com reserva'; end if;
   reset role;
   if antes<>(select count(*) from public.guild_events) then raise exception 'FAIL 1: a administração veria nos eventos quem conversa'; end if;
-  -- Mestre que perdeu o cargo não entra mais; conta suspensa também não.
+  -- Mestre que perdeu o cargo não entra mais, nem recebe aviso; conta suspensa também não.
   perform set_config('request.jwt.claims','{}',true);
   update public.profiles set role='player' where id=pg_temp.id(1);
   perform pg_temp.entrar(1); set local role authenticated;
   if pg_temp.ler(201) is distinct from fora then raise exception 'FAIL 1: ex-mestre'; end if;
+  reset role; delete from public.guild_notifications; perform pg_temp.entrar(11); set local role authenticated;
+  if pg_temp.falar(201,'Cadê o mestre?',533) is not null or pg_temp.avisos(1) is not null or pg_temp.avisos(12) is null then raise exception 'FAIL 1: aviso ao ex-mestre'; end if;
   reset role; update auth.users set banned_until=now()+interval '1 day' where id=pg_temp.id(12);
   perform pg_temp.entrar(12); set local role authenticated;
   if pg_temp.ler(201) is distinct from 'Acesso não autorizado' or pg_temp.falar(201,'x',532) is distinct from 'Acesso não autorizado' then raise exception 'FAIL 1: conta suspensa'; end if;
@@ -170,11 +174,14 @@ rollback to limpo;
 
 -- 3. Limites, chave de envio, páginas, avisos e mensagem apagada.
 do $$
-declare n int; j jsonb; k jsonb; x text; aviso text:='Há mensagens novas na conversa de M201.>201';
+declare n int; j jsonb; k jsonb; x text; v text; invisivel text[]:=array[U&'\200B',U&'\00A0',U&' \FEFF\2060 ',U&'\200D',U&'\FE0F',U&'\3164',U&'\2800',U&'\+0E0020',U&'\202E\00AD']; aviso text:='Há mensagens novas na conversa de M201.>201';
 begin
   perform pg_temp.ligar('contract_chat'); perform pg_temp.entrar(11); set local role authenticated;
   if pg_temp.falar(201,E' \n ',501) is distinct from 'Escreva a mensagem' or pg_temp.falar(201,null,501) is distinct from 'Escreva a mensagem' or pg_temp.falar(201,repeat('á',1001),501) is distinct from 'O limite é de 1000 caracteres' then raise exception 'FAIL 3: tamanho'; end if;
   if pg_temp.err('chat_send',jsonb_build_object('mission_id',pg_temp.id(201),'body','{"a":1}'::jsonb,'key',pg_temp.id(501))) is distinct from 'Escreva a mensagem' then raise exception 'FAIL 3: aceitou objeto'; end if;
+  foreach v in array invisivel loop
+    if pg_temp.falar(201,v,501) is distinct from 'Escreva a mensagem' then raise exception 'FAIL 3: aceitou só invisível: %',v::bytea; end if;
+  end loop;
   if pg_temp.err('chat_send',jsonb_build_object('mission_id',pg_temp.id(201),'body','x')) is distinct from 'Envio sem chave: atualize a página e tente de novo' then raise exception 'FAIL 3: sem chave'; end if;
   j:=public.guild_message('chat_send',jsonb_build_object('mission_id',pg_temp.id(201),'body',repeat('á',1000),'key',pg_temp.id(501)));
   k:=public.guild_message('chat_send',jsonb_build_object('mission_id',pg_temp.id(201),'body',repeat('á',1000)||' ','key',pg_temp.id(501)));
@@ -198,6 +205,7 @@ begin
   x:=pg_temp.conversa(pg_temp.id(201))->'messages'->-1->>'deleted_at';
   if x is null or pg_temp.conversa(pg_temp.id(201))->'messages'->-1->'body'<>'null' or pg_temp.conversa(pg_temp.id(201))::text like '%ááá%' then raise exception 'FAIL 3: texto apagado aparece'; end if;
   if pg_temp.err('chat_delete',k) is not null or pg_temp.conversa(pg_temp.id(201))->'messages'->-1->>'deleted_at'<>x then raise exception 'FAIL 3: apagou de novo'; end if;
+  if pg_temp.conversa(pg_temp.id(201))->'deleted' is distinct from jsonb_build_array(j->'id') then raise exception 'FAIL 3: apagadas'; end if;
   -- Dez por minuto, contando a apagada; a repetição da chave não conta nem é barrada.
   for n in 601..609 loop if pg_temp.falar(201,'m'||n,n) is not null then raise exception 'FAIL 3: envio %',n; end if; end loop;
   if pg_temp.falar(201,'demais',610) is distinct from 'Muitas mensagens em pouco tempo. Espere um minuto e tente de novo.' or pg_temp.falar(201,'m609',609) is not null then raise exception 'FAIL 3: frequência'; end if;
@@ -208,8 +216,16 @@ begin
   -- 31 mensagens: 30 e 1, sem repetir nem pular. Exatamente 30 não promete outra página.
   j:=pg_temp.conversa(pg_temp.id(201)); k:=pg_temp.conversa(pg_temp.id(201),(j->>'next')::bigint);
   if jsonb_array_length(j->'messages')<>30 or j->'next'<>j->'messages'->-1->'id' or jsonb_array_length(k->'messages')<>1 or k->'next'<>'null' or (k->'messages'->0->>'id')::bigint>=(j->>'next')::bigint then raise exception 'FAIL 3: páginas'; end if;
+  -- A primeira de todas foi apagada: já saiu da página nova, mas o número dela continua vindo.
+  if j->'deleted'<>jsonb_build_array(k->'messages'->0->'id') or k->'deleted'<>'[]' then raise exception 'FAIL 3: apagada antiga'; end if;
   k:=pg_temp.conversa(pg_temp.id(201),(j->'messages'->0->>'id')::bigint);
   if jsonb_array_length(k->'messages')<>30 or k->'next'<>'null' then raise exception 'FAIL 3: página exata'; end if;
+  -- Emoji composto, sozinho ou no texto, passa e volta igual.
+  perform pg_temp.entrar(13); n:=700;
+  foreach v in array array[U&'\+01F468\200D\+01F469\200D\+01F467',U&'\2764\FE0F',U&'Oi\00A0\+01F3F3\FE0F\200D\+01F308!'] loop
+    n:=n+1;
+    if pg_temp.falar(201,v,n) is not null or pg_temp.conversa(pg_temp.id(201))->'messages'->0->>'body' is distinct from v then raise exception 'FAIL 3: emoji %',v; end if;
+  end loop;
   reset role;
   raise notice 'PASS 3: tamanho, frequência, chave, páginas, avisos e mensagem apagada';
 end $$;
@@ -224,7 +240,7 @@ begin
   t:=(public.guild_message('support_open',j)->>'id')::uuid;
   if (public.guild_message('support_open',j)->>'id')::uuid<>t or jsonb_array_length(pg_temp.lista()->'tickets')<>1 then raise exception 'FAIL 4: clique duplo abriu dois'; end if;
   if pg_temp.err('support_open',j||'{"subject":"Outro"}') is distinct from 'Esta chave de envio já foi usada em outra mensagem' then raise exception 'FAIL 4: chave'; end if;
-  if pg_temp.err('support_open',j||'{"subject":" "}') is distinct from 'Escreva o assunto' or pg_temp.err('support_open',j||jsonb_build_object('subject',repeat('a',121))) is distinct from 'O limite é de 120 caracteres' or pg_temp.err('support_open',j||jsonb_build_object('body',repeat('a',4001))) is distinct from 'O limite é de 4000 caracteres' then raise exception 'FAIL 4: tamanho'; end if;
+  if pg_temp.err('support_open',j||'{"subject":" "}') is distinct from 'Escreva o assunto' or pg_temp.err('support_open',j||jsonb_build_object('subject',U&'\200B')) is distinct from 'Escreva o assunto' or pg_temp.err('support_open',j||jsonb_build_object('subject',repeat('a',121))) is distinct from 'O limite é de 120 caracteres' or pg_temp.err('support_open',j||jsonb_build_object('body',repeat('a',4001))) is distinct from 'O limite é de 4000 caracteres' then raise exception 'FAIL 4: tamanho'; end if;
   num:=pg_temp.abrir(t)->'ticket'->>'number';
   -- Avisa a administração, e só ela. Sem o assunto e sem target_id.
   if pg_temp.avisos(2) is distinct from 'O chamado nº '||num||' espera resposta da administração.>-' or pg_temp.avisos(3) is null or pg_temp.avisos(4) is null or concat(pg_temp.avisos(1),pg_temp.avisos(5),pg_temp.avisos(11),pg_temp.avisos(12))<>'' then raise exception 'FAIL 4: aviso de abertura'; end if;
@@ -253,6 +269,7 @@ begin
   if pg_temp.err('support_reply',jsonb_build_object('ticket_id',t,'body','Ainda não','key',pg_temp.id(504))) is not null or pg_temp.chamado(t)<>'open' or pg_temp.abrir(t)->'ticket'->'answered'<>'false' then raise exception 'FAIL 4: reabrir'; end if;
   if pg_temp.avisos(2) like '%|%' then raise exception 'FAIL 4: aviso repetido antes de ler'; end if;
   if pg_temp.err('support_delete',jsonb_build_object('id',pg_temp.abrir(t)->'messages'->0->'id')) is not null or pg_temp.abrir(t)->'messages'->0->'body'<>'null' or pg_temp.abrir(t)->'messages'->0->>'deleted_at' is null or pg_temp.abrir(t)->'ticket'->'answered'<>'true' then raise exception 'FAIL 4: apagar'; end if;
+  if pg_temp.abrir(t)->'deleted' is distinct from jsonb_build_array(pg_temp.abrir(t)->'messages'->0->'id') then raise exception 'FAIL 4: apagadas'; end if;
   if pg_temp.err('support_close',jsonb_build_object('ticket_id',t)) is not null or pg_temp.chamado(t)<>'closed' then raise exception 'FAIL 4: quem abriu não encerrou'; end if;
   -- ADM que perde o cargo perde a leitura e não apaga mais o que respondeu.
   reset role; perform set_config('request.jwt.claims','{}',true); update public.profiles set role='gm' where id=pg_temp.id(2);

@@ -1,6 +1,7 @@
 // Development-only fixture: no real network requests, credentials or member data.
 import { currentCycle, peg as pegByLevel } from "../lib/rules.ts";
 import { PLANS } from "../lib/account.ts";
+import { messageText as visibleText } from "../lib/messages.ts";
 export function createMockSupabase() {
   const marker = "THAL_MAREN_DEV_FIXTURE";
   type Row = Record<string, any>;
@@ -28,6 +29,7 @@ export function createMockSupabase() {
             "c5_absences_on_admin",
             "c6_admin",
             "c9_admin",
+            "c10_admin",
           ].includes(scenario)
         ? "admin"
         : scenario === "super_admin" ||
@@ -886,13 +888,19 @@ export function createMockSupabase() {
   // Banco ainda sem a migração do ciclo 8.
   const noPlayer = scenario === "c8_no_migration";
   // Banco ainda sem a migração do ciclo 9. c9_chat e c9_support ligam uma função; c9_all,
-  // c9_gm e c9_admin ligam as duas.
+  // c9_gm e c9_admin ligam as duas. c9_ex_gm: conversa ligada e mestre que perdeu o cargo.
   const noMessages = noLedger || noPlayer || scenario === "c9_no_migration";
   const messagesOn = (name: string) =>
-    [name, "c9_all", "c9_gm", "c9_admin"].includes(scenario);
+    [name, "c9_all", "c9_gm", "c9_admin"].includes(scenario) ||
+    (name === "c9_chat" && scenario === "c9_ex_gm");
+  // Banco ainda sem a migração do ciclo 10. c10_player e c10_admin ligam as promoções.
+  const noPromotions = noMessages || scenario === "c10_no_migration";
+  const promotionsOn = scenario === "c10_player" || scenario === "c10_admin";
   const features: Record<string, boolean> = {
     purchase_refund:
-      scenario.startsWith("c6_refund_on") || featureOn("refund", "c8_item_use"),
+      scenario.startsWith("c6_refund_on") ||
+      promotionsOn ||
+      featureOn("refund", "c8_item_use"),
     ...(noPlayer
       ? {}
       : {
@@ -911,6 +919,7 @@ export function createMockSupabase() {
           contract_chat: messagesOn("c9_chat"),
           support: messagesOn("c9_support"),
         }),
+    ...(noPromotions ? {} : { promotions: promotionsOn }),
   };
   const cancelHours = features.cancel_24h ? 24 : 48;
   if (scenario.startsWith("c6_")) {
@@ -1176,6 +1185,8 @@ export function createMockSupabase() {
     });
     if (role !== "player") rows.guild_reservations = [];
     if (role === "gm") ponte.gm_id = patrulha.gm_id = uid;
+    if (scenario === "c9_ex_gm")
+      for (const x of [members[1], rows.profiles[1]]) x.role = "player";
     for (const [m, status] of [
       [ponte, "reserved"],
       [patrulha, "attended"],
@@ -1273,6 +1284,33 @@ export function createMockSupabase() {
           (79 - number * 20) * 60,
         );
     }
+  }
+  // Também fora de "rows". Em c10_off há uma promoção gravada, que não pode aparecer.
+  const promotions: Row[] = [];
+  if (scenario.startsWith("c10_") && !noPromotions) {
+    const hour = 3600000;
+    // Item, desconto, início e fim em horas a partir de agora, e hora do encerramento.
+    for (const [item, percent, start, end, ended] of [
+      [0, 30, -24, 48],
+      // Menor que o desconto permanente de 10 % deste item: não muda o preço.
+      [2, 5, -2, 24],
+      [4, 90, -1, 2],
+      [1, 25, 24, 72],
+      [0, 15, 72, 96],
+      [3, 40, -240, -216],
+      [5, 50, -72, 72, -48],
+    ])
+      promotions.push({
+        id: "mock-promo-" + (promotions.length + 1),
+        item_id: items[item].id,
+        percent,
+        starts_at: new Date(Date.now() + start * hour).toISOString(),
+        ends_at: new Date(Date.now() + end * hour).toISOString(),
+        ended_at:
+          ended === undefined
+            ? null
+            : new Date(Date.now() + ended * hour).toISOString(),
+      });
   }
   if (scenario === "empty") {
     rows.guild_characters = [];
@@ -1671,7 +1709,25 @@ export function createMockSupabase() {
       "support_close",
       "support_delete",
     ];
+  if (!noPromotions)
+    actionsOf.guild_promotion = ["promotion_create", "promotion_end"];
   const clone = (data: any) => structuredClone(data);
+  // Ciclo 10: mirrors private.guild_promotion_percent and the price of "buy".
+  const closesAt = (x: Row) => Date.parse(x.ended_at ?? x.ends_at);
+  const promotionState = (x: Row, now = Date.now()) =>
+    closesAt(x) <= now
+      ? "ended"
+      : Date.parse(x.starts_at) <= now
+        ? "active"
+        : "scheduled";
+  const withDiscount = (price_cp: unknown, discount: number) =>
+    Math.ceil((Number(price_cp) * (100 - discount)) / 100);
+  const promotionPercent = (item_id: string): number =>
+    (features.promotions &&
+      promotions.find(
+        (x) => x.item_id === item_id && promotionState(x) === "active",
+      )?.percent) ||
+    0;
   // Ciclo 9: mirrors private.guild_chat_access, guild_support_access, guild_message_text and guild_message_notice.
   const chatDenied = "Só quem participa deste contrato vê a conversa",
     chatOver = "Este contrato terminou: a conversa fica só para leitura",
@@ -1701,7 +1757,7 @@ export function createMockSupabase() {
       typeof value === "string"
         ? value.replace(/^[ \t\r\n]+|[ \t\r\n]+$/g, "")
         : "";
-    if (!body) return { error: "Escreva " + label };
+    if (!visibleText(body)) return { error: "Escreva " + label };
     // O banco conta caracteres, e não unidades UTF-16.
     return [...body].length > max
       ? { error: `O limite é de ${max} caracteres` }
@@ -1740,6 +1796,9 @@ export function createMockSupabase() {
     const page = rest.slice(0, 30);
     return { page, next: rest.length > 30 ? page[29][by] : null };
   };
+  /** Only on the newest page: every deleted id, for the older pages already open. */
+  const deletedIds = (list: Row[], before: unknown) =>
+    before == null ? list.filter((x) => x.deleted_at).map((x) => x.id) : [];
   const ticketItem = (t: Row) => ({
     id: t.id,
     number: t.number,
@@ -1917,6 +1976,7 @@ export function createMockSupabase() {
                 "guild_chat_messages",
                 "guild_support_tickets",
                 "guild_support_messages",
+                "guild_promotions",
               ].includes(table)
             ? reject(`permission denied for table ${table}`, "42501")
             : null;
@@ -2095,11 +2155,8 @@ export function createMockSupabase() {
         if (name === "guild_chat") {
           const access = chatAccess(p.mission);
           if (!access) return reject(chatDenied);
-          const { page, next } = messagePage(
-            chat.filter((x) => x.mission_id === p.mission),
-            "id",
-            p.before,
-          );
+          const all = chat.filter((x) => x.mission_id === p.mission);
+          const { page, next } = messagePage(all, "id", p.before);
           return ok({
             access,
             messages: page.map((x) =>
@@ -2113,6 +2170,7 @@ export function createMockSupabase() {
               }),
             ),
             next,
+            deleted: deletedIds(all, p.before),
           });
         }
         if (name === "guild_support_tickets") {
@@ -2131,11 +2189,8 @@ export function createMockSupabase() {
         }
         const ticket = ownTicket(p.ticket);
         if (!ticket) return reject(ticketMissing);
-        const { page, next } = messagePage(
-          ticketMessages.filter((x) => x.ticket_id === ticket.id),
-          "id",
-          p.before,
-        );
+        const all = ticketMessages.filter((x) => x.ticket_id === ticket.id);
+        const { page, next } = messagePage(all, "id", p.before);
         return ok({
           ticket: ticketItem(ticket),
           messages: page.map((x) =>
@@ -2148,6 +2203,61 @@ export function createMockSupabase() {
             }),
           ),
           next,
+          deleted: deletedIds(all, p.before),
+        });
+      }
+      if (name === "guild_promotions") {
+        if (noPromotions)
+          return reject(
+            `Could not find the function public.${name}`,
+            "PGRST202",
+          );
+        if (!authorized()) return reject("Acesso não autorizado");
+        if (!features.promotions) return reject(notAvailable);
+        const { state = "active", before = null } = (args ?? {}) as Row;
+        if (!["active", "scheduled", "ended"].includes(state))
+          return reject("Situação inválida");
+        if (state !== "active" && !isAdmin()) return reject(adminOnly);
+        const now = Date.now();
+        const list = promotions
+          .filter((x) => promotionState(x, now) === state)
+          .sort(
+            state === "active"
+              ? (x, y) => closesAt(x) - closesAt(y)
+              : state === "scheduled"
+                ? (x, y) => Date.parse(x.starts_at) - Date.parse(y.starts_at)
+                : (x, y) => closesAt(y) - closesAt(x),
+          );
+        const from = before ? list.findIndex((x) => x.id === before) + 1 : 0;
+        const page =
+          state !== "ended"
+            ? list
+            : before && !from
+              ? []
+              : list.slice(from, from + 30);
+        return ok({
+          now: new Date(now).toISOString(),
+          promotions: page.map((x) => {
+            const item = rows.guild_items.find((i) => i.id === x.item_id)!,
+              discount = Math.max(item.discount, x.percent);
+            return {
+              id: x.id,
+              item_id: item.id,
+              item: item.name,
+              percent: x.percent,
+              starts_at: x.starts_at,
+              ends_at: x.ended_at ?? x.ends_at,
+              ended_early: x.ended_at !== null,
+              full_price_cp: item.price_cp,
+              discount,
+              price_cp: withDiscount(item.price_cp, discount),
+              applies: x.percent > item.discount,
+            };
+          }),
+          next:
+            state === "ended" && page.length && list.length > from + 30
+              ? page.at(-1)!.id
+              : null,
         });
       }
       if (name === "guild_credits_ensure") {
@@ -2305,8 +2415,9 @@ export function createMockSupabase() {
           item.price_cp = 600;
           return reject("Preço alterado; atualize o mercado");
         }
-        const cost = Math.ceil(
-          (Number(item.price_cp) * (100 - item.discount)) / 100,
+        const cost = withDiscount(
+          item.price_cp,
+          Math.max(item.discount, promotionPercent(item.id)),
         );
         if (!character) return reject("Personagem inválido");
         if (character.gold_cp < cost) return reject("Ouro insuficiente");
@@ -3068,6 +3179,59 @@ export function createMockSupabase() {
         leaveQueue(b.mission_id, "fulfilled", uid);
         return done(id);
       }
+      if (name === "guild_promotion") {
+        if (!features.promotions) return reject(notAvailable);
+        if (!isAdmin()) return reject(adminOnly);
+        const now = Date.now();
+        let row: Row | undefined;
+        if (a === "promotion_create") {
+          if (b.percent != null && !Number.isInteger(Number(b.percent)))
+            return invalid();
+          const percent = Number(b.percent ?? 0);
+          if (percent < 1 || percent > 90)
+            return reject("O desconto vai de 1 a 90 por cento");
+          if (!b.ends_at) return reject("Informe quando a promoção termina");
+          const item = rows.guild_items.find((x) => x.id === b.item_id);
+          if (!item) return reject("Item não encontrado");
+          const start = b.starts_at ? Date.parse(b.starts_at) : now,
+            end = Date.parse(b.ends_at);
+          if (Number.isNaN(start) || Number.isNaN(end)) return invalid();
+          if (start < now)
+            return reject(
+              "O início já passou. Escolha outro ou deixe em branco para começar agora.",
+            );
+          if (end <= start) return reject("O fim precisa ser depois do início");
+          if (
+            promotions.some((x) => {
+              const from = Date.parse(x.starts_at),
+                to = closesAt(x);
+              return (
+                x.item_id === item.id && to > from && from < end && to > start
+              );
+            })
+          )
+            return reject("Este item já tem promoção nesse período");
+          row = {
+            id: "mock-promo-new-" + ++sequence,
+            item_id: item.id,
+            percent,
+            starts_at: new Date(start).toISOString(),
+            ends_at: new Date(end).toISOString(),
+            ended_at: null,
+          };
+          promotions.push(row);
+        } else {
+          row = promotions.find((x) => x.id === b.promotion_id);
+          if (!row) return reject("Promoção não encontrada");
+          if (row.ended_at) return ok({ ok: true, id: row.id });
+          if (closesAt(row) <= now) return reject("Esta promoção já terminou");
+          row.ended_at = new Date(now).toISOString();
+        }
+        const { name: label } = rows.guild_items.find(
+          (x) => x.id === row!.item_id,
+        )!;
+        return done(row.id, `${label}, ${row.percent}%`);
+      }
       // No events here, as in the server: the staff must not see who talks to whom.
       if (name === "guild_message") {
         const action = String(a),
@@ -3119,7 +3283,14 @@ export function createMockSupabase() {
             body,
             client_key: b.key,
           });
-          for (const id of new Set([m.gm_id, ...party.map((r) => r.owner_id)]))
+          // A demoted master can no longer open the chat, so gets no notice.
+          const master = members.filter(
+            (x) => x.id === m.gm_id && staffRole(x.role),
+          );
+          for (const id of new Set([
+            ...master.map((x) => x.id),
+            ...party.map((r) => r.owner_id),
+          ]))
             if (id !== uid)
               notifyOnce(
                 id,

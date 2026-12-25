@@ -8,6 +8,7 @@ import {
   markDeleted,
   mergeLatest,
   mergeOlder,
+  messageText,
   noticeTopic,
   readLatest,
   supportPath,
@@ -84,6 +85,52 @@ test("histórico: conversa vazia, última página e pedido antigo atrasado", asy
     done,
     "a mesma página, duas vezes",
   );
+});
+test("apagada por outra pessoa: some também das páginas antigas", async () => {
+  let c = mergeLatest(undefined, await readLatest(server(70).read));
+  c = mergeOlder(c, await server(70).read(c.next), c.next);
+  // `total` cresce e o servidor lista todas as apagadas, só na leitura mais nova.
+  const later = (total, deleted) => async (before) => ({
+    ...(await server(total).read(before)),
+    ...(before === null && deleted && { deleted }),
+  });
+  const body = (id) => c.messages.find((m) => m.id === id).body;
+  c = mergeLatest(c, await readLatest(later(70, [3, 12]), c.messages));
+  assert.deepEqual(ids(c), range(11, 70));
+  assert.equal(body(12), null);
+  assert.ok(c.messages[1].deleted_at);
+  const same = c.messages[1];
+  // Ausência longa: a emenda passa por várias páginas e a lista da primeira vale.
+  c = mergeLatest(c, await readLatest(later(150, [3, 12, 20]), c.messages));
+  assert.deepEqual(ids(c), range(11, 150));
+  assert.deepEqual([body(12), body(20), body(21)], [null, null, "m21"]);
+  assert.equal(c.messages[1], same, "a já apagada não muda");
+  // Página antiga que chegou atrasada, com o texto: a leitura seguinte corrige.
+  c = mergeOlder(c, await server(150).read(c.next), c.next);
+  assert.equal(body(3), "m3");
+  c = mergeLatest(c, await readLatest(later(150, [3, 12, 20]), c.messages));
+  assert.equal(body(3), null);
+  // Resposta sem a lista: nada quebra.
+  c = mergeLatest(c, await readLatest(later(151), c.messages));
+  assert.equal(ids(c).length, 151);
+});
+test("só espaço ou sinal invisível não se envia; emoji composto sim", () => {
+  for (const v of [
+    "",
+    " \n",
+    "\u200B",
+    "\u00A0",
+    " \uFEFF\u2060 ",
+    "\u200D",
+    "\uFE0F",
+    "\u3164",
+    "\u2800",
+    "\u{E0020}",
+    "\u202E\u00AD",
+  ])
+    assert.equal(messageText(v), "", JSON.stringify(v));
+  for (const v of ["👨‍👩‍👧", "❤️", "🏳️‍🌈", "Oi\u00A0você", "."])
+    assert.equal(messageText(" " + v + "\n"), v);
 });
 test("apagada: some o texto, fica o lugar", () => {
   const c = { info: "write", messages: [message(1), message(2)], next: null };

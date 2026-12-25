@@ -26,8 +26,9 @@ import {
 } from "../../lib/queries";
 import { RecentPurchases } from "./RecentPurchases";
 import { useLanternaAction } from "../../lib/lanternaActions";
-import { categories, price } from "../../lib/rules";
-import { money } from "../../lib/format";
+import { categories } from "../../lib/rules";
+import { formatContractDate, money } from "../../lib/format";
+import { useMarketPrices } from "../../lib/usePromotions";
 import {
   marketState,
   matchesText,
@@ -90,12 +91,19 @@ export function MarketScreen({
     vq = useInventory(scope);
   const chars = ((cq.data || []) as Char[]).filter((c) => c.owner_id === uid);
   const { char, select } = useActiveCharacter(uid, chars);
-  const canRefund = useFeature(scope, "purchase_refund");
+  const canRefund = useFeature(scope, "purchase_refund"),
+    prices = useMarketPrices(scope);
   const [category, setCategory] = useState("Todos"),
     [search, setSearch] = useState(""),
     [affordable, setAffordable] = useState(false),
     [selected, setSelected] = useState(""),
-    [confirm, setConfirm] = useState(false);
+    [onSale, setOnSale] = useState(false),
+    // O preço que a pessoa viu ao abrir a confirmação; nulo com ela fechada.
+    [seen, setSeen] = useState<number | null>(null),
+    // O preço novo que ela aceitou, se ele mudou com a confirmação aberta.
+    [accepted, setAccepted] = useState<number | null>(null);
+  const confirm = seen !== null,
+    saleOnly = onSale && prices.on;
   const { busy, run } = useLanternaAction(uid, profile.role);
   const buyButton = useRef<HTMLButtonElement>(null);
   const returnPurchaseFocus = useRef<string | null>(null);
@@ -103,7 +111,8 @@ export function MarketScreen({
   const matching = all.filter(
     (i) =>
       matchesText(i.name + " " + i.description, search) &&
-      (!affordable || !char || price(i) <= char.gold_cp),
+      (!affordable || !char || prices.offer(i).price <= char.gold_cp) &&
+      (!saleOnly || !!prices.offer(i).until),
   );
   const options = ["Todos", ...categories].map((id) => ({
     id,
@@ -113,23 +122,29 @@ export function MarketScreen({
   const list = matching.filter(
     (i) => category === "Todos" || i.category === category,
   );
-  const item = all.find((i) => i.id === selected);
+  const item = all.find((i) => i.id === selected),
+    offer = item && prices.offer(item);
   const quantity = (i: Item) =>
     ((vq.data || []) as Inventory[])
       .filter((x) => x.character_id === char?.id && x.item_id === i.id)
       .reduce((sum, x) => sum + x.quantity, 0);
   const error = [cq, iq, vq].find((q) => q.error)?.error?.message;
-  const loading = [cq, iq, vq].some((q) => q.isPending);
-  const reason = item
+  const loading =
+    [cq, iq, vq].some((q) => q.isPending) || (!prices.known && !prices.failed);
+  const reason = offer
     ? !char
       ? "Crie um personagem para comprar"
       : item.stock < 1
         ? "Mercadoria esgotada."
-        : char.gold_cp < price(item)
-          ? "Faltam " + money(price(item) - char.gold_cp) + "."
-          : busy
-            ? "Aguarde a confirmação da compra."
-            : undefined
+        : !prices.confirmed
+          ? prices.failed
+            ? "Não foi possível conferir as promoções, e o preço pode ter mudado."
+            : "Conferindo as promoções…"
+          : char.gold_cp < offer.price
+            ? "Faltam " + money(offer.price - char.gold_cp) + "."
+            : busy
+              ? "Aguarde a confirmação da compra."
+              : undefined
     : undefined;
   // Wait for the confirmation dialog to close and for the purchase/refetch
   // to finish, so the final button state (including stock) determines focus.
@@ -152,9 +167,36 @@ export function MarketScreen({
     if (button.disabled) title?.focus();
     else button.focus();
   }, [confirm, busy, selected]);
+  const priceChanged = confirm && !!offer && offer.price !== seen,
+    blocked =
+      reason ??
+      (priceChanged && accepted !== offer.price
+        ? "Aceite o preço novo para comprar."
+        : undefined);
+  // O botão focado foi desativado: o foco vai para o que a pessoa pode fazer agora.
+  useEffect(() => {
+    const dialog = document.querySelector(".ln-market .ln-ui-dialog[open]");
+    if (
+      confirm &&
+      blocked &&
+      dialog &&
+      !dialog.querySelector(":is(button, input):enabled:focus")
+    )
+      dialog
+        .querySelector<HTMLElement>(":is(button, input):enabled")
+        ?.focus({ preventScroll: true });
+  }, [confirm, blocked]);
   const closePurchase = () => {
     returnPurchaseFocus.current = selected;
-    setConfirm(false);
+    setSeen(null);
+    setAccepted(null);
+  };
+  const retryPrices = async (button: HTMLElement) => {
+    const title = button
+      .closest(".ln-finish-sheet")
+      ?.querySelector<HTMLElement>("h2");
+    // O botão some quando a leitura dá certo; o foco fica no detalhe.
+    if (!(await prices.retry()).isError) title?.focus();
   };
   return (
     <section className="ln-r2 ln-finish ln-r3 ln-market">
@@ -202,14 +244,36 @@ export function MarketScreen({
             />
             Só o que cabe na bolsa
           </label>
+          {prices.on && (
+            <label className="ln-r3-check">
+              <input
+                type="checkbox"
+                checked={onSale}
+                onChange={(e) => setOnSale(e.target.checked)}
+              />
+              Em promoção
+            </label>
+          )}
         </aside>
         <div className="ln-r3-market-main">
           <div className="ln-r3-section-label">
             <h2>{category === "Todos" ? "Mercadorias" : category}</h2>
-            <small>
-              {list.length} {list.length === 1 ? "item" : "itens"}
-            </small>
+            {(prices.known || !prices.failed) && (
+              <small>
+                {list.length} {list.length === 1 ? "item" : "itens"}
+              </small>
+            )}
           </div>
+          {!error && !loading && prices.failed && (
+            <RecordError
+              error={
+                prices.known
+                  ? "Não foi possível conferir as promoções agora. Os preços podem ter mudado, e as compras esperam a próxima leitura."
+                  : "Não foi possível consultar as promoções. Sem elas o preço poderia sair errado, então as compras esperam."
+              }
+              retry={() => void prices.retry()}
+            />
+          )}
           {error ? (
             <RecordError
               error={error}
@@ -221,12 +285,18 @@ export function MarketScreen({
             />
           ) : loading ? (
             <RecordLoading />
+          ) : !prices.known ? null : saleOnly && !list.length ? (
+            <RecordEmpty
+              title="Nenhuma promoção por aqui."
+              description="Desmarque “Em promoção” para ver as outras mercadorias."
+            />
           ) : !list.length ? (
             <RecordEmpty {...guildEmptyStates.market} />
           ) : (
             <div className="ln-r3-item-grid">
               {list.map((i) => {
-                const state = marketState(i, char?.gold_cp);
+                const deal = prices.offer(i),
+                  state = marketState(i, char?.gold_cp, deal.price);
                 return (
                   <button
                     type="button"
@@ -245,15 +315,20 @@ export function MarketScreen({
                           : ""}
                       </p>
                       <div className="ln-r3-item-price">
-                        {i.discount > 0 && (
+                        {deal.discount > 0 && (
                           <>
-                            <del>{money(i.price_cp)}</del>
+                            <del>{money(deal.full)}</del>
                             <span className="ln-r3-discount">
-                              −{i.discount}%
+                              −{deal.discount}%
                             </span>
                           </>
                         )}
-                        <strong>{money(price(i))}</strong>
+                        <strong>{money(deal.price)}</strong>
+                        {deal.until && (
+                          <small className="ln-promo-until">
+                            até {formatContractDate(deal.until)}
+                          </small>
+                        )}
                       </div>
                       <div
                         className={"ln-r3-item-state ln-r3-state-" + state.kind}
@@ -282,7 +357,7 @@ export function MarketScreen({
             />
           )}
         </div>
-        {item ? (
+        {item && offer ? (
           <Sheet
             title={item.name}
             onClose={() => setSelected("")}
@@ -300,18 +375,42 @@ export function MarketScreen({
               <div>
                 <dt>Preço</dt>
                 <dd>
-                  {item.discount > 0 && <del>{money(item.price_cp)} </del>}
-                  <strong>{money(price(item))}</strong>
+                  {prices.known ? (
+                    <>
+                      {offer.until ? (
+                        <>
+                          <del>{money(offer.full)}</del>{" "}
+                          <span className="ln-r3-discount">
+                            −{offer.discount}%
+                          </span>{" "}
+                        </>
+                      ) : (
+                        offer.discount > 0 && <del>{money(offer.full)} </del>
+                      )}
+                      <strong>{money(offer.price)}</strong>
+                    </>
+                  ) : (
+                    "—"
+                  )}
                 </dd>
               </div>
+              {offer.until && (
+                <div>
+                  <dt>Promoção</dt>
+                  <dd>
+                    até {formatContractDate(offer.until)}
+                    <small className="ln-promo-zone">horário de Brasília</small>
+                  </dd>
+                </div>
+              )}
               {char && (
                 <div>
                   <dt>Bolsa de {char.name}</dt>
                   <dd>
                     {money(char.gold_cp)} →{" "}
                     <strong>
-                      {char.gold_cp >= price(item)
-                        ? money(char.gold_cp - price(item))
+                      {prices.known && char.gold_cp >= offer.price
+                        ? money(char.gold_cp - offer.price)
                         : "—"}
                     </strong>
                   </dd>
@@ -327,14 +426,21 @@ export function MarketScreen({
               variant="primary"
               disabled={!!reason}
               reason={reason}
-              onClick={() => setConfirm(true)}
+              onClick={() => setSeen(offer.price)}
             >
               {busy
                 ? "Comprando…"
                 : !char
                   ? "Crie um personagem para comprar"
-                  : "Comprar por " + money(price(item))}
+                  : prices.known
+                    ? "Comprar por " + money(offer.price)
+                    : "Comprar"}
             </Button>
+            {prices.failed && (
+              <Button onClick={(e) => void retryPrices(e.currentTarget)}>
+                Conferir o preço de novo
+              </Button>
+            )}
             {!char && (
               <Link className="ln-r3-link" to="/personagens">
                 Criar personagem
@@ -353,20 +459,23 @@ export function MarketScreen({
           )
         )}
       </div>
-      {confirm && item && char && (
+      {confirm && item && offer && char && (
         <ConfirmDialog
           title="Confirmar aquisição"
           confirm="Comprar"
+          blocked={blocked}
           onClose={closePurchase}
           onConfirm={() => {
+            // O prazo pode ter virado entre o último desenho e o clique.
+            if (blocked || prices.offer(item).price !== offer.price)
+              return prices.redraw();
             closePurchase();
-            if (reason) return;
             void run(
               "buy",
               {
                 item_id: item.id,
                 character_id: char.id,
-                expected_price_cp: price(item),
+                expected_price_cp: offer.price,
               },
               {
                 message: item.name + " foi para a mochila de " + char.name,
@@ -380,14 +489,40 @@ export function MarketScreen({
             );
           }}
         >
+          {priceChanged && (
+            <p role="alert" className="ln-promo-changed">
+              O preço mudou de {money(seen)} para {money(offer.price)}.
+            </p>
+          )}
           <p>
-            Adquirir {item.name} para {char.name} por {money(price(item))}? O
+            Adquirir {item.name} para {char.name} por {money(offer.price)}? O
             ouro será descontado e o item entregue ao inventário.
           </p>
+          {offer.until && (
+            <p>
+              Preço de promoção: <del>{money(offer.full)}</del> −
+              {offer.discount}%, até {formatContractDate(offer.until)} (horário
+              de Brasília).
+            </p>
+          )}
           {canRefund && (
             <p>
               Dá para devolver em até 24 horas, se o personagem não jogar antes.
             </p>
+          )}
+          {/* Aceitar e comprar são controles diferentes, em lugares diferentes: repetir
+              o clique ou a tecla num deles nunca aciona o outro. */}
+          {priceChanged && !reason && (
+            <label className="ln-r3-check">
+              <input
+                type="checkbox"
+                checked={accepted === offer.price}
+                onChange={(e) =>
+                  setAccepted(e.target.checked ? offer.price : null)
+                }
+              />
+              Aceito o preço novo, {money(offer.price)}
+            </label>
           )}
         </ConfirmDialog>
       )}

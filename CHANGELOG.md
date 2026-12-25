@@ -2,6 +2,22 @@
 
 Versões anteriores estão no `README.md` e nos relatórios em `docs/`.
 
+## V0.20.0 — Ciclo 10, promoções
+
+### Pronto e desligado
+Nada disto aparece no site até a migração `20261231120000` entrar no banco e o Guilherme mandar ligar o interruptor `promotions`.
+- **Mercado:** o item em promoção mostra o preço cheio riscado, o desconto e até quando vale. O preço muda na hora em que o prazo vira, pela hora do servidor. Se mudar com a confirmação aberta, a pessoa marca que aceita o preço novo antes de comprar.
+- Vale o maior desconto entre a promoção e o permanente, sem somar.
+- Se as promoções não puderem ser consultadas, o mercado explica e segura as compras até conseguir.
+- **Administração:** em "Promoções do mercado", criar com prévia do preço, ver ativas, agendadas e encerradas, e encerrar antes do prazo. Horários de Brasília.
+
+### Ajustes nas mensagens, também desligadas
+- Mensagem só com espaços ou sinais invisíveis não é enviada.
+- O que outra pessoa apagou some também das páginas antigas já abertas.
+- O mestre que perdeu o cargo não recebe mais aviso da conversa.
+
+Com tudo desligado, a única diferença é que o mercado confere os interruptores do banco também depois de cada compra.
+
 ## V0.19.0 — Ciclo 9, mensagens
 
 ### Pronto e desligado

@@ -84,6 +84,10 @@ test("conversa: autor pelo personagem, sem conta, em páginas de 30", async () =
   const second = await chat(db, 1, first.next);
   assert.equal(second.messages.length, 7);
   assert.equal(second.next, null);
+  assert.deepEqual(
+    [first.deleted, second.deleted],
+    [[first.messages[1].id], []],
+  );
   assert.deepEqual(Object.keys(first.messages[0]).sort(), [
     "author",
     "body",
@@ -135,7 +139,8 @@ test("conversa: quem cancela perde a leitura", async () => {
 });
 test("conversa: chave, limites, aviso único e mensagem apagada", async () => {
   const db = mock("c9_chat");
-  assert.equal(await say(db, " \n", "a"), "Escreva a mensagem");
+  for (const blank of [" \n", "\u200B", "\u00A0", " \uFEFF\u200D"])
+    assert.equal(await say(db, blank, "a"), "Escreva a mensagem");
   assert.equal(
     await say(db, "á".repeat(1001), "a"),
     "O limite é de 1000 caracteres",
@@ -160,6 +165,21 @@ test("conversa: chave, limites, aviso único e mensagem apagada", async () => {
   assert.equal(await say(db, "m", "m9"), fast);
   assert.ok((await say(db, "m", "m7")).ok);
   assert.deepEqual((await db.from("guild_events").select("*")).data, []);
+});
+test("conversa: emoji composto volta igual; ex-mestre não é avisado", async () => {
+  const db = mock("c9_ex_gm"),
+    family = "👨‍👩‍👧 ❤️";
+  assert.ok((await say(db, family, "a")).ok);
+  assert.equal((await chat(db)).messages[0].body, family);
+  assert.equal((await notices(db, "mock-gm")).length, 0);
+  assert.equal((await notices(db, "mock-c9-ayla")).length, 1);
+});
+test("chamados: apagada aparece na lista de apagadas", async () => {
+  const db = mock("c9_support"),
+    { id } = await reply(db, "mock-ticket-3", "Oi", "k");
+  assert.deepEqual((await open(db, "mock-ticket-3")).deleted, []);
+  assert.ok((await act(db, "support_delete", { id })).ok);
+  assert.deepEqual((await open(db, "mock-ticket-3")).deleted, [id]);
 });
 test("chamados: jogador só vê os seus, sem saber quem respondeu", async () => {
   const db = mock("c9_support"),

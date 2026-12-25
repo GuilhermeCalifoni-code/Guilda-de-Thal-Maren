@@ -31,6 +31,7 @@ export function useReturnRefresh(uid: string, role: string, enabled: boolean) {
         "guild-chat",
         "guild-support-ticket",
         "guild-support-tickets",
+        "guild-promotions",
       ])
         void client.invalidateQueries({ queryKey: [key, uid, role] });
     };

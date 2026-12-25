@@ -1,7 +1,7 @@
 import { useId, useRef } from "react";
 import { Button, Notice } from "../../components/ui";
 import { useMessageDraft } from "../../lib/conversation";
-import { lengthHint } from "../../lib/messages";
+import { lengthHint, messageText } from "../../lib/messages";
 /** Campo de escrever. O texto só sai daqui quando o servidor confirma que gravou. */
 export function Composer({
   draftKey,
@@ -25,7 +25,7 @@ export function Composer({
     field = useRef<HTMLTextAreaElement>(null),
     hintId = useId();
   const value = draft.values.body ?? "",
-    text = value.trim(),
+    text = messageText(value),
     hint = lengthHint(value, max);
   return (
     <form

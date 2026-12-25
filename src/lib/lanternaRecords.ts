@@ -9,12 +9,12 @@ export function normalize(value: string) {
 }
 export const matchesText = (value: string, search: string) =>
   normalize(value).includes(normalize(search.trim()));
-export function marketState(item: Item, gold?: number) {
+export function marketState(item: Item, gold?: number, cost = price(item)) {
   if (item.stock < 1) return { kind: "out", label: "Esgotado" } as const;
-  if (gold != null && gold < price(item))
+  if (gold != null && gold < cost)
     return {
       kind: "poor",
-      label: "Faltam " + money(price(item) - gold),
+      label: "Faltam " + money(cost - gold),
     } as const;
   return { kind: "available", label: item.stock + " em estoque" } as const;
 }

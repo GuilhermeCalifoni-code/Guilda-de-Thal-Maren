@@ -4,6 +4,8 @@
 -- numa transação só: aqui se testa a regra.
 begin;
 set constraints all immediate;
+-- Ponto de partida da entrega, mesmo num banco com funções já ligadas. Desfeito no fim.
+do $$ begin if to_regclass('private.guild_features') is not null then update private.guild_features set enabled=false; end if; end $$;
 
 create function pg_temp.id(n int) returns uuid language sql as
 $$ select ('c5000000-0000-4000-8000-'||lpad(n::text,12,'0'))::uuid $$;

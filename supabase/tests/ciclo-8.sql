@@ -4,6 +4,8 @@
 -- cabem numa transação só: aqui se testa a regra.
 begin;
 set constraints all immediate;
+-- Ponto de partida da entrega, mesmo num banco com funções já ligadas. Desfeito no fim.
+update private.guild_features set enabled=false;
 
 create function pg_temp.id(n int) returns uuid language sql as
 $$ select ('c8000000-0000-4000-8000-'||lpad(n::text,12,'0'))::uuid $$;
@@ -68,8 +70,8 @@ do $$
 declare f jsonb; a text;
 begin
   perform pg_temp.entrar(11);
-  -- Sem os interruptores do ciclo 9, que tem o próprio teste.
-  f:=public.guild_features()-'contract_chat'-'support';
+  -- Sem os interruptores dos ciclos 9 e 10, que têm os próprios testes.
+  f:=public.guild_features()-'contract_chat'-'support'-'promotions';
   if f is distinct from '{"purchase_refund":false,"cancel_24h":false,"late_withdraw":false,"session_info":false,"no_overlap":false,"party":false,"item_use":false,"hp_no_review":false,"terms":false,"cancel_hours":48}' then raise exception 'FAIL 0: %',f; end if;
   if pg_temp.reservar(201,111) is not null or pg_temp.reservar(204,111) is not null then raise exception 'FAIL 0: choque recusado com a regra desligada'; end if;
   reset role;

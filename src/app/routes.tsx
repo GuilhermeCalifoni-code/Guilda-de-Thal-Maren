@@ -41,6 +41,7 @@ const routeDefinitions = [
   { id: "support", path: "/suporte/:id" },
   { id: "support", path: "/admin/suporte" },
   { id: "support", path: "/admin/suporte/:id" },
+  { id: "promotions", path: "/admin/promocoes" },
 ];
 export function screenForPath(path: string) {
   return matchRoutes(routeDefinitions, path)?.at(-1)?.route.id;
@@ -72,6 +73,10 @@ const screens = {
   support: lazyScreen(
     () => import("../features/messages/SupportScreen"),
     "o suporte",
+  ),
+  promotions: lazyScreen(
+    () => import("../features/admin/PromotionsScreen"),
+    "as promoções",
   ),
 };
 export function FeatureScreen({

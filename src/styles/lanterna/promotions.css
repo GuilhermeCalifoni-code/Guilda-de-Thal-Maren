@@ -1,0 +1,141 @@
+/* Ciclo 10: promoções no mercado e na administração. */
+.ln-r3-market-nav .ln-r3-check + .ln-r3-check {
+  margin-top: -14px;
+}
+.ln-promo-until {
+  flex-basis: 100%;
+}
+.ln-r2 .ln-promo-zone {
+  display: block;
+}
+.ln-shell.game-world .dash-content .ln-market .ln-ui-dialog .ln-promo-changed {
+  margin-bottom: 8px;
+  color: var(--ln-warn);
+  font-weight: 700;
+}
+.ln-promotions {
+  grid-template-columns: minmax(0, 1fr);
+  max-width: 860px;
+  margin-inline: auto;
+}
+.ln-promotions .ln-ui-button {
+  min-height: 44px;
+}
+.ln-promo-section {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+.ln-promo-section > .ln-ui-button-wrap {
+  justify-self: start;
+}
+.ln-r2 :is(.ln-promo-section, .ln-promo-form) > h2 {
+  font-size: 22px;
+}
+/* O título recebe o foco só para situar quem chega; não é controle. */
+.ln-shell .dash-content .ln-r3 .ln-promo-section > h2:focus-visible {
+  outline: 0;
+}
+.ln-promo-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--ln-line-strong);
+}
+.ln-promo-list li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 10px 16px;
+  align-items: center;
+  padding: 14px 4px;
+  border-bottom: 1px solid var(--ln-line);
+}
+.ln-promo-list li > div:first-child {
+  display: grid;
+  gap: 4px;
+}
+.ln-promo-price {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+}
+.ln-promo-price del {
+  color: var(--ln-muted);
+}
+.ln-promo-price strong {
+  color: var(--ln-brass-hi);
+}
+.ln-shell.game-world .dash-content .ln-r3 .ln-promo-weak {
+  color: var(--ln-warn);
+}
+.ln-promo-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  padding-block: 18px;
+  border-block: 1px solid var(--ln-line-strong);
+}
+.ln-promo-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.ln-promo-form fieldset {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 24px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.ln-promo-form legend {
+  padding: 0;
+  font: 500 17px/1.3 var(--ln-body);
+  color: var(--ln-text-2);
+}
+.ln-promo-choice {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  cursor: pointer;
+}
+.ln-r3 .ln-promo-choice input[type="radio"] {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  accent-color: var(--ln-brass);
+}
+.ln-promo-preview {
+  display: grid;
+  gap: 6px;
+  padding-left: 14px;
+  border-left: 2px solid var(--ln-brass);
+}
+.ln-promo-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 10px;
+}
+@media (max-width: 640px) {
+  .ln-promo-fields,
+  .ln-promo-list li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ln-promo-list .ln-ui-button-wrap {
+    justify-self: start;
+  }
+}
+.ln-market .ln-ui-dialog .ln-r3-check {
+  margin-top: 8px;
+}
+/* O motivo ao lado de "Comprar" não pode espremer "Voltar". */
+.ln-market .ln-ui-dialog-actions > :first-child {
+  flex: none;
+}

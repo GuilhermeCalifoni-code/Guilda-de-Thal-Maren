@@ -40,6 +40,8 @@ create table public.guild_chat_messages(
  unique(author_id,client_key)
 );
 create index guild_chat_messages_mission on public.guild_chat_messages(mission_id,id desc);
+-- Lido a cada consulta, para tirar das telas abertas o que foi apagado.
+create index guild_chat_messages_deleted on public.guild_chat_messages(mission_id,id) where deleted_at is not null;
 create index guild_chat_messages_character on public.guild_chat_messages(character_id);
 
 create table public.guild_support_tickets(
@@ -66,6 +68,7 @@ create table public.guild_support_messages(
  unique(author_id,client_key)
 );
 create index guild_support_messages_ticket on public.guild_support_messages(ticket_id,id desc);
+create index guild_support_messages_deleted on public.guild_support_messages(ticket_id,id) where deleted_at is not null;
 
 do $$ declare t text; begin foreach t in array array['guild_chat_messages','guild_support_tickets','guild_support_messages'] loop
  execute format('alter table public.%I enable row level security',t);
@@ -87,12 +90,14 @@ $$;
 create function private.guild_support_access(ticket_owner uuid) returns boolean
  language sql stable security definer set search_path='' as
  $$select coalesce(private.guild_role() in ('admin','super_admin') or (private.guild_role() is not null and ticket_owner=auth.uid()),false)$$;
--- Texto simples, aparado e dentro do limite.
+-- Texto simples, aparado e dentro do limite. Só com espaço ou sinal invisível, conta como vazio;
+-- junto de texto visível nada é retirado, porque emojis compostos usam U+200D e U+FE0F.
+-- A lista é a mesma de "invisible" em src/lib/messages.ts.
 create function private.guild_message_text(value jsonb,max_length int,label text) returns text
  language plpgsql immutable security definer set search_path='' as $$
 declare v text:=btrim(value#>>'{}',E' \t\r\n');
 begin
- if jsonb_typeof(value) is distinct from 'string' or v='' then raise exception 'Escreva %',label;end if;
+ if jsonb_typeof(value) is distinct from 'string' or v !~ '[^\u0001-\u0020\u007F-\u00A0\u00AD\u034F\u061C\u115F\u1160\u1680\u17B4\u17B5\u180B-\u180F\u2000-\u200F\u2028-\u202F\u205F-\u206F\u2800\u3000\u3164\uFE00-\uFE0F\uFEFF\uFFA0\uFFF9-\uFFFB\U0001D173-\U0001D17A\U000E0000-\U000E0FFF]' then raise exception 'Escreva %',label;end if;
  if length(v)>max_length then raise exception 'O limite é de % caracteres',max_length;end if;
  return v;
 end $$;
@@ -111,6 +116,8 @@ revoke all on function private.guild_message_notice(uuid,text,uuid) from public,
 
 -- 3. Leitura -----------------------------------------------------------------
 -- Página de 30, da mais nova para a mais antiga. "next" é o "before" da página seguinte.
+-- "deleted" vem só na leitura mais nova (before nulo): os números de todas as apagadas da
+-- conversa, para a tela apagá-las também nas páginas antigas que já abriu.
 create function private.guild_chat(mission uuid,before bigint) returns jsonb
  language plpgsql stable security definer set search_path='' as $$
 declare access text; list jsonb; more boolean;
@@ -123,7 +130,8 @@ begin
  from (select x.id,coalesce(c.name,g.display_name) author,x.character_id is null from_gm,x.author_id=auth.uid() mine,case when x.deleted_at is null then x.body end body,x.created_at,x.deleted_at,row_number() over(order by x.id desc) n
    from public.guild_chat_messages x left join public.guild_characters c on c.id=x.character_id left join public.profiles g on g.id=x.author_id and x.character_id is null
    where x.mission_id=mission and (before is null or x.id<before) order by x.id desc limit 31) p;
- return jsonb_build_object('access',access,'messages',list,'next',case when more then list->-1->'id' end);
+ return jsonb_build_object('access',access,'messages',list,'next',case when more then list->-1->'id' end,
+   'deleted',(select coalesce(jsonb_agg(x.id order by x.id),'[]') from public.guild_chat_messages x where before is null and x.mission_id=mission and x.deleted_at is not null));
 end $$;
 
 -- Os próprios chamados; a administração vê todos. O nome da conta só vai para a administração.
@@ -160,7 +168,8 @@ begin
  from (select x.id,case when x.from_staff and not staff then 'Administração' else coalesce(a.display_name,'Administração') end author,x.from_staff,coalesce(x.author_id=auth.uid(),false) mine,case when x.deleted_at is null then x.body end body,x.created_at,x.deleted_at,row_number() over(order by x.id desc) n
    from public.guild_support_messages x left join public.profiles a on a.id=x.author_id
    where x.ticket_id=t.id and (before is null or x.id<before) order by x.id desc limit 31) p;
- return jsonb_build_object('ticket',private.guild_support_item(t),'messages',list,'next',case when more then list->-1->'id' end);
+ return jsonb_build_object('ticket',private.guild_support_item(t),'messages',list,'next',case when more then list->-1->'id' end,
+   'deleted',(select coalesce(jsonb_agg(x.id order by x.id),'[]') from public.guild_support_messages x where before is null and x.ticket_id=t.id and x.deleted_at is not null));
 end $$;
 revoke all on function private.guild_chat(uuid,bigint) from public,anon,authenticated;
 revoke all on function private.guild_support_tickets(text,bigint) from public,anon,authenticated;
@@ -204,8 +213,9 @@ begin
    if (select count(*) from public.guild_chat_messages x where x.author_id=u and x.created_at>clock_timestamp()-interval '1 minute')>=10 then raise exception '%',fast;end if;
    if m.gm_id<>u then select r.character_id into hero from public.guild_reservations r where r.mission_id=m.id and r.owner_id=u and r.status='reserved';end if;
    insert into public.guild_chat_messages(mission_id,author_id,character_id,body,client_key) values(m.id,u,hero,txt,key) returning id into sent;
+   -- O mestre que perdeu o cargo não abre mais a conversa, e por isso não é avisado.
    perform private.guild_message_notice(p.id,'Há mensagens novas na conversa de '||m.title||'.',m.id)
-   from (select m.gm_id id union select r.owner_id from public.guild_reservations r where r.mission_id=m.id and r.status='reserved') p where p.id<>u;
+   from (select g.id from public.profiles g where g.id=m.gm_id and g.role in ('gm','admin','super_admin') union select r.owner_id from public.guild_reservations r where r.mission_id=m.id and r.status='reserved') p where p.id<>u;
  elsif a='chat_delete' then
    select * into c from public.guild_chat_messages where id=(b->>'id')::bigint and author_id=u;
    if not found then raise exception 'Mensagem não encontrada';end if;
