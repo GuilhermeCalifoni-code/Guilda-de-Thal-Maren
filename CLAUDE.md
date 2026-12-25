@@ -147,7 +147,7 @@ O dono do projeto é o Guilherme. As sessões do Claude Code planejam, implement
 
 Em 25/12/2026. Detalhes em `docs/company/STATUS.md`.
 
-- **No ar:** V0.22.1 (PR #23), ficha, Salão no celular e Perfil com linhas no lugar de caixas. Antes, V0.22.0 (PR #22, merge `724aab7`), última revisão do jogador e conversa com denúncia, ligada em 25/12/2026. Antes, V0.21.0, primeira etapa do mestre.
+- **No ar:** V0.23.0 (PR #24), inscritos do contrato para o mestre e telas do jogador sem caixas. Antes, V0.22.1 (PR #23), ficha, Salão no celular e Perfil com linhas no lugar de caixas. Antes, V0.22.0 (PR #22, merge `724aab7`), última revisão do jogador e conversa com denúncia, ligada em 25/12/2026. Antes, V0.21.0, primeira etapa do mestre.
 - **Banco:** em 25/12/2026 foram aplicadas `20261225183423` (denúncia) e `20261225183703` (avisos e limites de 10 boatos e 10 personagens por conta em 24 horas).
 - **Escrita e não aplicada:** `20270103120000_guild_ciclo14_compras`, cujo pedido de confirmação na tela expirou e espera o Guilherme, e `20261225120000_guild_ciclo4_mfa_super_adm`, só depois que todos os Super ADM cadastrarem o autenticador.
 - **Desligados:** desistência depois do prazo (em debate), regulamento com aceite e punição por faltas.

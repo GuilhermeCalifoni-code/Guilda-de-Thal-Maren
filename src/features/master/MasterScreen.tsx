@@ -63,6 +63,7 @@ import { isOverdue } from "../../lib/overdueMission";
 import { sessionStart } from "../../lib/schedule";
 import { closeDraftKey, removeCloseDraft } from "../../lib/closeDraft";
 import { CloseMission } from "./CloseMission";
+import { MissionRoster } from "./MissionRoster";
 import { ScheduleFields } from "./ScheduleFields";
 import { SessionInfoEditor } from "./SessionInfoEditor";
 import { SessionNotHeld } from "./SessionNotHeld";
@@ -179,9 +180,6 @@ export function MasterScreen({
       );
     };
     const source = copy.from;
-    const waitingCount = data.waitlist.filter(
-      (w) => w.mission_id === mission?.id && w.status === "waiting",
-    ).length;
     const notStarted =
       !!mission && new Date(mission.starts_at).getTime() > Date.now();
     return (
@@ -550,17 +548,15 @@ export function MasterScreen({
             aria-label={"Gerenciar contrato — " + mission.title}
             style={{ scrollMarginTop: 88 }}
           >
+            <MissionRoster
+              uid={uid}
+              role={profile.role}
+              mission={mission}
+              queue={notStarted}
+            />
             {notStarted && (
               <section className="dash-card mission-manager">
                 <h3>Gerenciar — {mission.title}</h3>
-                <p>
-                  {waitingCount
-                    ? waitingCount +
-                      " " +
-                      plural(waitingCount, "aventureiro", "aventureiros") +
-                      " aguardando vaga."
-                    : "Nenhum aventureiro aguardando vaga."}
-                </p>
                 <p>
                   {mission.booked
                     ? mission.booked +

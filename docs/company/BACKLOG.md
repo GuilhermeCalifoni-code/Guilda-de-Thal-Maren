@@ -10,7 +10,6 @@ Legenda: esforço P/M/G · prioridade P0 (mais urgente) a P3. "Migração" signi
 - Aplicar `20270103120000_guild_ciclo14_compras`: a confirmação na tela expirou e espera o Guilherme.
 
 ### Mestre: fila, sem decisão
-- Ver os inscritos com a ficha antes da sessão.
 - Histórico da administração com ação, autor e alvo.
 - Separar o `MasterScreen` e trocar o CSS antigo, por tela.
 
@@ -24,10 +23,9 @@ Legenda: esforço P/M/G · prioridade P0 (mais urgente) a P3. "Migração" signi
 ### Pendências conhecidas
 - Hora errada no aparelho esconde contratos.
 - Personagens, fila e mochila limitados a 1.000 linhas.
-- Telas ainda "quadradas": Boatos, Crônicas, Biblioteca, editor da ficha e "Sua próxima mesa" no Salão.
-- Ficha entre 961 e 1024 px: com Constituição treinada, o losango fica sozinho numa linha.
-- Salão em 961 px: o texto de Biblioteca sai da tela, e o do Mercado também, com bolsa muito grande.
-- Alvos abaixo de 44 px: seletor de personagem (43) e "Salvar e enviar" do editor em 768 px (42).
+- Ficha em 320 px: "Constituição" ainda quebra e desalinha.
+- Salão em janela baixa (1366x600): com falha de leitura e título longo ou primeiros passos, o painel cobre "Biblioteca".
+- Salão em 1920 px de largura com até cerca de 650 px de altura: "Boatos" é cortado embaixo.
 
 ## 1. Entregue, falta concluir
 
