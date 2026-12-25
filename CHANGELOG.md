@@ -2,6 +2,20 @@
 
 Versões anteriores estão no `README.md` e nos relatórios em `docs/`.
 
+## V0.18.0 — Ciclo 8, a jornada do jogador
+
+### Jogador
+- Página "Como funciona": planos, créditos, reserva, fila, presença, PEG e níveis.
+- Passos do primeiro acesso no Salão, que somem quando cumpridos.
+- "Já joguei" no mural, com presença e recompensa das suas mesas.
+- Adicionar a sessão à agenda, e "horário de Brasília" onde a hora decide algo.
+- A confirmação da reserva diz até quando dá para cancelar e que a falta perde o crédito.
+- Mensagens, contratos e fila se atualizam ao voltar para a aba.
+- Avisos gerais abrem o contrato.
+
+### Pronto e desligado
+Desistência tardia, cancelamento em 24 horas, link da chamada, conflito de horário, nomes na mesa, item usado, PV atuais sem nova revisão, e regulamento com aceite. Dependem da migração `20261229120000` e do interruptor de cada um.
+
 ## V0.17.0 — Ciclo 7, personagem
 
 ### Jogador

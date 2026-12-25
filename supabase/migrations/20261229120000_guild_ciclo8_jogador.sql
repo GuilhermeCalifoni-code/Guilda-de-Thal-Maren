@@ -19,7 +19,7 @@
 --
 -- Reversão: basta deixar tudo desligado. Para voltar o código, reaplicar private.guild_action,
 -- private.guild_extra e private.guild_reservation_notice do ciclo 7 (20261228120000) e
--- private.guild_features() do ciclo 6 (20261227120000). Tabelas e colunas podem ficar; os
+-- private.guild_features() do ciclo 6 (20261225124603). Tabelas e colunas podem ficar; os
 -- aceites já registrados não devem ser apagados.
 
 -- As funções são copiadas inteiras abaixo: fora de ordem, reverteriam outro ciclo.
@@ -159,7 +159,7 @@ create policy terms_read on public.guild_terms for select to authenticated using
 create policy terms_acceptances_read on public.guild_terms_acceptances for select to authenticated using ((select private.guild_role()) is not null and (owner_id=(select auth.uid()) or (select private.guild_role()) in ('admin','super_admin')));
 
 -- Para a tela: acrescenta o prazo de cancelamento em vigor, em horas.
--- Cópia da definição do ciclo 6 (20261227120000).
+-- Cópia da definição do ciclo 6 (20261225124603).
 create or replace function private.guild_features() returns jsonb
  language plpgsql stable security definer set search_path='' as $$
 begin
