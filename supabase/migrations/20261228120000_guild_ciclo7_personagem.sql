@@ -6,7 +6,7 @@
 -- A transação é controlada pelo executor da migração.
 --
 -- Reversão: reaplicar private.guild_action do ciclo 6 (20261227120000) e private.guild_extra e
--- private.guild_reservation_notice do ciclo 5 (20261226120000). Colunas, gatilho e funções
+-- private.guild_reservation_notice do ciclo 5 (20261225002948). Colunas, gatilho e funções
 -- auxiliares podem ficar; os atributos já aumentados continuam válidos.
 
 -- As três funções são copiadas inteiras abaixo: fora de ordem, reverteriam outro ciclo.
@@ -302,7 +302,7 @@ begin
 end $function$;
 
 -- 4. Revisão da ficha --------------------------------------------------------
--- Cópia da definição do ciclo 5 (20261226120000); em "sheet_save" as regras saíram para
+-- Cópia da definição do ciclo 5 (20261225002948); em "sheet_save" as regras saíram para
 -- guild_sheet_check, e "sheet_review" aceita "comment".
 CREATE OR REPLACE FUNCTION private.guild_extra(a text, b jsonb)
  RETURNS jsonb
@@ -364,7 +364,7 @@ begin
 end $function$;
 
 -- 5. Aviso de falta ----------------------------------------------------------
--- Cópia da definição do ciclo 5 (20261226120000); toda falta agora avisa o jogador.
+-- Cópia da definição do ciclo 5 (20261225002948); toda falta agora avisa o jogador.
 create or replace function private.guild_reservation_notice() returns trigger language plpgsql security definer set search_path='' as $$
 declare title text; gold text; started boolean; this_month boolean; absences int; lim int:=private.guild_absence_limit();
 begin
