@@ -19,7 +19,12 @@ import {
   compatible,
   type ContractAction,
 } from "../../lib/contractAction";
-import { formatContractDate, money, plural } from "../../lib/format";
+import {
+  formatContractDate,
+  formatPastDate,
+  money,
+  plural,
+} from "../../lib/format";
 import { difficulty, bands, bandNames } from "../../lib/rules";
 import type { Mission, Reservation, Report, Wait } from "../../lib/types";
 import { ShellIcon } from "../../app/shell/Icon";
@@ -286,6 +291,10 @@ export function MissionsScreen({
   const report = (reports.data || ([] as Report[])).find(
     (r: Report) => r.mission_id === current?.id,
   ) as Report | undefined;
+  const when = (m: Mission) =>
+    m.status === "open"
+      ? formatContractDate(m.starts_at)
+      : formatPastDate(m.starts_at);
   const slotText = (m: Mission) => {
     const n = Math.max(0, m.capacity - m.booked);
     return n === 0 ? "Nenhuma vaga" : n + " " + plural(n, "vaga", "vagas");
@@ -534,7 +543,7 @@ export function MissionsScreen({
                         <Mark m={m} />
                         <div className="ln-mural-text">
                           <span className="ln-mural-when" id={id("when")}>
-                            {formatContractDate(m.starts_at)}
+                            {when(m)}
                           </span>
                           <h3 id={id("title")}>{m.title}</h3>
                           {m.description && (
@@ -616,7 +625,7 @@ export function MissionsScreen({
                 </section>
                 <dl className="ln-contract-facts">
                   {[
-                    ["Quando", formatContractDate(current.starts_at)],
+                    ["Quando", when(current)],
                     [
                       "Duração",
                       current.duration_minutes +

@@ -1,6 +1,7 @@
 import { Select } from "../../components/portal";
 import { bandNames, bands } from "../../lib/rules";
 import { hasSessionLevel, levelRange } from "../../lib/sessionLevel";
+import { useLevelSupport } from "../../lib/queries";
 import type { Mission } from "../../lib/types";
 
 /** Nível da sessão; enquanto o servidor não o grava, continua a faixa. */
@@ -12,7 +13,8 @@ export function SessionLevelField({
   /** Contrato em edição. */
   mission?: Mission;
 }) {
-  if (!missions.some(hasSessionLevel))
+  const empty = useLevelSupport(!missions.length);
+  if (missions.length ? !missions.some(hasSessionLevel) : !empty.data)
     return (
       // A chave recria o campo quando os contratos chegam: sem ela, a faixa marcada
       // viraria um nível que ninguém escolheu.

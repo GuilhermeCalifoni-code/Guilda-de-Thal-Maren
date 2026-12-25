@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ConfirmDialog } from "../../components/ui";
 import { FormBox, Select } from "../../components/portal";
 import { field } from "../../lib/format";
@@ -23,6 +23,18 @@ export function AbsenceFix({
       null,
     ),
     [empty, setEmpty] = useState(false);
+  // Corrigida a falta, o painel some: o foco vai para o título, e não para o nada.
+  useEffect(
+    () => () => {
+      setTimeout(() => {
+        const title = document.querySelector<HTMLElement>("main h1");
+        if (!title || document.activeElement !== document.body) return;
+        title.tabIndex = -1;
+        title.focus();
+      });
+    },
+    [],
+  );
   const name = (id?: string) =>
     characters.find(
       (c) => c.id === absences.find((r) => r.id === id)?.character_id,

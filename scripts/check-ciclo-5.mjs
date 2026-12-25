@@ -37,6 +37,18 @@ const patch = (kind) => {
     db.from = (table) => {
       const query = from(table),
         then = query.then;
+      if (table === "guild_characters" && kind === "long")
+        query.then = (resolve) =>
+          then((result) =>
+            resolve({
+              ...result,
+              data: result.data.map((c) => ({
+                ...c,
+                name:
+                  "Seraphina Ventobravo de Pedraluz e " + "Montanha".repeat(3),
+              })),
+            }),
+          );
       if (table === "guild_missions")
         query.then = (resolve) => {
           if (kind === "slow") return;
@@ -47,6 +59,15 @@ const patch = (kind) => {
                 data: result.data.map(({ session_level, ...m }) => m),
               };
             if (kind === "none") result = { ...result, data: [] };
+            if (kind === "past")
+              result = {
+                ...result,
+                data: result.data.map((m) => ({
+                  ...m,
+                  status: "closed",
+                  starts_at: "2025-12-20T21:00:00Z",
+                })),
+              };
             return resolve(result);
           });
         };
@@ -334,6 +355,32 @@ try {
       await shot(slow, "carregando", width);
       await slow.context().close();
     });
+  const longName = (width) =>
+    section("nome longo, ano e mural sem contratos " + width, async () => {
+      const page = await open(width, "/contratos", "c5_level", "long");
+      await todos(page);
+      const cut = await page.locator(".ln-mural-text").evaluateAll((texts) =>
+        texts.flatMap((text) => {
+          const limit = text.closest("a, li").getBoundingClientRect().right;
+          return [...text.querySelectorAll("*")]
+            .filter((e) => e.getBoundingClientRect().right > limit + 0.5)
+            .map((e) => e.textContent);
+        }),
+      );
+      expect(cut).toEqual([]);
+      await expect(card(page, "O Juramento do Abismo")).toContainText("vagas");
+      await assertViewport(page, "nome longo " + width);
+      await page.context().close();
+      const past = await open(width, "/contratos", "c5_level", "past");
+      await past.getByRole("button", { name: "Encerrados" }).click();
+      await expect(card(past, "Ecos da Floresta")).toContainText(
+        "Sáb, 20 dez 2025 · 18h",
+      );
+      await past.context().close();
+      const none = await open(width, "/mestres", "c5_gm", "none");
+      await expect(none.getByLabel("Nível da sessão")).toBeVisible();
+      await none.context().close();
+    });
   const fix = (width) =>
     section("correção de falta " + width, async () => {
       const page = await open(width, "/mestres", "c5_absence_fix");
@@ -373,6 +420,7 @@ try {
         "Falta corrigida",
       );
       await expect(panel).toHaveCount(0);
+      await expect(page.locator("main h1")).toBeFocused();
       expect(await last(page, "absence_fix")).toEqual({
         reservation_id: "mock-c5-absent-1",
         reason: "Chegou atrasada",
@@ -424,6 +472,7 @@ try {
   await Promise.all([mural(390), mural(1440), level(390), level(1440)]);
   await Promise.all([sheet(390), sheet(1440), states(390), states(1440)]);
   await Promise.all([fix(390), fix(1440), master(390), master(1440)]);
+  await Promise.all([longName(360), longName(390)]);
   await Promise.all([
     section("360 px sem rolagem", async () => {
       for (const [path, scenario] of [

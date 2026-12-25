@@ -2,6 +2,20 @@
 
 Versões anteriores estão no `README.md` e nos relatórios em `docs/`.
 
+## V0.15.0 — Ciclo 5, o mural
+
+### Jogador
+- Contratos em uma trilha, separados por semana, com a sinopse no lugar das capas.
+- Cada contrato mostra o nível da sessão e quem pode entrar: de um nível abaixo a um acima.
+- Para reservar, a ficha precisa dos PV máximos e atuais. O aviso leva direto ao campo; a aprovação não é exigida.
+- Encerrados mostram o ano quando não é o atual.
+
+### Staff
+- O mestre escolhe o nível da sessão. Contrato antigo pode continuar com a faixa.
+- ADM e Super ADM corrigem falta lançada por engano: vira presença sem recompensa, com motivo registrado.
+
+Nível, ficha pronta e correção dependem da migração `20261226120000`. Sem ela, o mural usa a faixa de nível, como antes.
+
 ## V0.14.0 — Ciclo 4
 
 - O mestre marca quem esteve presente. Presente pode receber 0 PEG e ouro; ausente não recebe nada.

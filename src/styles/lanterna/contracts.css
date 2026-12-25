@@ -387,6 +387,9 @@
 }
 .ln-mural-text {
   display: grid;
+  /* Sem isto, um nome longo na situação alarga a coluna para fora da tela. */
+  grid-template-columns: minmax(0, 1fr);
+  overflow-wrap: anywhere;
   gap: 6px;
   min-width: 0;
 }
