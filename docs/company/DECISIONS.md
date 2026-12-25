@@ -8,6 +8,11 @@ O Guilherme aprovou construir as oito propostas e pediu para não publicar nada 
 
 A devolução de compra está na lista, então sai desligada junto com o extrato da economia, que fica ligado.
 
+## 25/12/2026 — Regulamento e privacidade
+
+- Responsável no texto: **Mestres da Lorota**, com o nome do Guilherme por enquanto.
+- Os demais dados e decisões (documento, contato, pagamento, prazos) ficam em espera, porque o portal ainda não vai ao ar de verdade. A tela de aceite é construída e fica desligada; só liga com o texto completo.
+
 ## 24/12/2026 — Faltas
 
 - **Bloqueio por 3 faltas no mês: desligado.** O Guilherme definiu a regra e, no mesmo dia, pediu para deixá-la de lado enquanto discute com um interessado no projeto. O código do servidor existe atrás de um interruptor (`private.guild_absence_limit()`, nulo = desligado) e a tela não a menciona.
