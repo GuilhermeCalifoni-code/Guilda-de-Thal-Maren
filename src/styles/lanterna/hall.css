@@ -271,26 +271,42 @@
     height: auto;
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 12px;
+    gap: 0 32px;
     margin: 0 16px;
   }
   .ln-hall-places .ln-place {
     position: static;
     transform: none;
     flex-direction: row;
-    gap: 12px;
-    border: 1px solid var(--ln-line-strong);
-    background: var(--ln-surface);
-    border-radius: 8px;
-    padding: 12px;
-    min-height: 80px;
+    gap: 14px;
+    border-bottom: 1px solid var(--ln-line);
+    border-radius: 0;
+    padding: 10px 4px;
+    min-height: 68px;
   }
-  .ln-hall-places .ln-place-missions {
-    border-color: var(--ln-brass);
+  /* Todos os emblemas ocupam a mesma coluna, para os nomes se alinharem. */
+  .ln-hall-places .ln-emblem {
+    width: 46px;
+    height: 46px;
+    box-shadow: none;
+  }
+  .ln-hall-places .ln-place::after {
+    content: "";
+    flex: none;
+    width: 7px;
+    height: 7px;
+    margin: 0 6px 0 auto;
+    border: 1px solid var(--ln-brass);
+    transform: rotate(45deg);
+  }
+  .ln-hall-places .ln-place:is(:hover, :focus-visible)::after {
+    background: var(--ln-brass-hi);
   }
   .ln-hall-places .ln-place:hover {
-    background: var(--ln-surface-2);
-    border-color: var(--ln-brass-hi);
+    border-color: var(--ln-brass);
+  }
+  .ln-hall-places .ln-place:hover strong {
+    color: var(--ln-brass-hi);
   }
   .ln-hall-places .ln-place-plaque {
     background: transparent;
@@ -300,7 +316,7 @@
     max-width: none;
     padding: 0;
   }
-  .ln-hall-places .ln-place:hover .ln-place-plaque {
+  .ln-hall-places .ln-place:is(:hover, :focus-visible) .ln-place-plaque {
     background: transparent;
   }
   .ln-character-pill {

@@ -406,10 +406,7 @@
   display: flex;
   align-items: flex-start;
   gap: 24px;
-  border: 1px solid var(--ln-line-strong);
-  border-radius: var(--ln-panel-radius);
-  padding: 24px;
-  background: var(--ln-surface);
+  padding: 16px 6px 0;
   min-width: 0;
 }
 .ln-plan-medallion {
@@ -589,9 +586,7 @@
     font-size: 22px;
   }
   .ln-subscription-card {
-    flex-direction: column;
-    gap: 20px;
-    padding: 22px;
+    gap: 18px;
   }
   .ln-subscription-title h3 {
     font-size: 21px;
