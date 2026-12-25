@@ -142,9 +142,9 @@ Cada um fica atrás de um interruptor no banco (`private.guild_features`). Ligar
 
 ## Situação atual
 
-- **No ar:** V0.17.0, personagem (PR #12): assistente de criação e evolução (SRD 5.1) e melhorias de ficha. Banco com as migrações dos ciclos 1 a 7 (a do personagem, `20261225131122`, em 25/12/2026) e Edge Function `guild-accounts` publicada em 24/12/2026. Devolução de compra e punição por faltas desligadas. Para reservar, o jogador precisa ter os PV preenchidos.
-- **Em teste independente:** correção da demora ao mover o boneco no mapa da mesa (`claude/vtt-movimento`, vai sair como V0.17.1), pedida pelo Guilherme como exceção à regra 3 só para isso. O primeiro teste reprovou; corrigido, em novo teste.
-- **Em teste independente também:** V0.18.0, jornada do jogador (`claude/ciclo-8`): "Como funciona", primeiros passos, "Já joguei", agenda e textos da reserva, além das melhorias que vão desligadas. Migração `20261229120000`, não aplicada.
+- **No ar:** V0.18.0, jornada do jogador (PR #14): "Como funciona", primeiros passos, "Já joguei", agenda e textos da reserva. Antes dela saíram o movimento imediato no mapa da mesa (V0.17.1, PR #13) e o personagem (V0.17.0, PR #12). Banco com as migrações dos ciclos 1 a 7 e Edge Function `guild-accounts` publicada em 24/12/2026. Devolução de compra e punição por faltas desligadas. Para reservar, o jogador precisa ter os PV preenchidos.
+- **Esperando o ok do Guilherme:** migração `20261229120000`, das funções que ficam desligadas. O site funciona sem ela.
+- **Falta provar no site real:** mesa com duas pessoas, criação de personagem e o arquivo de agenda (.ics) num aplicativo de agenda.
 - **Escrita e não aplicada:** `20261225120000_guild_ciclo4_mfa_super_adm`. Só depois que todos os Super ADM cadastrarem o autenticador.
 - **Falta o Guilherme:** dar o ok para cada migração, registrar o plano da conta de jogador, na Administração, e cadastrar os autenticadores.
 - **Depois,** sempre começando pela parte do jogador: promoções na economia e mensagens (canal do contrato e chamados de suporte).
