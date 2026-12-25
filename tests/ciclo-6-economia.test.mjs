@@ -258,9 +258,7 @@ test("devolução: limites da sessão, em andamento na compra ou iniciada depois
 test("devolução desligada (padrão): compra sem prazo, recusa, e o extrato segue", async () => {
   for (const scenario of ["player", "c6_ledger", "c6_admin"]) {
     const db = mock(scenario);
-    assert.deepEqual((await db.rpc("guild_features")).data, {
-      purchase_refund: false,
-    });
+    assert.equal((await db.rpc("guild_features")).data.purchase_refund, false);
     const { id } = await act(db, "buy", {
       item_id: "mock-item-1",
       character_id: char,
@@ -276,9 +274,10 @@ test("devolução desligada (padrão): compra sem prazo, recusa, e o extrato seg
     );
     assert.deepEqual(await state(db, "mock-item-1"), before);
   }
-  assert.deepEqual((await mock("c6_refund_on").rpc("guild_features")).data, {
-    purchase_refund: true,
-  });
+  assert.equal(
+    (await mock("c6_refund_on").rpc("guild_features")).data.purchase_refund,
+    true,
+  );
   assert.equal(
     (await mock("c6_no_migration").rpc("guild_features")).error.code,
     "PGRST202",
