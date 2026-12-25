@@ -341,6 +341,14 @@ try {
       await page.clock.fastForward(3000);
       expect(await buys(page)).toHaveLength(0);
       await expect(dialog(page)).toBeVisible();
+      await page.setViewportSize({ width: 360, height: 900 });
+      const back = await dialog(page)
+        .getByRole("button", { name: "Voltar" })
+        .boundingBox();
+      expect(back.height).toBeLessThan(50);
+      expect(
+        await dialog(page).evaluate((d) => d.scrollWidth - d.clientWidth),
+      ).toBeLessThanOrEqual(0);
       await close(page);
     });
   const hangs = {

@@ -135,3 +135,7 @@
 .ln-market .ln-ui-dialog .ln-r3-check {
   margin-top: 8px;
 }
+/* O motivo ao lado de "Comprar" não pode espremer "Voltar". */
+.ln-market .ln-ui-dialog-actions > :first-child {
+  flex: none;
+}
