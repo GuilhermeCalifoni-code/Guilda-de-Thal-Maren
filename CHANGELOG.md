@@ -16,6 +16,15 @@ Versões anteriores estão no `README.md` e nos relatórios em `docs/`.
 ### Pronto e desligado
 Desistência tardia, cancelamento em 24 horas, link da chamada, conflito de horário, nomes na mesa, item usado, PV atuais sem nova revisão, e regulamento com aceite. Dependem da migração `20261229120000` e do interruptor de cada um.
 
+## V0.17.1 — Mesa virtual mais rápida
+
+- O personagem anda no mapa no momento do clique; se o servidor recusar, ele volta e a mesa avisa.
+- O movimento dos outros aparece em 1 a 2 segundos, mais o tempo da rede. Antes eram até 5.
+- Dá para mover de novo sem esperar o movimento anterior terminar.
+- Falha de rede mostra o aviso sem apagar o mapa, e nenhuma ação espera mais de 15 segundos.
+
+Sem mudança no banco.
+
 ## V0.17.0 — Ciclo 7, personagem
 
 ### Jogador

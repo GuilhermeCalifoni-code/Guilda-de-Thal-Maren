@@ -19,3 +19,7 @@ export function validDiceConfig(config: {
   roll_mode: string;
 }): boolean;
 export function formatRoll(r: Roll): string;
+export function pollDelay(
+  pace: { open: boolean; failed: boolean; changedAt: number },
+  now: number,
+): number;

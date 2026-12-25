@@ -1,8 +1,12 @@
 # Decisões técnicas
 
-## 25/12/2026 — Mural e economia no banco
+## 25/12/2026 — Mural, economia e personagem no banco
 
-O Guilherme deu ok, separadamente, para aplicar a migração do mural (`20261225002948`) e a da economia (`20261225124603`). Cada ok vale só para aquela migração.
+O Guilherme deu ok, separadamente, para aplicar as migrações do mural (`20261225002948`), da economia (`20261225124603`) e do personagem (`20261225131122`). Cada ok vale só para aquela migração.
+
+## 25/12/2026 — Exceção no VTT para o movimento no mapa
+
+O Guilherme pediu para resolver a demora do boneco no mapa da mesa virtual. A regra de não mudar o VTT fica suspensa só para isso. A saída adotada é mover na hora do clique e reler a mesa com mais frequência. O tempo real do Supabase, serviço novo, depende dele.
 
 ## 25/12/2026 — Publicação sem perguntar, por duas horas
 

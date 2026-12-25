@@ -47,3 +47,11 @@ export function formatRoll(r) {
     formula + mode + (r.dice?.length ? " · [" + r.dice.join(", ") + "]" : "")
   );
 }
+/**
+ * Espera até a próxima leitura da mesa: curta enquanto há movimento, maior com a mesa
+ * parada, para não gastar rede à toa. Mesa fechada ou falha espera como antes.
+ */
+export function pollDelay({ open, failed, changedAt }, now) {
+  if (!open || failed) return 5000;
+  return now - changedAt < 60000 ? 1000 : 2000;
+}
