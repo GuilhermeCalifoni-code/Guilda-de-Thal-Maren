@@ -1,5 +1,13 @@
 # Decisões técnicas
 
+## 25/12/2026 — Mural no banco
+
+O Guilherme deu ok para aplicar a migração do mural (`20261225002948`). Vale só para ela: cada migração seguinte pede o ok dele.
+
+## 25/12/2026 — Publicação sem perguntar, por duas horas
+
+O Guilherme autorizou publicar no site, sem perguntar, o que passar no teste independente, por duas horas a partir de cerca de 00:15 UTC. O banco fica de fora.
+
 ## 25/12/2026 — Melhorias do jogador
 
 O Guilherme aprovou construir as oito propostas e pediu para não publicar nada delas ainda: ficam salvas para ligar depois. Mudou duas:
