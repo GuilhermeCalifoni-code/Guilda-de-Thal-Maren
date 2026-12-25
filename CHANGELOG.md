@@ -2,6 +2,15 @@
 
 Versões anteriores estão no `README.md` e nos relatórios em `docs/`.
 
+## V0.16.1 — Mesa virtual mais rápida
+
+- O personagem anda no mapa no momento do clique; se o servidor recusar, ele volta e a mesa avisa.
+- O movimento dos outros aparece em 1 a 2 segundos, mais o tempo da rede. Antes eram até 5.
+- Dá para mover de novo sem esperar o movimento anterior terminar.
+- Falha de rede mostra o aviso sem apagar o mapa.
+
+Sem mudança no banco.
+
 ## V0.16.0 — Ciclo 6, economia
 
 - Extrato de ouro e PEG na ficha: cada mudança com motivo, data e saldo. Começa no dia em que a migração entrar; o passado não é reconstruído.
