@@ -7,7 +7,6 @@ Legenda: esforço P/M/G · prioridade P0 (mais urgente) a P3. "Migração" signi
 ## 0. Agora
 
 - Manter pelo menos dois ADMs ativos para atender denúncia.
-- Ciclo 17: remarcar contrato, corrigir recompensa, mestre sem duas mesas no mesmo horário, ADM cria conta de jogador, ADM muda nome e preço de item.
 
 ### Mestre: fila, sem decisão
 - Histórico da administração com ação, autor e alvo.

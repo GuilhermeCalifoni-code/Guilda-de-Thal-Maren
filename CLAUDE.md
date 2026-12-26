@@ -84,7 +84,7 @@ O dono do projeto é o Guilherme. As sessões do Claude Code planejam, implement
 
 ## Banco: como funciona
 
-- **Ninguém grava direto nas tabelas.** Toda mudança passa por funções em `private.*` com `security definer` e `set search_path to ''`. O front chama a versão pública em `public.*`, que é uma função SQL que só repassa para a privada: `guild_action`, `guild_edit`, `guild_extra`, `guild_vtt`, `guild_member_list` e `guild_master_names`.
+- **Ninguém grava direto nas tabelas.** Toda mudança passa por funções em `private.*` com `security definer` e `set search_path to ''`. O front chama a versão pública em `public.*`, que é uma função SQL que só repassa para a privada: `guild_action`, `guild_edit`, `guild_extra`, `guild_vtt`, `guild_manage`, `guild_member_list` e `guild_master_names`.
 - **Em toda função nova:** `revoke all ... from public, anon, authenticated` e `grant execute ... to authenticated`.
 - **Leitura:** a segurança por linha libera o que é público para todo membro (contratos, relatórios, itens, verbetes, boatos). Do resto, cada um só lê o que é seu: personagens, reservas, créditos, mensagens, compras e assinatura.
 - **Perfis:** o jogador só lê o próprio perfil. O nome dos mestres vem de `guild_master_names()`.
@@ -135,6 +135,13 @@ O dono do projeto é o Guilherme. As sessões do Claude Code planejam, implement
 - Chamados de suporte (`support`): só quem abriu, ADM e Super ADM leem.
 - Conversa do contrato com denúncia (`contract_chat`, `chat_complaints`): só inscritos e o mestre conversam. A administração só lê se houver denúncia, com o chamado aberto e a leitura registrada; quem participou da mesa não atende, e os participantes não sabem quem denunciou.
 
+**Do mestre e da administração, ligadas em 26/12/2026:**
+- Remarcar contrato com inscritos ou fila (`reschedule`), com motivo e aviso. A nova data fica entre 24 horas e 1 ano. Quem já estava inscrito cancela até o início, e o crédito volta mesmo sendo de outro mês, também se o contrato for cancelado depois.
+- Um mestre não tem duas mesas no mesmo horário (`gm_no_overlap`).
+- Só ADM e Super ADM corrigem PEG e ouro lançados errado (`reward_fix`), com motivo. O nível não desce, e ninguém corrige o próprio personagem.
+- ADM e Super ADM mudam nome e preço de item (`item_edit`). Compra já feita não muda.
+- O ADM cria conta de jogador, sem ver a lista de contas nem mudar cargos. Não tem interruptor: vale pela Edge Function.
+
 **Desligadas no banco.** Ligar é decisão do Guilherme:
 - Desistir depois do prazo, liberando a vaga sem devolver o crédito (`late_withdraw`). Ele deixou de fora em 25/12/2026.
 - Regulamento e política de privacidade com aceite (`terms`). Aprovado, mas só liga depois de publicar os textos completos.
@@ -145,12 +152,12 @@ O dono do projeto é o Guilherme. As sessões do Claude Code planejam, implement
 
 ## Situação atual
 
-Em 25/12/2026. Detalhes em `docs/company/STATUS.md`.
+Em 26/12/2026. Detalhes em `docs/company/STATUS.md`.
 
-- **No ar:** V0.23.0 (PR #24), inscritos do contrato para o mestre e telas do jogador sem caixas. Antes, V0.22.1 (PR #23), ficha, Salão no celular e Perfil com linhas no lugar de caixas. Antes, V0.22.0 (PR #22, merge `724aab7`), última revisão do jogador e conversa com denúncia, ligada em 25/12/2026. Antes, V0.21.0, primeira etapa do mestre.
-- **Banco:** em 25/12/2026 foram aplicadas `20261225183423` (denúncia) e `20261225183703` (avisos e limites de 10 boatos e 10 personagens por conta em 24 horas). Em 26/12/2026, `20261226004539` (compra repetida, devolução e aviso de vaga), lida e aprovada pelo Guilherme.
+- **No ar:** V0.24.0 (PR #25), as cinco regras do mestre e da administração. Antes, V0.23.0 (PR #24), inscritos do contrato para o mestre e telas do jogador sem caixas. Antes, V0.22.1 (PR #23), ficha, Salão no celular e Perfil com linhas no lugar de caixas. Antes, V0.22.0 (PR #22, merge `724aab7`), última revisão do jogador e conversa com denúncia, ligada em 25/12/2026. Antes, V0.21.0, primeira etapa do mestre.
+- **Banco:** em 25/12/2026 foram aplicadas `20261225183423` (denúncia) e `20261225183703` (avisos e limites de 10 boatos e 10 personagens por conta em 24 horas). Em 26/12/2026, `20261226004539` (compra repetida, devolução e aviso de vaga), lida e aprovada pelo Guilherme, e `20261226011359` (ciclo 17).
 - **Escrita e não aplicada:** `20261225120000_guild_ciclo4_mfa_super_adm`, só depois que todos os Super ADM cadastrarem o autenticador.
-- **Em construção:** ciclo 17, as cinco regras do mestre aprovadas em 26/12/2026 (`DECISIONS.md`).
+- **Próximo:** histórico da administração e separação do `MasterScreen`.
 - **Desligados:** desistência depois do prazo (em debate), regulamento com aceite e punição por faltas.
 - **Falta o Guilherme:** confirmar a nova redação das regras 1 e 2 (`DECISIONS.md`), registrar o plano dos jogadores e cadastrar os autenticadores.
 - **Falta provar no site real:** mesa com duas pessoas, criação de personagem e o arquivo de agenda (.ics).
