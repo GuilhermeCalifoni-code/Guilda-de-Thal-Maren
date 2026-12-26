@@ -19,7 +19,7 @@ O dono do projeto é o Guilherme. As sessões do Claude Code planejam, implement
 
 1. **Merge só com o ok do Guilherme,** dado para aquele pull request. A autorização de um não vale para o próximo.
 2. **Nunca aplique nada no banco de produção.** Mudança no banco vai numa migração no repositório. Aplicar migração ou publicar a Edge Function só com o ok do Guilherme para aquela entrega. Se ele recusar o pedido na tela, não insista: pergunte.
-3. **O VTT não muda,** a não ser que o prompt da rodada peça. Isso cobre `src/vtt.css`, `src/features/vtt/*`, `src/vtt-utils.mjs` e a rota `/mesa/:missionId`. No fim de toda rodada, rode o checklist de regressão do VTT (está nos relatórios em `docs/`).
+3. **O VTT não muda,** a não ser que o Guilherme peça. (Em 26/12/2026 ele pediu arrastar e marcar; feito isso, a regra volta a valer.) Isso cobre `src/vtt.css`, `src/features/vtt/*`, `src/vtt-utils.mjs` e a rota `/mesa/:missionId`. No fim de toda rodada, rode o checklist de regressão do VTT (está nos relatórios em `docs/`).
 4. **`src/features/usePortalFeature.tsx` não passa de 237 linhas.** Um teste de congelamento confere isso. Lógica nova vai para a própria tela, para `src/lib` ou para `src/components/ui`.
 5. **Sem dependência nova** e sem serviço novo (Storage, Realtime, tarefas agendadas, Edge Functions), a menos que o prompt diga que foi aprovado.
 6. **Os ciclos seguem sem pausa.** O Guilherme dispensou a parada entre rodadas em 24/12/2026. Merge e banco de produção continuam pedindo o ok dele.
@@ -57,7 +57,7 @@ O dono do projeto é o Guilherme. As sessões do Claude Code planejam, implement
 - `src/features/<tela>/`: uma pasta por tela.
   - Do jogador: `home` (Salão), `missions` (Contratos), `characters`, `market`, `library`, `rumors`, `archive` (Crônicas), `notifications` (Mensagens) e `profile`.
   - Da staff: `master`, `admin` e `accounts`.
-  - E a mesa: `vtt`.
+  - E a mesa: `vtt` (o mapa fica em `VttMap.tsx`, com o estilo em `src/styles/lanterna/table.css`).
 - `src/components/ui/`: peças comuns (PageHeader, FilterChips, SideNav, EmptyState, Skeleton, Toast, Sheet, ActiveCharacter).
 - `src/lib/`: regras do front, como `contractAction.ts` (estado do botão de cada contrato), `format.ts` (`plural()`, datas curtas, `relativeTime()`) e `activeCharacter.ts`.
 - `src/styles/lanterna/`: a linguagem visual atual (`tokens.css` e `ui.css`).
@@ -142,6 +142,11 @@ O dono do projeto é o Guilherme. As sessões do Claude Code planejam, implement
 - ADM e Super ADM mudam nome e preço de item (`item_edit`). Compra já feita não muda.
 - O ADM cria conta de jogador, sem ver a lista de contas nem mudar cargos. Não tem interruptor: vale pela Edge Function.
 
+**Mesa virtual (no ar desde 26/12/2026):**
+- O jogador arrasta o boneco; tocar numa casa não move. Setas na tela ou no teclado são a alternativa.
+- O deslocamento da ficha só avisa. Quem decide é o mestre.
+- Uma marcação por pessoa, vista por todos na mesa por 5 minutos ou até a mesa fechar. O mestre limpa todas.
+
 **Desligadas no banco.** Ligar é decisão do Guilherme:
 - Desistir depois do prazo, liberando a vaga sem devolver o crédito (`late_withdraw`). Ele deixou de fora em 25/12/2026.
 - Regulamento e política de privacidade com aceite (`terms`). Aprovado, mas só liga depois de publicar os textos completos.
@@ -154,8 +159,8 @@ O dono do projeto é o Guilherme. As sessões do Claude Code planejam, implement
 
 Em 26/12/2026. Detalhes em `docs/company/STATUS.md`.
 
-- **No ar:** V0.24.0 (PR #25), as cinco regras do mestre e da administração. Antes, V0.23.0 (PR #24), inscritos do contrato para o mestre e telas do jogador sem caixas. Antes, V0.22.1 (PR #23), ficha, Salão no celular e Perfil com linhas no lugar de caixas. Antes, V0.22.0 (PR #22, merge `724aab7`), última revisão do jogador e conversa com denúncia, ligada em 25/12/2026. Antes, V0.21.0, primeira etapa do mestre.
-- **Banco:** em 25/12/2026 foram aplicadas `20261225183423` (denúncia) e `20261225183703` (avisos e limites de 10 boatos e 10 personagens por conta em 24 horas). Em 26/12/2026, `20261226004539` (compra repetida, devolução e aviso de vaga), lida e aprovada pelo Guilherme, e `20261226011359` (ciclo 17).
+- **No ar:** V0.25.0 (PR #26), arrastar e marcar na mesa virtual. Antes, V0.24.0 (PR #25), as cinco regras do mestre e da administração. Antes, V0.23.0 (PR #24), inscritos do contrato para o mestre e telas do jogador sem caixas. Antes, V0.22.1 (PR #23), ficha, Salão no celular e Perfil com linhas no lugar de caixas. Antes, V0.22.0 (PR #22, merge `724aab7`), última revisão do jogador e conversa com denúncia, ligada em 25/12/2026. Antes, V0.21.0, primeira etapa do mestre.
+- **Banco:** em 25/12/2026 foram aplicadas `20261225183423` (denúncia) e `20261225183703` (avisos e limites de 10 boatos e 10 personagens por conta em 24 horas). Em 26/12/2026, `20261226004539` (compra repetida, devolução e aviso de vaga), lida e aprovada pelo Guilherme, `20261226011359` (ciclo 17) e `20261226022241` (marcações da mesa).
 - **Escrita e não aplicada:** `20261225120000_guild_ciclo4_mfa_super_adm`, só depois que todos os Super ADM cadastrarem o autenticador.
 - **Próximo:** histórico da administração e separação do `MasterScreen`.
 - **Desligados:** desistência depois do prazo (em debate), regulamento com aceite e punição por faltas.
