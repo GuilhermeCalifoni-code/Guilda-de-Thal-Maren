@@ -29,6 +29,20 @@ export function clashes<
     .sort((a, b) => Date.parse(a.starts_at) - Date.parse(b.starts_at));
 }
 
+/**
+ * As mesas que fazem o servidor recusar o horário (`private.guild_mission_schedule`).
+ * Um horário contido no que o contrato já tinha não cria choque novo.
+ */
+export function blockingClashes<
+  M extends Slot & Pick<Mission, "id" | "gm_id" | "status">,
+>(missions: M[], gmId: string, slot: Slot, old?: Slot & { id: string }): M[] {
+  return old &&
+    Date.parse(slot.starts_at) >= Date.parse(old.starts_at) &&
+    missionEnd(slot) <= missionEnd(old)
+    ? []
+    : clashes(missions, gmId, slot, old?.id);
+}
+
 /** "Sex, 25 dez · 18h às 21h"; a data do fim aparece quando a sessão vira o dia. */
 export function slotText(slot: Slot): string {
   const end = new Date(missionEnd(slot)).toISOString(),

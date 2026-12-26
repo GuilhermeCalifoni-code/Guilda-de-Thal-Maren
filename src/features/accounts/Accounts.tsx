@@ -1,43 +1,10 @@
 import "../../styles/legacy-admin.css";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { supabase } from "../../lib/supabase";
-import { roleNames, type Role } from "../../app/roles";
+import { roleNames } from "../../app/roles";
 import { returnFocus } from "../../lib/returnFocus";
 import { auditLabel, type AuditEntry } from "./auditLabel";
-type Account = {
-  id: string;
-  email: string;
-  display_name: string;
-  role: Role;
-  confirmed: boolean;
-};
-type Reply = {
-  accounts?: Account[];
-  hasMore?: boolean;
-  ok?: boolean;
-  audit?: boolean;
-  error?: string;
-};
-async function request(body: Record<string, unknown>): Promise<Reply> {
-  if (!supabase) throw new Error("Serviço indisponível.");
-  const { data, error } = await supabase.functions.invoke<Reply>(
-    "guild-accounts",
-    { body },
-  );
-  if (error) {
-    let msg = "Não foi possível concluir a solicitação.";
-    try {
-      const e = error as { context?: Response };
-      if (e.context) {
-        const j = await e.context.json();
-        if (typeof j.error === "string") msg = j.error;
-      }
-    } catch {}
-    throw new Error(msg);
-  }
-  if (!data || data.error) throw new Error(data?.error || "Resposta inválida.");
-  return data;
-}
+import { request, type Account } from "./request";
 export function Accounts({ uid }: { uid: string }) {
   const [memberSearch, setMemberSearch] = useState(""),
     [roleFilter, setRoleFilter] = useState(""),
