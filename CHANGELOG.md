@@ -2,6 +2,15 @@
 
 Versões anteriores estão no `README.md` e nos relatórios em `docs/`.
 
+## V0.24.0 — Regras do mestre e da administração
+
+- **Remarcar:** o mestre muda a data de um contrato com inscritos ou fila, com motivo e aviso a todos. Quem já estava inscrito cancela até o início, com o crédito de volta.
+- **Sem duas mesas:** o mestre não abre dois contratos no mesmo horário.
+- **Recompensa errada:** ADM e Super ADM corrigem PEG e ouro, com motivo no extrato e aviso ao jogador.
+- **Mercado:** ADM e Super ADM mudam nome e preço de um item. Compras já feitas guardam o nome e o preço do dia.
+- **Contas:** o ADM cria conta de jogador, sem ver a lista de contas nem mudar cargos.
+- Interruptores `reschedule`, `gm_no_overlap`, `reward_fix` e `item_edit`, na migração do ciclo 17.
+
 ## V0.23.0 — Inscritos do contrato e telas sem caixas
 
 Sem mudança no banco.
