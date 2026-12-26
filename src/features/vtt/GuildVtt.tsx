@@ -13,9 +13,8 @@ import {
   type QuickCharacter,
   type FullSheet,
 } from "./VttCharacterSheet";
-import { VttMapArt } from "./VttMapArt";
+import { VttMap, type Mark } from "./VttMap";
 import {
-  distanceMeters,
   formatRoll,
   pollDelay,
   conditionsList,
@@ -39,6 +38,7 @@ type Room = {
   rolls: Roll[];
   characters?: QuickCharacter[];
   chat?: Message[];
+  marks?: Mark[];
 };
 type Mode = "player" | "gm";
 /** Sem resposta neste prazo, a mesa avisa e segue: nada fica preso esperando. */
@@ -73,14 +73,9 @@ export function GuildVtt({
   const [room, setRoom] = useState<Room | null>(null),
     [selected, setSelected] = useState(""),
     [busy, setBusy] = useState(false),
-    [error, setError] = useState(""),
-    [zoom, setZoom] = useState(1),
-    [grid, setGrid] = useState(true);
+    [error, setError] = useState("");
   const [fullSheet, setFullSheet] = useState<FullSheet | null>(null),
-    [sheetTab, setSheetTab] = useState("Combate"),
-    [tool, setTool] = useState<"move" | "measure">("move"),
-    [start, setStart] = useState<Point | null>(null),
-    [end, setEnd] = useState<Point | null>(null);
+    [sheetTab, setSheetTab] = useState("Combate");
   const [panel, setPanel] = useState<"dice" | "chat">("dice"),
     [draft, setDraft] = useState(""),
     [count, setCount] = useState("1"),
@@ -201,7 +196,7 @@ export function GuildVtt({
     if (!supabase) return;
     wanted.current.set(id, to);
     setMoving(Object.fromEntries(wanted.current));
-    // Cliques seguidos: só o último destino vai ao servidor.
+    // Movimentos seguidos: só o último destino vai ao servidor.
     await enqueue(
       "move",
       { character_id: id, ...to },
@@ -247,23 +242,6 @@ export function GuildVtt({
     if (!quick) return;
     setSheetTab(tab);
     void request("sheet", { character_id: quick.id });
-  };
-  const clickCell = (x: number, y: number) => {
-    if (tool === "measure") {
-      const p = { x, y };
-      if (!start || end) {
-        setStart(p);
-        setEnd(null);
-      } else setEnd(p);
-      return;
-    }
-    if (active && room?.open && (active.x !== x || active.y !== y))
-      void move(active.id, { x, y });
-  };
-  const changeTool = (next: "move" | "measure") => {
-    setTool(next);
-    setStart(null);
-    setEnd(null);
   };
   const roll = (sides: number) => {
     const config = {
@@ -476,11 +454,7 @@ export function GuildVtt({
                   }
                   disabled={!(gm || t.mine)}
                   aria-pressed={active?.id === t.id}
-                  onClick={() => {
-                    setSelected(t.id);
-                    setStart(null);
-                    setEnd(null);
-                  }}
+                  onClick={() => setSelected(t.id)}
                 >
                   <span className="vtt-avatar">
                     {t.name.slice(0, 2).toUpperCase()}
@@ -506,189 +480,19 @@ export function GuildVtt({
               ))}
               {!room.tokens.length && <p>Nenhum participante reservado.</p>}
             </aside>
-            <main className="vtt-map-panel">
-              <div className="vtt-tools">
-                <span>Bosque · mapa de teste</span>
-                <button
-                  type="button"
-                  aria-pressed={tool === "move"}
-                  onClick={() => changeTool("move")}
-                >
-                  Mover
-                </button>
-                <button
-                  type="button"
-                  aria-pressed={tool === "measure"}
-                  onClick={() => changeTool("measure")}
-                >
-                  Régua
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setGrid(!grid)}
-                  aria-pressed={grid}
-                >
-                  {grid ? "Grade ligada" : "Grade desligada"}
-                </button>
-                <button
-                  type="button"
-                  aria-label="Diminuir zoom"
-                  onClick={() => setZoom((z) => Math.max(0.75, z - 0.25))}
-                >
-                  −
-                </button>
-                <button
-                  type="button"
-                  aria-label="Redefinir zoom"
-                  onClick={() => setZoom(1)}
-                >
-                  {Math.round(zoom * 100)}%
-                </button>
-                <button
-                  type="button"
-                  aria-label="Aumentar zoom"
-                  onClick={() => setZoom((z) => Math.min(2, z + 0.25))}
-                >
-                  +
-                </button>
-              </div>
-              <div className="vtt-map-scroll">
-                <div
-                  className="vtt-map"
-                  style={{
-                    width: Math.round(zoom * 100) + "%",
-                    minWidth: Math.round(zoom * 480),
-                  }}
-                >
-                  <VttMapArt />
-                  <div
-                    className={"vtt-grid " + (!grid ? "no-lines" : "")}
-                    role="group"
-                    aria-label="Mapa tático de 16 por 10 casas"
-                  >
-                    {Array.from({ length: 160 }, (_, n) => {
-                      const xx = n % 16,
-                        yy = Math.floor(n / 16),
-                        at = tokens.filter((t) => t.x === xx && t.y === yy);
-                      return (
-                        <button
-                          key={n}
-                          type="button"
-                          className={
-                            "vtt-cell " +
-                            (at.some((t) => t.id === active?.id)
-                              ? "active"
-                              : "")
-                          }
-                          disabled={tool === "move" && !active}
-                          aria-label={
-                            "Casa " +
-                            (xx + 1) +
-                            ", " +
-                            (yy + 1) +
-                            (at.length
-                              ? " · " + at.map((t) => t.name).join(", ")
-                              : "")
-                          }
-                          onClick={() => clickCell(xx, yy)}
-                        >
-                          {at.map((t) => (
-                            <span
-                              className={"vtt-token " + (t.mine ? "mine" : "")}
-                              key={t.id}
-                              title={t.name}
-                            >
-                              {t.name.slice(0, 2).toUpperCase()}
-                            </span>
-                          ))}
-                        </button>
-                      );
-                    })}
-                  </div>
-                  {start && (
-                    <svg
-                      className="vtt-measure-layer"
-                      viewBox="0 0 800 500"
-                      preserveAspectRatio="none"
-                      aria-hidden="true"
-                    >
-                      <circle
-                        cx={start.x * 50 + 25}
-                        cy={start.y * 50 + 25}
-                        r="7"
-                        fill="#f7d69c"
-                        stroke="#141619"
-                        strokeWidth="2"
-                      />
-                      {end && (
-                        <>
-                          <line
-                            x1={start.x * 50 + 25}
-                            y1={start.y * 50 + 25}
-                            x2={end.x * 50 + 25}
-                            y2={end.y * 50 + 25}
-                            stroke="#f7d69c"
-                            strokeWidth="4"
-                            strokeDasharray="9 6"
-                          />
-                          <circle
-                            cx={end.x * 50 + 25}
-                            cy={end.y * 50 + 25}
-                            r="7"
-                            fill="#f7d69c"
-                            stroke="#141619"
-                            strokeWidth="2"
-                          />
-                        </>
-                      )}
-                    </svg>
-                  )}
-                </div>
-              </div>
-              {tool === "measure" ? (
-                <div className="vtt-measure-readout" aria-live="polite">
-                  <span>
-                    {!start ? (
-                      "Clique na casa de origem."
-                    ) : !end ? (
-                      "Agora clique no destino."
-                    ) : (
-                      <>
-                        <strong>
-                          {distanceMeters(start, end).toLocaleString("pt-BR")} m
-                        </strong>{" "}
-                        ·{" "}
-                        {Math.max(
-                          Math.abs(end.x - start.x),
-                          Math.abs(end.y - start.y),
-                        )}{" "}
-                        casas
-                      </>
-                    )}
-                  </span>
-                  <button
-                    className="small-action"
-                    type="button"
-                    onClick={() => {
-                      setStart(null);
-                      setEnd(null);
-                    }}
-                  >
-                    Limpar
-                  </button>
-                </div>
-              ) : (
-                <p className="vtt-map-caption">
-                  {active
-                    ? "Clique em uma casa para mover " + active.name + "."
-                    : "Selecione um personagem para mover."}
-                </p>
+            <VttMap
+              tokens={tokens}
+              gm={gm}
+              activeId={active?.id || ""}
+              speeds={Object.fromEntries(
+                (room.characters || []).map((c) => [c.id, c.speed]),
               )}
-              <p className="vtt-map-caption">
-                1 casa = 1,5 m · diagonais contam como uma casa · o mapa se
-                atualiza sozinho.
-              </p>
-            </main>
+              marks={room.marks}
+              onSelect={setSelected}
+              onMove={(id, to) => void move(id, to)}
+              onMark={(at) => void enqueue("mark", at)}
+              onClearMarks={() => void enqueue("mark_clear", {})}
+            />
             <aside className="vtt-panel vtt-dice">
               <nav className="vtt-tabbar" aria-label="Ferramentas da mesa">
                 <button

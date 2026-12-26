@@ -1644,6 +1644,8 @@ export function createMockSupabase() {
     ],
     rolls: [] as Row[],
     chat: [] as Row[],
+    // Sem a migração do ciclo 18, a mesa não traz este campo.
+    ...(noManage ? {} : { marks: [] as Row[] }),
   };
   const ok = (data: any = null) => ({ data, error: null });
   const reject = (message: string, code = "P0001") => ({
@@ -2926,6 +2928,30 @@ export function createMockSupabase() {
               t.y = b.y;
             }
             break;
+          case "mark":
+          case "mark_clear": {
+            if (!room.marks) return reject("Operação inválida");
+            if (!room.open) return reject("A mesa está fechada");
+            if (
+              a === "mark" &&
+              !(b.x >= 0 && b.x <= 15 && b.y >= 0 && b.y <= 9)
+            )
+              return reject("Posição inválida");
+            room.marks =
+              a === "mark_clear" && b.mode === "gm"
+                ? []
+                : room.marks.filter((m) => !m.mine);
+            if (a === "mark")
+              room.marks.push({
+                id: String(++sequence),
+                name: b.mode === "gm" ? "Mestre" : characters[0].name,
+                x: b.x,
+                y: b.y,
+                mine: true,
+                at: new Date().toISOString(),
+              });
+            break;
+          }
           case "hp_adjust":
             if (c)
               c.sheet_details.hp_current = String(

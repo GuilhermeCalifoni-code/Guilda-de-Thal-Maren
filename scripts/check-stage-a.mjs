@@ -41,7 +41,7 @@ try {
  await page.getByRole('link',{name:'Entrar na mesa',exact:true}).click();
  await expect(page).toHaveURL(base+'/mesa/mock-mission-1');
  await expect(page.locator('.vtt-grid')).toBeVisible();console.log('VTT: reserva confirmada OK');
- await page.getByRole('button',{name:'Casa 5, 5',exact:true}).click();
+ {const b=await page.locator('.vtt-token.mine').boundingBox(),c=await page.locator('.vtt-cell').nth(68).boundingBox();await page.mouse.move(b.x+b.width/2,b.y+b.height/2);await page.mouse.down();await page.mouse.move(c.x+c.width/2,c.y+c.height/2,{steps:4});await page.mouse.up();}
  await expect(page.getByRole('button',{name:'Casa 5, 5 · Aldric Vale',exact:true})).toBeVisible();console.log('VTT: movimento do token OK');
  await page.getByRole('button',{name:'Régua',exact:true}).click();
  await page.getByRole('button',{name:'Casa 1, 1',exact:true}).click();await page.getByRole('button',{name:'Casa 4, 4',exact:true}).click();

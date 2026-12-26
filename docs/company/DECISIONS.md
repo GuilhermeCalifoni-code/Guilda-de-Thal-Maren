@@ -1,5 +1,15 @@
 # Decisões técnicas
 
+## 26/12/2026 — Mesa virtual: arrastar e marcar
+
+O Guilherme pediu que o jogador arraste o personagem em vez de tocar no destino, que consiga marcar no mapa, e que a mesa siga o que os VTTs profissionais fazem, do nosso jeito. A regra de não mudar o VTT fica suspensa só para isso.
+
+- **Tocar na casa não move mais.** Quem não consegue arrastar usa as setas, no teclado ou na tela.
+- **O deslocamento avisa e não bloqueia,** porque corrida, magia e terreno são do mestre.
+- **Uma marcação por pessoa, por 5 minutos.** A mesa é lida a cada 1 ou 2 segundos: um sinal que sumisse rápido, como nos VTTs com tempo real, poderia nem aparecer.
+- **O banco só recebe o destino,** ao soltar. Os outros veem o boneco chegar, e não o trajeto.
+- As páginas oficiais dos VTTs não abriram na rede do ambiente; a pesquisa usou resumos de busca.
+
 ## 26/12/2026 — Cinco regras da parte do mestre
 
 O Guilherme aprovou as cinco recomendações:

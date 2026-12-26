@@ -1,0 +1,244 @@
+/* Mesa virtual: bonecos que se arrastam, caminho, distância e marcações. */
+/* O que passa da borda, como o boneco erguido, não pode esticar a rolagem do mapa. */
+.ln-table .vtt-map {
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.ln-table .vtt-tools button {
+  min-height: 44px;
+  min-width: 44px;
+}
+.ln-table .vtt-tools button[aria-pressed="true"] {
+  border-color: var(--ln-brass-hi);
+  box-shadow: inset 0 -2px var(--ln-brass-hi);
+}
+.ln-table .ln-tool-measure .vtt-grid {
+  touch-action: none;
+}
+.ln-table .vtt-cell:disabled {
+  opacity: 1;
+  cursor: default;
+}
+.ln-table :is(.ln-tool-measure, .ln-tool-mark) .vtt-cell {
+  cursor: crosshair;
+}
+.ln-table .vtt-cell.ln-target {
+  background: color-mix(in srgb, var(--ln-ok-text) 30%, transparent);
+  outline: 2px solid var(--ln-ok-text);
+  z-index: 1;
+}
+.ln-table .vtt-cell.ln-target.over {
+  background: color-mix(in srgb, var(--ln-warn) 32%, transparent);
+  outline-color: var(--ln-warn);
+}
+.ln-table .ln-token {
+  position: absolute;
+  z-index: 3;
+  width: 5.25%;
+  max-width: 46px;
+  min-height: 0;
+  padding: 0;
+  margin: 0;
+  line-height: 1;
+  transform: translate(calc(-50% + var(--crowd, 0) * 38%), -50%);
+  transition:
+    left var(--ln-dur-2) var(--ln-ease),
+    top var(--ln-dur-2) var(--ln-ease);
+}
+.ln-table .ln-token.movable {
+  cursor: grab;
+  touch-action: none;
+  z-index: 4;
+}
+/* A área de pegar é maior que o desenho: no celular a casa tem 30 px. */
+.ln-table .ln-token.movable::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: max(100%, 44px);
+  height: max(100%, 44px);
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+}
+.ln-table .ln-token.active {
+  z-index: 5;
+  box-shadow:
+    0 0 0 2px var(--ln-brass-hi),
+    0 2px 6px var(--ln-bg);
+}
+.ln-table .ln-token.held {
+  cursor: grabbing;
+  z-index: 8;
+  transition: none;
+  transform: translate(-50%, -50%) scale(1.12);
+}
+/* No toque o dedo cobre a casa: o boneco sobe um pouco e continua à vista. */
+.ln-table .ln-token.held.touch {
+  transform: translate(-50%, -165%) scale(1.25);
+}
+.ln-table .ln-token.ln-ghost {
+  opacity: 0.45;
+  z-index: 2;
+  border-style: dashed;
+  pointer-events: none;
+}
+.ln-table :is(.ln-tool-measure, .ln-tool-mark) .ln-token {
+  pointer-events: none;
+}
+.ln-table .ln-route {
+  z-index: 2;
+}
+.ln-table .ln-route polyline {
+  fill: none;
+  stroke: var(--ln-brass-hi);
+  stroke-width: 4;
+  stroke-dasharray: 9 6;
+  stroke-linejoin: round;
+}
+.ln-table .ln-route .ln-route-back {
+  stroke: var(--ln-bg);
+  stroke-width: 8;
+  stroke-dasharray: none;
+  opacity: 0.55;
+}
+.ln-table .ln-route circle {
+  fill: var(--ln-brass-hi);
+  stroke: var(--ln-bg);
+  stroke-width: 2;
+}
+.ln-table .ln-route.over polyline:not(.ln-route-back) {
+  stroke: var(--ln-warn);
+}
+.ln-table .ln-route.over circle {
+  fill: var(--ln-warn);
+}
+.ln-table .ln-distance {
+  position: absolute;
+  z-index: 9;
+  transform: translate(-50%, calc(-50% + var(--side) * 62px));
+  padding: 3px 10px;
+  border: 1px solid var(--ln-brass);
+  border-radius: 999px;
+  background: var(--ln-bg);
+  color: var(--ln-text);
+  font: 700 15px var(--ln-body);
+  white-space: nowrap;
+  pointer-events: none;
+}
+.ln-table .ln-distance.over {
+  border-color: var(--ln-warn);
+  color: var(--ln-warn);
+}
+.ln-table .ln-mark {
+  --tint: var(--ln-category-armor);
+  position: absolute;
+  z-index: 6;
+  pointer-events: none;
+}
+.ln-table .ln-mark.mine {
+  --tint: var(--ln-brass-hi);
+}
+.ln-table .ln-mark i {
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  left: -9px;
+  top: -24px;
+  border: 2px solid var(--ln-bg);
+  border-radius: 50% 50% 50% 0;
+  background: var(--tint);
+  transform: rotate(-45deg);
+}
+.ln-table .ln-mark::after {
+  content: "";
+  position: absolute;
+  left: -20px;
+  top: -20px;
+  width: 40px;
+  height: 40px;
+  border: 3px solid var(--tint);
+  border-radius: 50%;
+  opacity: 0;
+  animation: ln-mark-ring 900ms var(--ln-ease) 3;
+}
+@keyframes ln-mark-ring {
+  from {
+    opacity: 1;
+    transform: scale(0.3);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.5);
+  }
+}
+.ln-table .ln-mark b {
+  position: absolute;
+  top: 2px;
+  left: 0;
+  transform: translateX(var(--shift, -50%));
+  max-width: 96px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--ln-bg);
+  color: var(--tint);
+  font: 700 13px/1.5 var(--ln-body);
+}
+.ln-table .ln-mark.low b {
+  top: -48px;
+}
+.ln-table .ln-plan p {
+  margin: 9px 0 0;
+  color: var(--ln-text);
+  font-size: 15px;
+}
+.ln-table .ln-plan p.over {
+  color: var(--ln-warn);
+}
+.ln-table .ln-plan p.ln-plan-tip {
+  color: var(--ln-muted);
+  margin-top: 2px;
+}
+.ln-table .ln-plan-pad {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+.ln-table .ln-plan-pad button {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 6px 12px;
+  border: 1px solid var(--ln-line-strong);
+  border-radius: var(--ln-control-radius);
+  background: var(--ln-surface-2);
+  color: var(--ln-text);
+}
+.ln-table .ln-plan-pad button.go {
+  background: var(--ln-brass);
+  border-color: var(--ln-brass);
+  color: var(--ln-on-brass);
+  font-weight: 700;
+}
+.ln-table .ln-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+@media (prefers-reduced-motion: reduce) {
+  .ln-table .ln-token {
+    transition: none;
+  }
+  .ln-table .ln-mark::after {
+    animation: none;
+    opacity: 1;
+  }
+}

@@ -1,4 +1,4 @@
-// Mesa virtual: o token anda no clique, mesmo com o servidor lento, e o movimento dos
+// Mesa virtual: o token fica onde foi solto, mesmo com o servidor lento, e o movimento dos
 // outros chega em até 2 segundos e pouco. Porta própria; roda em menos de um minuto.
 import { chromium, expect as baseExpect } from "@playwright/test";
 import { spawn } from "node:child_process";
@@ -83,30 +83,30 @@ async function open(width = 1440, scenario = "player") {
   return page;
 }
 const cell = (page, x, y) => page.locator(".vtt-cell").nth(y * 16 + x);
+const at = (page, x, y) =>
+  page.locator(`.vtt-token[data-cell="${x},${y}"]`);
 const net = (page, change) =>
   page.evaluate((c) => Object.assign(window.__net, c), change);
 const moves = (page) =>
   page.evaluate(() =>
     window.__net.calls.filter((c) => c.a === "move").map((c) => [c.b.x, c.b.y]),
   );
-/** Tempo, dentro da página, entre o clique e o token na casa. */
-const clickAndTime = (page, x, y) =>
-  page.evaluate(
-    ([n]) =>
-      new Promise((done) => {
-        const target = document.querySelectorAll(".vtt-cell")[n],
-          from = performance.now();
-        const look = () =>
-          target.querySelector(".vtt-token")
-            ? done(Math.round(performance.now() - from))
-            : performance.now() - from > 6000
-              ? done(Infinity)
-              : requestAnimationFrame(look);
-        target.click();
-        look();
-      }),
-    [y * 16 + x],
-  );
+/** Arrasta o próprio boneco e mede, ao soltar, quanto ele leva para ficar na casa. */
+const dragAndTime = async (page, x, y) => {
+  const from = await page.locator(".vtt-token.mine").boundingBox(),
+    to = await cell(page, x, y).boundingBox();
+  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, {
+    steps: 4,
+  });
+  await page.mouse.up();
+  const since = Date.now();
+  await expect(
+    page.locator(`.vtt-token.mine:not(.held)[data-cell="${x},${y}"]`),
+  ).toHaveCount(1);
+  return Date.now() - since;
+};
 try {
   for (let i = 0; i < 100; i++) {
     if (
@@ -123,16 +123,16 @@ try {
   });
   for (const width of [390, 1440])
     await section(
-      "token anda no clique com servidor lento, " + width,
+      "token fica onde foi solto com servidor lento, " + width,
       async () => {
         const page = await open(width);
         await net(page, { delay: SLOW });
         // Uma leitura já em curso não pode atrasar nem desfazer o movimento.
         await page.waitForTimeout(1200);
-        const time = await clickAndTime(page, 9, 4);
+        const time = await dragAndTime(page, 9, 4);
         expect(time).toBeLessThan(200);
         for (let i = 0; i < 25; i++) {
-          await expect(cell(page, 9, 4).locator(".vtt-token")).toHaveCount(1, {
+          await expect(at(page, 9, 4)).toHaveCount(1, {
             timeout: 50,
           });
           await page.waitForTimeout(100);
@@ -142,7 +142,7 @@ try {
         return time + " ms";
       },
     );
-  await section("cliques seguidos: o último destino vale", async () => {
+  await section("movimentos seguidos: o último destino vale", async () => {
     const page = await open();
     await net(page, { delay: SLOW });
     for (const [x, y] of [
@@ -151,14 +151,14 @@ try {
       [7, 2],
       [8, 3],
     ])
-      expect(await clickAndTime(page, x, y)).toBeLessThan(200);
+      expect(await dragAndTime(page, x, y)).toBeLessThan(200);
     await page.waitForTimeout(SLOW * 2 + 600);
-    await expect(cell(page, 8, 3).locator(".vtt-token")).toHaveCount(1);
+    await expect(at(page, 8, 3)).toHaveCount(1);
     const sent = await moves(page);
     expect(sent.at(-1)).toEqual([8, 3]);
     expect(sent.length).toBeLessThanOrEqual(2);
     await page.context().close();
-    return sent.length + " envios para 4 cliques";
+    return sent.length + " envios para 4 movimentos";
   });
   await section("servidor recusa: o token volta e a mesa avisa", async () => {
     const page = await open(),
@@ -167,9 +167,9 @@ try {
       fail: { a: "move", code: "P0001", message: "Posição recusada" },
       delay: 300,
     });
-    await clickAndTime(page, 12, 6);
+    await dragAndTime(page, 12, 6);
     await expect(page.locator(".guild-vtt")).toContainText("Posição recusada");
-    await expect(cell(page, 12, 6).locator(".vtt-token")).toHaveCount(0);
+    await expect(at(page, 12, 6)).toHaveCount(0);
     await expect(page.locator(".vtt-token")).toHaveCount(before);
     await page.context().close();
   });
@@ -197,9 +197,7 @@ try {
                 b: { mission_id: "mock-mission-1", character_id: id, x, y },
               });
               const look = () =>
-                document
-                  .querySelectorAll(".vtt-cell")
-                  [y * 16 + x].querySelector(".vtt-token")
+                document.querySelector(`.vtt-token[data-cell="${x},${y}"]`)
                   ? done(Math.round(performance.now() - from))
                   : performance.now() - from > 7000
                     ? done(Infinity)
@@ -217,14 +215,14 @@ try {
   await section("mover e rolar dado juntos: nada se perde", async () => {
     const page = await open();
     await net(page, { delay: 600 });
-    await clickAndTime(page, 10, 5);
+    await dragAndTime(page, 10, 5);
     await page.getByRole("button", { name: /d20/i }).first().click();
     await page.waitForTimeout(1600);
     const kinds = await page.evaluate(() =>
       window.__net.calls.filter((c) => c.a !== "state").map((c) => c.a),
     );
     expect(kinds).toEqual(["move", "roll"]);
-    await expect(cell(page, 10, 5).locator(".vtt-token")).toHaveCount(1);
+    await expect(at(page, 10, 5)).toHaveCount(1);
     await page.context().close();
   });
   await section(
@@ -254,9 +252,9 @@ try {
   await section("sair da mesa não perde o que já foi pedido", async () => {
     const page = await open();
     await net(page, { delay: 300 });
-    await clickAndTime(page, 9, 4);
+    await dragAndTime(page, 9, 4);
     await page.waitForTimeout(40);
-    await clickAndTime(page, 11, 4);
+    await dragAndTime(page, 11, 4);
     await page.getByRole("button", { name: /d20/i }).first().click();
     await page.getByRole("button", { name: "← Sair da mesa" }).click();
     await page.waitForTimeout(1500);
@@ -290,16 +288,16 @@ try {
     async () => {
       const page = await open();
       await net(page, { delay: 60000, stateDelay: 0 });
-      await clickAndTime(page, 12, 6);
+      await dragAndTime(page, 12, 6);
       await net(page, { delay: 0 });
       await expect(page.locator(".guild-vtt")).toContainText(
         "demorou a responder",
         { timeout: 17000 },
       );
-      await expect(cell(page, 12, 6).locator(".vtt-token")).toHaveCount(0);
-      await clickAndTime(page, 13, 6);
+      await expect(at(page, 12, 6)).toHaveCount(0);
+      await dragAndTime(page, 13, 6);
       await page.waitForTimeout(300);
-      await expect(cell(page, 13, 6).locator(".vtt-token")).toHaveCount(1);
+      await expect(at(page, 13, 6)).toHaveCount(1);
       await expect(page.locator(".guild-vtt")).not.toContainText(
         "demorou a responder",
       );
