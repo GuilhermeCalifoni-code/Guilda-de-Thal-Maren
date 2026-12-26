@@ -1,9 +1,15 @@
 import { useEffect, useRef } from "react";
-import { Link } from "react-router";
+import { Link, useLocation } from "react-router";
 import { Button, EmptyState } from "../../components/ui";
 import { RecordError } from "../../components/ui/LanternaRecords";
 import { formatDay, money } from "../../lib/format";
-import { goldChange, ledgerTitle, pegChange } from "../../lib/ledger";
+import {
+  goldChange,
+  isRewardFix,
+  ledgerTitle,
+  pegChange,
+  purchaseName,
+} from "../../lib/ledger";
 import { useLedger, usePurchases } from "../../lib/queries";
 import type { Char, Item, LedgerRow, Mission, Purchase } from "../../lib/types";
 
@@ -26,7 +32,9 @@ export function CharacterLedger({
     query = useLedger(scope, char.id),
     purchases = usePurchases(scope, true, char.id);
   const list = useRef<HTMLOListElement>(null),
-    firstNew = useRef<number | null>(null);
+    firstNew = useRef<number | null>(null),
+    heading = useRef<HTMLHeadingElement>(null),
+    { hash, key } = useLocation();
   const rows = query.data?.pages.flatMap((page) => page.rows) ?? [];
   // "Ver mais" leva o foco à primeira linha nova: o botão pode ter saído da tela.
   useEffect(() => {
@@ -34,14 +42,21 @@ export function CharacterLedger({
     (list.current?.children[firstNew.current] as HTMLElement).focus();
     firstNew.current = null;
   }, [rows.length]);
+  // A mensagem de correção traz até aqui. Espera as compras, que ficam acima do extrato.
+  const ready = !query.isPending && !purchases.isPending;
+  useEffect(() => {
+    if (!ready || hash !== "#extrato") return;
+    heading.current?.scrollIntoView({ block: "start", behavior: "instant" });
+    heading.current?.focus({ preventScroll: true });
+  }, [ready, hash, key]);
   if (query.isPending || query.data?.pages[0].missing) return null;
   const nameOf = (row: LedgerRow) => {
-    if (row.kind === "recompensa")
+    if (row.kind === "recompensa" || isRewardFix(row))
       return missions.find((m) => m.id === row.reference_id)?.title;
     const bought = ((purchases.data ?? []) as Purchase[]).find(
       (p) => p.id === row.reference_id,
     );
-    return items.find((i) => i.id === bought?.item_id)?.name;
+    return purchaseName(bought, items);
   };
   function more() {
     if (query.isFetching) return;
@@ -50,7 +65,9 @@ export function CharacterLedger({
   }
   return (
     <section className="ln-ledger" aria-labelledby="ln-ledger-title">
-      <h3 id="ln-ledger-title">Extrato de ouro e PEG</h3>
+      <h3 id="ln-ledger-title" ref={heading} tabIndex={-1}>
+        Extrato de ouro e PEG
+      </h3>
       {rows.length > 0 ? (
         <>
           <p>
@@ -60,11 +77,14 @@ export function CharacterLedger({
           <ol ref={list}>
             {rows.map((row) => {
               const name = nameOf(row),
-                title = ledgerTitle(row.kind, name);
+                fix = isRewardFix(row),
+                title = ledgerTitle(row.kind, name, fix);
               return (
                 <li key={row.id} tabIndex={-1}>
                   <div className="ln-ledger-what">
-                    {row.kind === "recompensa" && name && row.reference_id ? (
+                    {(row.kind === "recompensa" || fix) &&
+                    name &&
+                    row.reference_id ? (
                       <Link
                         to={
                           "/contratos/" + encodeURIComponent(row.reference_id)
@@ -76,6 +96,7 @@ export function CharacterLedger({
                       <strong>{title}</strong>
                     )}
                     <small>{formatDay(row.created_at)}</small>
+                    {fix && <p>Motivo: {row.note}</p>}
                     {row.kind === "inicial" && (
                       <p>
                         É o que {char.name} já tinha quando a Guilda começou a

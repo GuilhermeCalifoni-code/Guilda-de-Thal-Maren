@@ -515,6 +515,28 @@
   min-height: 44px;
   font-weight: 700;
 }
+.ln-rescheduled dl {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px 12px;
+  margin: 0;
+}
+.ln-rescheduled dl div:last-child {
+  grid-column: 1 / -1;
+}
+.ln-rescheduled dt {
+  font-size: 15px;
+  color: var(--ln-muted);
+}
+.ln-rescheduled dd {
+  margin: 2px 0 0;
+  color: var(--ln-text);
+  overflow-wrap: anywhere;
+}
+.ln-shell.game-world .dash-content .ln-r2 .ln-rescheduled-clash {
+  margin-top: 8px;
+  color: var(--ln-warn);
+}
 .ln-contracts .ln-ui-empty {
   border: 0;
   border-block: 1px solid var(--ln-line);

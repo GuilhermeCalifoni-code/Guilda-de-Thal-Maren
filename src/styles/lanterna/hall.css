@@ -193,6 +193,46 @@
 .ln-next-meta svg {
   color: var(--ln-brass);
 }
+/* Remarcação: fio de latão ao lado, como os avisos do mural. */
+.ln-next-moved {
+  margin: 10px 0;
+  padding-left: 12px;
+  border-left: 2px solid var(--ln-brass);
+  color: var(--ln-text-2);
+  font: 400 15px/1.35 var(--ln-body);
+  overflow-wrap: anywhere;
+}
+.ln-next-moved p {
+  margin: 0;
+}
+.ln-next-moved p + p {
+  margin-top: 4px;
+}
+.ln-next-moved strong {
+  color: var(--ln-brass-hi);
+}
+/* O motivo inteiro, de até 300 letras, fica no contrato. */
+.ln-next-reason {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+.ln-next-moved .ln-rescheduled-clash {
+  color: var(--ln-warn);
+}
+/* Salão em cena: o painel remarcado encolhe para não cobrir os locais. */
+@media (min-width: 961px) {
+  .ln-next-table:has(.ln-next-moved) h2 {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+  }
+  .ln-next-reason {
+    -webkit-line-clamp: 1;
+  }
+}
 .ln-primary-link {
   display: flex;
   align-items: center;

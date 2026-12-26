@@ -9,7 +9,7 @@ import type {
 import { plural } from "./format.ts";
 import {
   DEFAULT_CANCEL_HOURS,
-  cancelLimit,
+  reservationLimit,
   cancelNotes,
 } from "./reservationRules.ts";
 import { termsPath } from "./terms.ts";
@@ -133,7 +133,8 @@ export function getContractAction(input: ContractInput): ContractAction {
   } = input;
   const status = contractStatus(m, reservation, wait, now),
     base = { status },
-    limit = cancelLimit(m, cancelHours),
+    // Remarcado depois da reserva: o prazo é o início, e por isso não existe desistência.
+    limit = reservationLimit(m, reservation, cancelHours),
     canWithdraw =
       (lateWithdraw && now >= limit && now < Date.parse(m.starts_at)) ||
       undefined;
@@ -172,7 +173,13 @@ export function getContractAction(input: ContractInput): ContractAction {
     };
   if (status === "reserved") {
     if (now < limit) {
-      const { until, credit } = cancelNotes(m, reservation!, cancelHours, now);
+      const { until, credit } = cancelNotes(
+        m,
+        reservation!,
+        cancelHours,
+        now,
+        staff || !!wallet?.unlimited,
+      );
       return {
         ...base,
         kind: "cancel",
