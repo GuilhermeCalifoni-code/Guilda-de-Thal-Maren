@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { stripTypeScriptTypes } from "node:module";
 import { createMockSupabase } from "../src/dev/mockSupabase.ts";
 import { isEnabled } from "../src/lib/features.ts";
+import { currentCycle } from "../src/lib/rules.ts";
 
 function mock(scenario) {
   globalThis.location = { search: "?mock=" + scenario };
@@ -72,6 +73,10 @@ test("remarcar: avisa inscritos e fila, e recusa a edição que pularia o aviso"
     await manage(db, "mission_reschedule", { ...body, starts_at: days(0.9) }),
     /24 horas/,
   );
+  assert.equal(
+    await manage(db, "mission_reschedule", { ...body, starts_at: days(367) }),
+    "A nova data pode ser no máximo daqui a 1 ano",
+  );
   assert.equal((await manage(db, "mission_reschedule", body)).ok, true);
   assert.match(await manage(db, "mission_reschedule", body), /^A data mudou/);
   const after = await find(db, "guild_missions", id);
@@ -85,6 +90,94 @@ test("remarcar: avisa inscritos e fila, e recusa a edição que pularia o aviso"
     (await find(db, "guild_reservations", "mock-c17-done-1")).rescheduled_at,
     null,
   );
+});
+
+test("remarcado e cancelado: volta o crédito de qualquer mês, uma vez", async (t) => {
+  // Ayla pagou com crédito deste mês e Bento com o do mês passado.
+  const id = "mock-c17-booked";
+  for (const [times, happened, unlimited] of [
+    [0, true],
+    [1, true],
+    [2, true],
+    [0, false],
+    [2, false],
+    [1, true, true],
+  ]) {
+    const db = mock("c17_admin");
+    for (let i = 1; i <= times; i++) {
+      const { starts_at } = await find(db, "guild_missions", id);
+      const { ok } = await manage(db, "mission_reschedule", {
+        mission_id: id,
+        starts_at: days(3 + i),
+        expected_starts_at: starts_at,
+        reason: "x",
+      });
+      assert.equal(ok, true);
+    }
+    // Passa da data da sessão sem que ela tenha acontecido.
+    if (!happened)
+      t.mock.timers.enable({ apis: ["Date"], now: Date.now() + 7 * 86400000 });
+    for (const n of [1, 2])
+      await rpc(db, "guild_action", "credit_set", {
+        owner_id: "mock-c17-" + n,
+        balance: 2,
+        unlimited: !!unlimited,
+      });
+    const sameMonth =
+      (await find(db, "guild_reservations", "mock-c17-res-1")).cycle ===
+      currentCycle();
+    const cancel = () =>
+      rpc(db, "guild_edit", "mission_cancel", { id, reason: "Fim" });
+    assert.equal((await cancel()).ok, true);
+    assert.equal(await cancel(), "Contrato indisponível para alteração");
+    const credits = await table(db, "guild_credits"),
+      notices = await table(db, "guild_notifications");
+    for (const [n, back] of [
+      [1, sameMonth || times > 0],
+      [2, times > 0],
+    ]) {
+      const owner = "mock-c17-" + n,
+        cycle = currentCycle();
+      const { balance } = credits.find(
+        (x) => x.owner_id === owner && x.cycle === cycle,
+      );
+      // No mês corrente com ilimitado, a devolução comum já soma ao saldo, que não conta.
+      if (!unlimited || n === 2)
+        assert.equal(balance, back && !unlimited ? 3 : 2);
+      const { message } = notices.findLast(
+        (x) => x.owner_id === owner && x.kind === "cancellation",
+      );
+      assert.equal(message.includes(" Seu crédito foi devolvido."), back);
+      assert.equal(message.includes("não volta"), !back && happened);
+    }
+    t.mock.timers.reset();
+  }
+});
+
+test("remarcado e cancelado: quem não gastou crédito não recebe", async () => {
+  // O ADM reserva por cortesia, sem gastar.
+  const db = mock("c17_admin"),
+    id = "mock-c17-other",
+    [hero] = await table(db, "guild_characters"),
+    before = await table(db, "guild_credits");
+  const { ok } = await rpc(db, "guild_action", "reserve", {
+    mission_id: id,
+    character_id: hero.id,
+  });
+  assert.equal(ok, true);
+  const { starts_at } = await find(db, "guild_missions", id);
+  await manage(db, "mission_reschedule", {
+    mission_id: id,
+    starts_at: days(12),
+    expected_starts_at: starts_at,
+    reason: "x",
+  });
+  await rpc(db, "guild_edit", "mission_cancel", { id, reason: "Fim" });
+  assert.deepEqual(await table(db, "guild_credits"), before);
+  const { message } = (await table(db, "guild_notifications")).findLast(
+    (x) => x.kind === "cancellation" && x.target_id === id,
+  );
+  assert.doesNotMatch(message, /crédito/);
 });
 
 test("mestre: criar, editar e remarcar não abrem duas mesas na mesma hora", async () => {

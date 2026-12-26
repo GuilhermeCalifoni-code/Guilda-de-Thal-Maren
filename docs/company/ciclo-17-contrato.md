@@ -16,9 +16,10 @@ Os campos `expected_*` são obrigatórios: envie o valor exato que a tela leu. M
 ## Remarcar
 - Colunas novas: `missions.rescheduled_at`, `rescheduled_from`, `reschedule_reason` (motivo inteiro; a mensagem corta em 300) e `reservations.rescheduled_at`.
 - Reserva com `rescheduled_at`: mostre "Cancelar" até o início e use `reschedule_cancel`. O crédito volta sempre que foi gasto, mesmo o de outro mês. Hoje `canceledText` e `contractAction.ts` diriam o contrário. Não ofereça "Desistir".
+- Contrato remarcado e depois cancelado, ou sessão que não aconteceu: o crédito gasto volta também quando era de outro mês, e a mensagem diz "Seu crédito foi devolvido." Sem remarcação, só volta o do mês corrente.
 - O direito vale mesmo com `reschedule` desligado depois.
 - Com inscritos, a edição comum continua recusada. Com `reschedule` ligado, ela também recusa mudar a data se houver fila.
-- Erros: "Só o mestre do contrato e a administração remarcam" · "Este contrato já foi encerrado ou cancelado" · "A sessão já começou: não dá mais para remarcar" · "A data mudou enquanto você editava. Confira a atual e tente de novo." · "Informe a nova data" · "O contrato já está marcado para essa data" · "A nova data precisa ser daqui a pelo menos 24 horas" · "Informe o motivo, com até 300 caracteres" · "Este contrato tem inscritos ou gente na fila. Para mudar a data, use a remarcação, que avisa a todos."
+- Erros: "Só o mestre do contrato e a administração remarcam" · "Este contrato já foi encerrado ou cancelado" · "A sessão já começou: não dá mais para remarcar" · "A data mudou enquanto você editava. Confira a atual e tente de novo." · "Informe a nova data" · "O contrato já está marcado para essa data" · "A nova data precisa ser daqui a pelo menos 24 horas" · "A nova data pode ser no máximo daqui a 1 ano" · "Informe o motivo, com até 300 caracteres" · "Este contrato tem inscritos ou gente na fila. Para mudar a data, use a remarcação, que avisa a todos."
 - Erros ao cancelar: "Reserva não encontrada" · "Esta reserva não está mais ativa" · "Este contrato não foi remarcado depois da sua reserva: vale o prazo normal de cancelamento" · "A sessão já começou: não dá mais para cancelar" · em Desistir, "Este contrato foi remarcado: cancele a reserva, e o crédito volta".
 
 ## Mestre sem duas mesas (`gm_no_overlap`)

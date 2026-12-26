@@ -11,10 +11,11 @@
 --
 -- Compatível com o front em produção: só acrescenta. Exige o ciclo 14 (20261226004539) e
 -- independe da migração 20261225120000 (MFA). Não recopia guild_action, guild_edit, guild_extra
--- nem os gatilhos de aviso: o que precisa valer dentro delas entra por gatilhos próprios.
--- A única função existente que muda é private.guild_credit_grant (ciclo 4).
+-- nem guild_mission_notice: o que precisa valer dentro delas entra por gatilhos próprios.
+-- Funções existentes que mudam: private.guild_credit_grant (ciclo 4) e
+-- private.guild_reservation_notice (ciclo 13), as duas só para quem teve o contrato remarcado.
 -- A transação é controlada pelo executor.
--- Reversão: basta deixar desligado. As colunas novas e guild_credit_grant devem ficar, porque
+-- Reversão: basta deixar desligado. As colunas novas e as duas funções devem ficar, porque
 -- guardam créditos devolvidos e direitos já dados.
 
 -- Se uma tabela estiver ocupada, desiste logo em vez de parar o site; é só aplicar de novo.
@@ -33,6 +34,10 @@ begin
  -- Esta função é substituída abaixo: se não for a do ciclo 4, outra mudança se perderia.
  if position('on conflict(owner_id,cycle) do nothing' in pg_get_functiondef('private.guild_credit_grant(uuid)'::regprocedure))=0 then
    raise exception 'Ciclo 17 não aplicado: o crédito do mês não é o do ciclo 4 (20261224234214). Nada foi alterado.';
+ end if;
+ -- O mesmo para o aviso de reserva, também substituído. Compara o texto sem os espaços.
+ if (select md5(regexp_replace(p.prosrc,'\s+','','g')) from pg_proc p where p.oid='private.guild_reservation_notice()'::regprocedure)<>'8d4dd32c96a1f4cb87265271527b517e' then
+   raise exception 'Ciclo 17 não aplicado: o aviso de reserva não é o do ciclo 13 (20261225183703). Nada foi alterado.';
  end if;
 end $$;
 
@@ -127,13 +132,14 @@ create trigger guild_credit_manual before update of unlimited on public.guild_cr
  for each row when (old.refund_only) execute function private.guild_credit_manual();
 
 -- A devolução do mês corrente já é feita por quem cancela. Aqui entra só a de crédito gasto em
--- outro mês, por qualquer caminho em que a pessoa cancele. Contrato cancelado segue a regra dele.
+-- outro mês, por qualquer caminho: a pessoa cancela, o contrato é cancelado ou a sessão não
+-- aconteceu. A reserva só sai de "reserved" uma vez, então o crédito não volta em dobro.
 create function private.guild_reservation_rescheduled() returns trigger
  language plpgsql security definer set search_path='' as $$
 declare this_month date:=private.guild_month(now());
 begin
  if new.withdrawn_at is not null then raise exception 'Este contrato foi remarcado: cancele a reserva, e o crédito volta';end if;
- if new.spent and new.cycle<>this_month and exists(select 1 from public.guild_missions m where m.id=new.mission_id and m.cancel_reason is null) then
+ if new.spent and new.cycle<>this_month then
    perform private.guild_credit_grant(new.owner_id);
    insert into public.guild_credits(owner_id,cycle,balance,unlimited,refund_only) values(new.owner_id,this_month,1,false,true)
    on conflict(owner_id,cycle) do update set balance=guild_credits.balance+1 where not guild_credits.unlimited;
@@ -142,6 +148,52 @@ begin
 end $$;
 create trigger guild_reservation_rescheduled after update of status on public.guild_reservations
  for each row when (old.status='reserved' and new.status='canceled' and old.rescheduled_at is not null) execute function private.guild_reservation_rescheduled();
+
+-- Cópia da definição do ciclo 13 (20261225183703). Muda só o texto do crédito quando o contrato
+-- é cancelado ou a sessão não aconteceu: na reserva remarcada, ele volta também de outro mês.
+create or replace function private.guild_reservation_notice() returns trigger language plpgsql security definer set search_path='' as $$
+declare title text; reason text; gold text; started boolean; this_month boolean; absences int; lim int:=private.guild_absence_limit();
+begin
+ select m.title,m.starts_at<=now(),private.guild_month(m.starts_at)=private.guild_month(now()),m.cancel_reason into title,started,this_month,reason from public.guild_missions m where m.id=new.mission_id;
+ if tg_op='INSERT' then
+  update public.guild_waitlist set status='fulfilled' where mission_id=new.mission_id and owner_id=new.owner_id and status='waiting';
+  insert into public.guild_notifications(owner_id,kind,message,target_id) values(new.owner_id,'reservation',left('Seu nome foi inscrito em '||title||'.',300),new.mission_id);
+ elsif new.status is distinct from old.status then
+  -- O jogador não cancela depois do início: aqui só chega a sessão que não aconteceu.
+  if new.status='canceled' and started then
+   insert into public.guild_notifications(owner_id,kind,message,target_id) values(new.owner_id,'cancellation',left('A sessão de '||title||' não aconteceu e foi cancelada.'
+    ||case when new.spent and (new.rescheduled_at is not null or new.cycle=date_trunc('month',now() at time zone 'America/Sao_Paulo')::date) then ' Seu crédito foi devolvido.' else '' end,300),new.mission_id);
+  elsif new.status='canceled' and new.withdrawn_at is not null then
+   insert into public.guild_notifications(owner_id,kind,message,target_id) values(new.owner_id,'cancellation',left('Você desistiu de '||title||' e a vaga foi liberada.'||case when new.spent then ' O crédito desta reserva não volta.' else '' end,300),new.mission_id);
+  -- O contrato só tem motivo quando é ele que foi cancelado, e não a reserva de uma pessoa.
+  elsif new.status='canceled' and reason is not null then
+   insert into public.guild_notifications(owner_id,kind,message,target_id) values(new.owner_id,'cancellation',private.guild_clip('O contrato '||title||' foi cancelado.'
+    ||case when not new.spent then '' when new.rescheduled_at is not null or new.cycle=date_trunc('month',now() at time zone 'America/Sao_Paulo')::date then ' Seu crédito foi devolvido.' else ' O crédito desta reserva era de outro mês e não volta.' end||' Motivo: '||reason),new.mission_id);
+  elsif new.status='canceled' then insert into public.guild_notifications(owner_id,kind,message,target_id) values(new.owner_id,'cancellation',left('Sua reserva em '||title||' foi cancelada.',300),new.mission_id);
+  -- Só a correção ("absence_fix") leva de ausente a presente: não é recompensa.
+  elsif old.status='absent' and new.status='attended' then
+   insert into public.guild_notifications(owner_id,kind,message,target_id) values(new.owner_id,'notice',left('Sua falta em '||title||' foi corrigida: a presença está registrada.',300),new.mission_id);
+  elsif new.status='attended' and new.peg_awarded=0 and new.gold_awarded_cp=0 then
+   insert into public.guild_notifications(owner_id,kind,message,target_id) values(new.owner_id,'reward',left('Presença registrada em '||title||', sem recompensas.',300),new.character_id);
+  elsif new.status='attended' then
+   gold:=replace(to_char(new.gold_awarded_cp/100,'FM999,999,999,999,999,990'),',','.')
+    ||case when new.gold_awarded_cp%100=0 then '' else ','||rtrim(to_char(new.gold_awarded_cp%100,'FM00'),'0') end;
+   insert into public.guild_notifications(owner_id,kind,message,target_id) values(new.owner_id,'reward',left('Recompensas registradas: '||new.peg_awarded||' PEG e '||gold||' PO em '||title||'.',300),new.character_id);
+  elsif new.status='absent' then
+   -- Sessão de outro mês, encerrada com atraso, não muda a contagem deste mês.
+   if this_month then absences:=private.guild_absence_count(new.owner_id);end if;
+   if absences=lim-1 then
+    insert into public.guild_notifications(owner_id,kind,message,target_id) values(new.owner_id,'notice',left('Falta registrada em '||title||'. É a '||absences||'ª neste mês: com mais uma, novas reservas ficam bloqueadas até '||to_char(private.guild_absence_release(),'DD/MM/YYYY')||'.',300),new.mission_id);
+   elsif absences=lim then
+    insert into public.guild_notifications(owner_id,kind,message,target_id) values(new.owner_id,'notice',left('Falta registrada em '||title||'. É a '||absences||'ª neste mês: novas reservas voltam a partir de '||to_char(private.guild_absence_release(),'DD/MM/YYYY')||'. As que você já tem continuam valendo.',300),new.mission_id);
+   -- Um aviso só por falta: este sai quando nenhum dos dois acima se aplica.
+   else
+    insert into public.guild_notifications(owner_id,kind,message,target_id) values(new.owner_id,'notice',left('Falta registrada em '||title||'.'||case when new.spent then ' O crédito desta reserva não volta.' else '' end||' Se foi engano, fale com a administração da Guilda.',300),new.mission_id);
+   end if;
+  end if;
+ end if;
+ return new;
+end $$;
 
 -- 5. Nome do item na compra --------------------------------------------------
 create function private.guild_purchase_name() returns trigger
@@ -180,6 +232,7 @@ begin
    if new_at is null or not isfinite(new_at) then raise exception 'Informe a nova data';end if;
    if new_at=m.starts_at then raise exception 'O contrato já está marcado para essa data';end if;
    if new_at<clock_timestamp()+interval '24 hours' then raise exception 'A nova data precisa ser daqui a pelo menos 24 horas';end if;
+   if new_at>clock_timestamp()+interval '1 year' then raise exception 'A nova data pode ser no máximo daqui a 1 ano';end if;
    update public.guild_missions set starts_at=new_at,rescheduled_at=clock_timestamp(),rescheduled_from=m.starts_at,reschedule_reason=why where id=m.id;
    update public.guild_reservations set rescheduled_at=clock_timestamp() where mission_id=m.id and status='reserved';
    detail:=' foi remarcado de '||private.guild_when_text(m.starts_at)||' para '||private.guild_when_text(new_at)||'.';
@@ -277,6 +330,7 @@ revoke all on function private.guild_mission_schedule() from public,anon,authent
 revoke all on function private.guild_credit_grant(uuid) from public,anon,authenticated;
 revoke all on function private.guild_credit_manual() from public,anon,authenticated;
 revoke all on function private.guild_reservation_rescheduled() from public,anon,authenticated;
+revoke all on function private.guild_reservation_notice() from public,anon,authenticated;
 revoke all on function private.guild_purchase_name() from public,anon,authenticated;
 revoke all on function private.guild_manage(text,jsonb) from public,anon,authenticated;
 grant execute on function private.guild_manage(text,jsonb) to authenticated;

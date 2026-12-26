@@ -3410,6 +3410,10 @@ export function createMockSupabase() {
             return reject("O contrato já está marcado para essa data");
           if (next < Date.now() + 86400000)
             return reject("A nova data precisa ser daqui a pelo menos 24 horas");
+          const limit = new Date();
+          limit.setFullYear(limit.getFullYear() + 1);
+          if (next > limit.getTime())
+            return reject("A nova data pode ser no máximo daqui a 1 ano");
           const before = m.starts_at,
             starts_at = new Date(next).toISOString(),
             now = new Date().toISOString();
@@ -3664,13 +3668,17 @@ export function createMockSupabase() {
         for (const r of rows.guild_reservations)
           if (r.mission_id === m.id && r.status === "reserved") {
             refund(r);
+            refundRescheduled(r);
+            // A rescheduled booking also gets back a credit from another month.
+            const back =
+              r.spent && (r.rescheduled_at || r.cycle === currentCycle());
             r.status = "canceled";
             if (started)
               notify(
                 r.owner_id,
                 "cancellation",
                 `A sessão de ${m.title} não aconteceu e foi cancelada.` +
-                  (r.spent && r.cycle === currentCycle()
+                  (back
                     ? " Seu crédito foi devolvido."
                     : ""),
                 m.id,
@@ -3683,7 +3691,7 @@ export function createMockSupabase() {
                   `O contrato ${m.title} foi cancelado.` +
                     (!r.spent
                       ? ""
-                      : r.cycle === currentCycle()
+                      : back
                         ? " Seu crédito foi devolvido."
                         : " O crédito desta reserva era de outro mês e não volta.") +
                     ` Motivo: ${b.reason.trim()}`,

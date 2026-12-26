@@ -91,8 +91,9 @@ begin
   e:=concat_ws('|',pg_temp.err('guild_manage','mission_reschedule',b||'{"reason":"  "}'),pg_temp.err('guild_manage','mission_reschedule',b||jsonb_build_object('reason',repeat('x',301))),
     pg_temp.err('guild_manage','mission_reschedule',b-'starts_at'),pg_temp.err('guild_manage','mission_reschedule',b||'{"starts_at":"infinity"}'),
     pg_temp.err('guild_manage','mission_reschedule',b||jsonb_build_object('starts_at',atual)),pg_temp.err('guild_manage','mission_reschedule',b||jsonb_build_object('starts_at',now()+interval '23 hours 59 minutes')),
+    pg_temp.err('guild_manage','mission_reschedule',b||jsonb_build_object('starts_at',now()+interval '1 year 1 hour')),
     pg_temp.err('guild_manage','mission_reschedule',b-'expected_starts_at'));
-  if e<>'Informe o motivo, com até 300 caracteres|Informe o motivo, com até 300 caracteres|Informe a nova data|Informe a nova data|O contrato já está marcado para essa data|A nova data precisa ser daqui a pelo menos 24 horas|A data mudou enquanto você editava. Confira a atual e tente de novo.' then raise exception 'FAIL 1: %',e; end if;
+  if e<>'Informe o motivo, com até 300 caracteres|Informe o motivo, com até 300 caracteres|Informe a nova data|Informe a nova data|O contrato já está marcado para essa data|A nova data precisa ser daqui a pelo menos 24 horas|A nova data pode ser no máximo daqui a 1 ano|A data mudou enquanto você editava. Confira a atual e tente de novo.' then raise exception 'FAIL 1: %',e; end if;
   -- A edição comum não pula o aviso: com inscritos já era recusada, e agora também só com fila.
   if pg_temp.err('guild_edit','mission_edit',pg_temp.contrato(jsonb_build_object('id',pg_temp.id(201),'starts_at',alvo))) is distinct from 'Não é possível editar um contrato com reservas ativas' then raise exception 'FAIL 1: edição'; end if;
   reset role; update public.guild_reservations set status='canceled' where mission_id=pg_temp.id(201); update public.guild_missions set booked=0 where id=pg_temp.id(201); set local role authenticated;
@@ -182,16 +183,57 @@ begin
   reset role; update public.guild_subscriptions set status='active' where owner_id=pg_temp.id(15);
   perform pg_temp.entrar(15); set local role authenticated; perform public.guild_credits_ensure();
   if pg_temp.saldo(15)<>'3' then raise exception 'FAIL 3: manual alterado: %',pg_temp.saldo(15); end if;
-  -- Contrato cancelado segue a regra de sempre: só volta o crédito do mês.
+  -- Contrato cancelado: a remarcada devolve também o crédito do mês passado (16: plano 4 + 1).
   perform pg_temp.entrar(1); perform public.guild_edit('mission_cancel',jsonb_build_object('id',pg_temp.id(201),'reason','Fim'));
   reset role;
-  if pg_temp.saldo(16) is not null or pg_temp.saldo(11)<>'2' then raise exception 'FAIL 3: contrato cancelado % %',pg_temp.saldo(16),pg_temp.saldo(11); end if;
+  if pg_temp.saldo(16) is distinct from '5' or pg_temp.saldo(11)<>'2' then raise exception 'FAIL 3: contrato cancelado % %',pg_temp.saldo(16),pg_temp.saldo(11); end if;
   -- Depois do início, não.
   update public.guild_missions set status='open',starts_at=now()-interval '1 second' where id=pg_temp.id(201); update public.guild_reservations set status='reserved' where id=pg_temp.id(306);
   perform pg_temp.entrar(16); set local role authenticated;
   if pg_temp.err('guild_manage','reschedule_cancel',jsonb_build_object('reservation_id',pg_temp.id(306))) is distinct from 'A sessão já começou: não dá mais para cancelar' then raise exception 'FAIL 3: depois do início'; end if;
   reset role;
   raise notice 'PASS 3: cancelamento comum, desistência, lançamento manual, reserva nova e contrato cancelado';
+end $$;
+rollback to limpo;
+
+-- 3b. Contrato remarcado e depois cancelado, antes da sessão ou por não ter acontecido.
+do $$
+declare caso text; n int; volta text; saldos text; atual timestamptz;
+begin
+  foreach caso in array array['cancelado','não aconteceu','sem remarcar','não aconteceu sem remarcar'] loop
+    begin
+      perform pg_temp.ligar('reschedule');
+      if caso not like '%sem remarcar' then
+        perform pg_temp.entrar(1); set local role authenticated;
+        -- Duas remarcações: o crédito volta uma vez só.
+        for n in 1..2 loop
+          select starts_at into atual from public.guild_missions where id=pg_temp.id(201);
+          perform public.guild_manage('mission_reschedule',jsonb_build_object('mission_id',pg_temp.id(201),'starts_at',now()+make_interval(days=>n+10),'expected_starts_at',atual,'reason','x'));
+        end loop;
+        reset role;
+      end if;
+      -- O direito vale mesmo com a função desligada depois.
+      update private.guild_features set enabled=false;
+      if caso like 'não aconteceu%' then update public.guild_missions set starts_at=now()-interval '5 hours' where id=pg_temp.id(201); end if;
+      perform pg_temp.limpar(); perform pg_temp.entrar(2); set local role authenticated;
+      perform public.guild_edit('mission_cancel',jsonb_build_object('id',pg_temp.id(201),'reason','Fim'));
+      if pg_temp.err('guild_edit','mission_cancel',jsonb_build_object('id',pg_temp.id(201),'reason','Fim')) is null then raise exception 'FAIL 3b: cancelou duas vezes'; end if;
+      reset role;
+      select string_agg(coalesce(pg_temp.saldo(x),'-'),',' order by x) into saldos from generate_series(11,16) x;
+      -- 11 deste mês; 12, 14, 15 e 16 do passado; 13 sem gastar; 14 ilimitado.
+      if saldos is distinct from (case when caso like '%sem remarcar' then '2,2,-,0 ilimitado,-,-' else '2,3,-,0 ilimitado,1,5' end) then raise exception 'FAIL 3b %: saldos %',caso,saldos; end if;
+      for n in 11..16 loop
+        volta:=case when n=13 then '' when n=11 or caso not like '%sem remarcar' then ' Seu crédito foi devolvido.' when caso='sem remarcar' then ' O crédito desta reserva era de outro mês e não volta.' else '' end;
+        if pg_temp.avisos(n) is distinct from 'cancellation>'||(case when caso like 'não aconteceu%' then 'A sessão de M201 não aconteceu e foi cancelada.'||volta else 'O contrato M201 foi cancelado.'||volta||' Motivo: Fim' end)||'>201' then raise exception 'FAIL 3b %: % recebeu %',caso,n,pg_temp.avisos(n); end if;
+      end loop;
+      -- 15 regulariza: o plano soma ao devolvido, uma vez.
+      update public.guild_subscriptions set status='active' where owner_id=pg_temp.id(15);
+      perform pg_temp.entrar(15); set local role authenticated; perform public.guild_credits_ensure(); perform public.guild_credits_ensure(); reset role;
+      if pg_temp.saldo(15) is distinct from (case when caso like '%sem remarcar' then '4' else '5' end) then raise exception 'FAIL 3b %: plano %',caso,pg_temp.saldo(15); end if;
+      raise exception 'desfaz';
+    exception when raise_exception then if sqlerrm<>'desfaz' then raise; end if; end;
+  end loop;
+  raise notice 'PASS 3b: contrato remarcado e cancelado devolve o crédito de qualquer mês, e o aviso diz isso';
 end $$;
 rollback to limpo;
 
@@ -304,13 +346,13 @@ rollback to limpo;
 do $$
 declare f regprocedure; total int:=0;
 begin
-  for f in select p.oid::regprocedure from pg_proc p where p.pronamespace='private'::regnamespace and p.proname in ('guild_short_title','guild_when_text','guild_gold_text','guild_mission_schedule','guild_credit_grant','guild_credit_manual','guild_reservation_rescheduled','guild_purchase_name','guild_manage') loop
+  for f in select p.oid::regprocedure from pg_proc p where p.pronamespace='private'::regnamespace and p.proname in ('guild_short_title','guild_when_text','guild_gold_text','guild_mission_schedule','guild_credit_grant','guild_credit_manual','guild_reservation_rescheduled','guild_reservation_notice','guild_purchase_name','guild_manage') loop
     total:=total+1;
     if not exists(select 1 from pg_proc p where p.oid=f and p.prosecdef and p.proconfig=array['search_path=""'])
        or exists(select 1 from pg_proc p, aclexplode(coalesce(p.proacl,acldefault('f',p.proowner))) a where p.oid=f and a.grantee=0) or has_function_privilege('anon',f,'EXECUTE')
        or has_function_privilege('authenticated',f,'EXECUTE')<>(f::text ~ 'guild_manage\(') then raise exception 'FAIL 7: %',f; end if;
   end loop;
-  if total<>9 or has_function_privilege('anon','public.guild_manage(text,jsonb)','EXECUTE') or not has_function_privilege('authenticated','public.guild_manage(text,jsonb)','EXECUTE') then raise exception 'FAIL 7: % funções',total; end if;
+  if total<>10 or has_function_privilege('anon','public.guild_manage(text,jsonb)','EXECUTE') or not has_function_privilege('authenticated','public.guild_manage(text,jsonb)','EXECUTE') then raise exception 'FAIL 7: % funções',total; end if;
   -- Sem conta não responde.
   perform set_config('request.jwt.claims','',true);
   if pg_temp.err('guild_manage','item_edit','{}') is distinct from 'Acesso não autorizado' then raise exception 'FAIL 7: sem conta'; end if;
