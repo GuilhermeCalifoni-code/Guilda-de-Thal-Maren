@@ -1,5 +1,20 @@
 # Decisões técnicas
 
+## 26/12/2026 — Cinco regras da parte do mestre
+
+O Guilherme aprovou as cinco recomendações:
+1. O mestre remarca um contrato com reservas, com motivo e aviso. Quem já estava inscrito pode cancelar sem perder o crédito.
+2. Só ADM e Super ADM corrigem recompensa errada, com motivo registrado.
+3. O mestre não pode ter duas mesas no mesmo horário.
+4. O ADM cria conta de jogador, sem mudar cargos.
+5. O ADM muda nome e preço de item, sem alterar compras já feitas.
+
+A coordenação acrescentou que a nova data fica a pelo menos 24 horas, para o jogador ter tempo de decidir. Ele foi avisado e pode pedir outro prazo.
+
+## 26/12/2026 — Banco: aplicar direto e relatar
+
+Depois de ler e aprovar a mudança das compras, o Guilherme decidiu: "eu quero que passe direto e você só me dê um relatório quando finalizado". O que está planejado é aplicado sem leitura prévia, com relatório no fim. Continuam dependendo dele: exclusão de dados, custo ou serviço novo e o que está em debate.
+
 ## 25/12/2026 — Publicar sem pedir autorização a cada entrega
 
 Registrado pela coordenação. O Guilherme decidiu: o que está planejado é publicado sem pedir autorização a cada entrega, e já ligado. Nas palavras dele: "A única coisa que você me avisa quando precisa de uma permissão". Motivo informado: o trabalho seguir sem ele.

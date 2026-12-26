@@ -148,10 +148,11 @@ O dono do projeto é o Guilherme. As sessões do Claude Code planejam, implement
 Em 25/12/2026. Detalhes em `docs/company/STATUS.md`.
 
 - **No ar:** V0.23.0 (PR #24), inscritos do contrato para o mestre e telas do jogador sem caixas. Antes, V0.22.1 (PR #23), ficha, Salão no celular e Perfil com linhas no lugar de caixas. Antes, V0.22.0 (PR #22, merge `724aab7`), última revisão do jogador e conversa com denúncia, ligada em 25/12/2026. Antes, V0.21.0, primeira etapa do mestre.
-- **Banco:** em 25/12/2026 foram aplicadas `20261225183423` (denúncia) e `20261225183703` (avisos e limites de 10 boatos e 10 personagens por conta em 24 horas).
-- **Escrita e não aplicada:** `20270103120000_guild_ciclo14_compras`, cujo pedido de confirmação na tela expirou e espera o Guilherme, e `20261225120000_guild_ciclo4_mfa_super_adm`, só depois que todos os Super ADM cadastrarem o autenticador.
+- **Banco:** em 25/12/2026 foram aplicadas `20261225183423` (denúncia) e `20261225183703` (avisos e limites de 10 boatos e 10 personagens por conta em 24 horas). Em 26/12/2026, `20261226004539` (compra repetida, devolução e aviso de vaga), lida e aprovada pelo Guilherme.
+- **Escrita e não aplicada:** `20261225120000_guild_ciclo4_mfa_super_adm`, só depois que todos os Super ADM cadastrarem o autenticador.
+- **Em construção:** ciclo 17, as cinco regras do mestre aprovadas em 26/12/2026 (`DECISIONS.md`).
 - **Desligados:** desistência depois do prazo (em debate), regulamento com aceite e punição por faltas.
-- **Falta o Guilherme:** confirmar a migração das compras, responder as perguntas do mestre (`BACKLOG.md`), confirmar a nova redação das regras 1 e 2 (`DECISIONS.md`), registrar o plano dos jogadores e cadastrar os autenticadores.
+- **Falta o Guilherme:** confirmar a nova redação das regras 1 e 2 (`DECISIONS.md`), registrar o plano dos jogadores e cadastrar os autenticadores.
 - **Falta provar no site real:** mesa com duas pessoas, criação de personagem e o arquivo de agenda (.ics).
 - **Dependem de aprovação da chefia:** pagamento pelo Asaas, tarefa agendada com e-mail (confirmação da reserva 3 horas antes) e armazenamento de imagens (retratos).
 

@@ -1,5 +1,5 @@
 -- Ciclo 14, compras e aviso de vaga: executar em banco local/de teste com a migração
--- 20270103120000 aplicada (psql -v ON_ERROR_STOP=1 -f ...), com ou sem a do MFA e a do ciclo
+-- 20261226004539 aplicada (psql -v ON_ERROR_STOP=1 -f ...), com ou sem a do MFA e a do ciclo
 -- 11. Não executar em produção. Contas e textos fictícios; tudo é revertido no fim. A corrida
 -- entre duas sessões não cabe numa transação só: aqui se testam a chave única e a regra.
 begin;
