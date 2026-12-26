@@ -16,6 +16,31 @@ export const conditionsList = [
 ].map(([id, label]) => ({ id, label }));
 export const distanceMeters = (a, b) =>
   1.5 * Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
+export const COLS = 16,
+  ROWS = 10;
+export const samePoint = (a, b) => a.x === b.x && a.y === b.y;
+/** Anda sem sair do mapa. */
+export const stepPoint = (p, [dx, dy]) => ({
+  x: Math.min(COLS - 1, Math.max(0, p.x + dx)),
+  y: Math.min(ROWS - 1, Math.max(0, p.y + dy)),
+});
+/** Soma dos trechos: contornar custa mais que ir direto. */
+export const pathMeters = (path) =>
+  path.slice(1).reduce((sum, p, i) => sum + distanceMeters(path[i], p), 0);
+/**
+ * Deslocamento da ficha, em metros. É texto livre: "9 m", "9", "30 pés". Nulo quando não dá
+ * para ter certeza, como em "30", que são quase sempre pés.
+ */
+export function parseSpeed(text) {
+  const [, value, unit = ""] =
+    /(\d+(?:[.,]\d+)?)\s*(m\b|metros?|p[ée]s?|ft|feet|')?/i.exec(text || "") ||
+    [];
+  if (!value) return null;
+  const n = Number(value.replace(",", "."));
+  if (/^m/i.test(unit)) return n;
+  if (unit) return (n * 3) / 10;
+  return n <= 18 ? n : null;
+}
 export function validDiceConfig({ sides, count, modifier, roll_mode }) {
   return (
     [4, 6, 8, 10, 12, 20, 100].includes(sides) &&

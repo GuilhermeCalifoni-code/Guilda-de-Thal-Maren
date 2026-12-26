@@ -1,15 +1,17 @@
 # Estado e continuidade
 
-Leia este arquivo depois do `CLAUDE.md` ao começar uma sessão. Atualizado em 25/12/2026.
+Leia este arquivo depois do `CLAUDE.md` ao começar uma sessão. Atualizado em 26/12/2026.
 
 ## Onde estamos
 
-- **Site:** V0.23.0 (PR #24), o mestre vê os inscritos com a ficha antes da sessão, e Boatos, Crônicas, Biblioteca, editor e próxima mesa ficaram sem caixas. Antes, V0.22.1 (PR #23), telas menos quadradas (ficha, Salão no celular e Perfil), só aparência, com teste independente aprovado. Antes, V0.22.0 (PR #22, merge `724aab7`), com os testes independentes aprovados: última revisão do jogador e conversa com denúncia. Antes, V0.21.0, primeira etapa do mestre (PR #21).
+- **Site:** V0.25.0 (PR #26), arrastar o boneco e marcar no mapa da mesa. Antes, V0.24.0 (PR #25, merge `6247134`), as cinco regras do mestre e da administração. Antes, V0.23.0 (PR #24), o mestre vê os inscritos com a ficha antes da sessão, e Boatos, Crônicas, Biblioteca, editor e próxima mesa ficaram sem caixas. Antes, V0.22.1 (PR #23), telas menos quadradas (ficha, Salão no celular e Perfil), só aparência, com teste independente aprovado. Antes, V0.22.0 (PR #22, merge `724aab7`), com os testes independentes aprovados: última revisão do jogador e conversa com denúncia. Antes, V0.21.0, primeira etapa do mestre (PR #21).
 - **Banco, aplicado em 25/12/2026:** `20261225183423` (denúncia) e `20261225183703` (avisos e limites de 10 boatos e 10 personagens por conta em 24 horas).
 - **Banco, aplicado em 26/12/2026:** `20261226004539` (compra repetida, devolução pelo encerramento real e aviso de vaga com choque de horário), lida e aprovada pelo Guilherme; texto idêntico ao arquivo e dados intactos.
+- **Banco, aplicado em 26/12/2026:** `20261226011359` (ciclo 17), idêntico ao arquivo e com os dados intactos.
+- **Banco, aplicado em 26/12/2026:** `20261226022241` (ciclo 18, marcações da mesa), idêntico ao arquivo e com os dados intactos.
 - **Banco, escrito e não aplicado:** `20261225120000_guild_ciclo4_mfa_super_adm` só entra depois que todos os Super ADM cadastrarem o autenticador.
-- **Interruptores:** as sete funções do ciclo 8, `promotions` e `support` estão ligados. `chat_complaints` e `contract_chat` foram ligados em 25/12/2026, às 18h59 UTC. Desligados: `late_withdraw`, `terms` e a punição por faltas.
-- **Edge Function `guild-accounts`:** versão do ciclo 4 publicada em 24/12/2026.
+- **Interruptores:** as sete funções do ciclo 8, `promotions` e `support` estão ligados. `chat_complaints` e `contract_chat` foram ligados em 25/12/2026, às 18h59 UTC. `reschedule`, `reward_fix`, `gm_no_overlap` e `item_edit` foram ligados em 26/12/2026, à 01h18 UTC, com o site já publicado. Desligados: `late_withdraw`, `terms` e a punição por faltas.
+- **Edge Function `guild-accounts`:** versão do ciclo 17 (versão 4) publicada em 26/12/2026: o ADM cria só conta de jogador. Ainda não usada com conta real de ADM.
 - **Falta registrar:** o plano do jogador na Administração. Sem plano não há crédito automático.
 - **Custo da mesa mais rápida (estimativa):** até cerca de 140 MB de tráfego por pessoa em 4 h, contra cerca de 32 MB antes. O tempo real do Supabase é uma opção que depende do Guilherme.
 
@@ -35,11 +37,13 @@ Valem as regras do `CLAUDE.md`: sem dependência ou serviço novo e VTT intocado
 - Hora errada no aparelho esconde contratos.
 - Personagens, fila e mochila são limitados a 1.000 linhas.
 - Para atender denúncia, são necessários pelo menos dois ADMs ativos.
+- O arraste foi testado no Chromium, com mouse e toque simulado. Falta provar em iPhone, Android e Firefox.
 - Sem prova no site real, que depende de gente: mesa com duas pessoas, criação de personagem e o `.ics` num aplicativo de agenda.
 
 ## Próxima atividade
 
-1. Ciclo 17: as cinco regras do mestre (`DECISIONS.md`), servidor e telas.
+1. Histórico da administração, com ação, autor e alvo.
+2. Separar o `MasterScreen` e trocar o CSS antigo da staff, por tela.
 
 ## Como rodar os checks de navegador
 

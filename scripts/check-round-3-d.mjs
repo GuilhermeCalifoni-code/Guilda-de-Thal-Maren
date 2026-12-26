@@ -177,7 +177,7 @@ try {
     await expect(page.locator(".ln-r3-unread")).toHaveCount(0);
     await expect(mark).toBeDisabled();
     await motion(page.locator(".ln-finish-toast"));
-    await expect(page.locator("footer")).toContainText("V0.24.0");
+    await expect(page.locator("footer")).toContainText("V0.25.0");
     expect(errors).toEqual([]);
     console.log(
       width +

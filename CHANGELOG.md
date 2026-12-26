@@ -2,6 +2,16 @@
 
 Versões anteriores estão no `README.md` e nos relatórios em `docs/`.
 
+## V0.25.0 — Mesa virtual: arrastar e marcar
+
+- **Arrastar:** o boneco vai até onde for solto, com mouse, dedo ou caneta. Tocar numa casa não move mais. Soltar fora do mapa ou apertar Esc cancela.
+- **Distância na hora:** linha do caminho, metros e casas, com aviso quando passa do deslocamento da ficha. O aviso não impede: quem decide é o mestre.
+- **Pontos no caminho:** Espaço durante o arraste, ou "Marcar ponto" nas setas.
+- **Setas:** tocar no boneco, ou usar o teclado, move casa a casa e só confirma no fim.
+- **Marcar:** cada pessoa deixa uma marcação que todos na mesa veem por 5 minutos. O mestre limpa todas.
+- **Régua:** também por arraste.
+- Marcações na migração do ciclo 18. Sem ela, a ferramenta não aparece.
+
 ## V0.24.0 — Regras do mestre e da administração
 
 - **Remarcar:** o mestre muda a data de um contrato com inscritos ou fila, com motivo e aviso a todos. Quem já estava inscrito cancela até o início, com o crédito de volta.
