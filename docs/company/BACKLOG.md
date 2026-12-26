@@ -7,18 +7,11 @@ Legenda: esforço P/M/G · prioridade P0 (mais urgente) a P3. "Migração" signi
 ## 0. Agora
 
 - Manter pelo menos dois ADMs ativos para atender denúncia.
-- Aplicar `20270103120000_guild_ciclo14_compras`: a confirmação na tela expirou e espera o Guilherme.
+- Ciclo 17: remarcar contrato, corrigir recompensa, mestre sem duas mesas no mesmo horário, ADM cria conta de jogador, ADM muda nome e preço de item.
 
 ### Mestre: fila, sem decisão
 - Histórico da administração com ação, autor e alvo.
 - Separar o `MasterScreen` e trocar o CSS antigo, por tela.
-
-### Mestre: perguntas abertas para o Guilherme
-- Como remarcar um contrato que já tem reservas?
-- Quem corrige uma recompensa errada?
-- O mestre pode ter duas mesas no mesmo horário?
-- O ADM pode criar conta de jogador?
-- O ADM pode mudar preço e nome de item?
 
 ### Pendências conhecidas
 - Hora errada no aparelho esconde contratos.

@@ -70,6 +70,9 @@ import { SessionNotHeld } from "./SessionNotHeld";
 import { SheetReview } from "./SheetReview";
 import { SessionLevelField } from "./SessionLevelField";
 import { AbsenceFix } from "./AbsenceFix";
+import { RescheduleMission, RescheduleNote } from "./RescheduleMission";
+import { RewardFix } from "./RewardFix";
+import { waitingFor } from "../../lib/roster";
 import { hasSessionLevel, levelBody } from "../../lib/sessionLevel";
 const arts: [string, string][] = [
   ["0", "Cidade"],
@@ -114,9 +117,16 @@ export function MasterScreen({
     setVtt,
   } = feature;
   const sessionInfo = useFeature({ uid, role: profile.role }, "session_info"),
-    chat = useFeature({ uid, role: profile.role }, "contract_chat");
+    chat = useFeature({ uid, role: profile.role }, "contract_chat"),
+    reschedule = useFeature({ uid, role: profile.role }, "reschedule"),
+    rewardFix = useFeature({ uid, role: profile.role }, "reward_fix"),
+    noOverlap = useFeature({ uid, role: profile.role }, "gm_no_overlap");
   const support = useServerSupport({ uid, role: profile.role }, staff);
   const panel = useRef<HTMLDivElement>(null),
+    rewardPanel = useRef<HTMLDivElement>(null),
+    reschedulePanel = useRef<HTMLDivElement>(null),
+    // O painel que o último clique pediu.
+    wanted = useRef(panel),
     // Conta os cliques, para que reabrir o mesmo contrato também leve ao painel.
     [reveal, setReveal] = useState(0);
   const publish = useRef<HTMLDivElement>(null),
@@ -125,7 +135,7 @@ export function MasterScreen({
       { key: 0 },
     );
   useEffect(() => {
-    if (reveal) showPanel(panel.current);
+    if (reveal) showPanel(wanted.current.current);
   }, [reveal]);
   useEffect(() => {
     if (copy.show) showPanel(publish.current);
@@ -154,8 +164,22 @@ export function MasterScreen({
           )
         : [];
     const absences = mission ? fixable(mission) : [];
+    // Nem mestre, nem o próprio personagem.
+    const rewarded = (m: Mission) =>
+      admin && rewardFix && m.status === "closed"
+        ? data.reservations.filter(
+            (r) =>
+              r.mission_id === m.id &&
+              r.status === "attended" &&
+              r.owner_id !== uid,
+          )
+        : [];
+    const attended = mission ? rewarded(mission) : [];
+    const waiting = mission ? waitingFor(mission.id, data.waitlist) : 0,
+      toReschedule = () => showPanel(reschedulePanel.current);
     const overdue = managed.filter((m) => isOverdue(m));
-    const manage = (id: string) => {
+    const manage = (id: string, target = panel) => {
+      wanted.current = target;
       setSelected(id);
       setEditing("");
       setReveal((count) => count + 1);
@@ -316,6 +340,7 @@ export function MasterScreen({
                   gmId={uid}
                   own
                   duration={source?.duration_minutes}
+                  block={noOverlap}
                 />
                 <SessionLevelField
                   missions={data.missions}
@@ -462,6 +487,7 @@ export function MasterScreen({
         <div className="portal-grid">
           {managed.map((m) => (
             <MissionCard m={m} key={m.id}>
+              <RescheduleNote mission={m} />
               {m.status === "open" ? (
                 <>
                   <button className="small-action" onClick={() => manage(m.id)}>
@@ -487,6 +513,15 @@ export function MasterScreen({
                       onClick={() => manage(m.id)}
                     >
                       Corrigir falta
+                    </button>
+                  )}
+                  {rewarded(m).length > 0 && (
+                    <button
+                      className="small-action"
+                      aria-label={"Corrigir recompensa em " + m.title}
+                      onClick={() => manage(m.id, rewardPanel)}
+                    >
+                      Corrigir recompensa
                     </button>
                   )}
                 </>
@@ -538,6 +573,24 @@ export function MasterScreen({
             />
           </div>
         )}
+        {mission && attended.length > 0 && (
+          <div
+            key={"reward " + mission.id}
+            ref={rewardPanel}
+            tabIndex={-1}
+            role="region"
+            aria-label={"Corrigir recompensa — " + mission.title}
+            style={{ scrollMarginTop: 88 }}
+          >
+            <RewardFix
+              uid={uid}
+              role={profile.role}
+              mission={mission}
+              attended={attended}
+              characters={data.characters}
+            />
+          </div>
+        )}
         {mission && mission.status === "open" && (
           <div
             // Outro contrato, formulários novos: o relato de um nunca vai para outro.
@@ -554,6 +607,23 @@ export function MasterScreen({
               mission={mission}
               queue={notStarted}
             />
+            {notStarted && reschedule && (
+              <div
+                ref={reschedulePanel}
+                tabIndex={-1}
+                role="region"
+                aria-label={"Remarcar — " + mission.title}
+                style={{ scrollMarginTop: 88 }}
+              >
+                <RescheduleMission
+                  uid={uid}
+                  role={profile.role}
+                  mission={mission}
+                  missions={data.missions}
+                  block={noOverlap}
+                />
+              </div>
+            )}
             {notStarted && (
               <section className="dash-card mission-manager">
                 <h3>Gerenciar — {mission.title}</h3>
@@ -565,19 +635,27 @@ export function MasterScreen({
                     : "Nenhuma reserva ativa"}
                   .{" "}
                   {mission.booked
-                    ? "Datas e condições ficam protegidas enquanto houver reservas."
+                    ? reschedule
+                      ? "Com inscritos, só a data muda, e pela remarcação, que avisa a todos."
+                      : "Datas e condições ficam protegidas enquanto houver reservas."
                     : "Contrato disponível para edição."}
                 </p>
-                <button
-                  className="small-action"
-                  disabled={mission.booked > 0}
-                  onClick={() =>
-                    setEditing(editing === mission.id ? "" : mission.id)
-                  }
-                >
-                  Editar contrato
-                </button>
-                {editing === mission.id && (
+                {reschedule && mission.booked > 0 ? (
+                  <button className="small-action" onClick={toReschedule}>
+                    Ir para a remarcação
+                  </button>
+                ) : (
+                  <button
+                    className="small-action"
+                    disabled={mission.booked > 0}
+                    onClick={() =>
+                      setEditing(editing === mission.id ? "" : mission.id)
+                    }
+                  >
+                    Editar contrato
+                  </button>
+                )}
+                {editing === mission.id && !(reschedule && mission.booked) && (
                   <FormBox
                     title="Editar contrato"
                     submit="Salvar alterações"
@@ -587,7 +665,10 @@ export function MasterScreen({
                         id: mission.id,
                         title: field(d, "title"),
                         description: field(d, "description"),
-                        starts_at: sessionStart(field(d, "starts_at")),
+                        // Com fila, a data fica fixa e segue exatamente como está.
+                        starts_at: d.has("starts_at")
+                          ? sessionStart(field(d, "starts_at"))
+                          : mission.starts_at,
                         duration_minutes: n(d, "duration"),
                         capacity: n(d, "capacity"),
                         ...levelBody(d, mission.band),
@@ -609,12 +690,16 @@ export function MasterScreen({
                         />
                       </label>
                       <ScheduleFields
+                        // Remarcado com a edição aberta: a data antiga não volta.
+                        key={mission.starts_at}
                         missions={data.missions}
                         gmId={mission.gm_id}
                         own={mission.gm_id === uid}
-                        editing={mission.id}
-                        startsAt={mission.starts_at}
-                        duration={mission.duration_minutes}
+                        editing={mission}
+                        block={noOverlap}
+                        onReschedule={
+                          reschedule && waiting ? toReschedule : undefined
+                        }
                       />
                       <label>
                         Vagas

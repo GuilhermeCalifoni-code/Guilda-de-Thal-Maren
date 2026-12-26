@@ -3,7 +3,12 @@ import { Link } from "react-router";
 import "../../styles/legacy-admin.css";
 import { ConfirmDialog } from "../../components/ui";
 import { useQueryClient } from "@tanstack/react-query";
-import { resourceKey, useCredits, useFeature } from "../../lib/queries";
+import {
+  resourceKey,
+  useCredits,
+  useFeature,
+  useManageDelivered,
+} from "../../lib/queries";
 import type { Profile } from "../../app/roles";
 import { usePortalFeature } from "../usePortalFeature";
 import {
@@ -38,6 +43,7 @@ import {
 } from "../../lib/rules";
 import { fmt, money, field, n, localDate, plural } from "../../lib/format";
 import { isOverdue } from "../../lib/overdueMission";
+import { ItemEdit } from "./ItemEdit";
 import { MemberPlan } from "./MemberPlan";
 import type {
   Char,
@@ -88,7 +94,12 @@ export function AdminScreen({
   // Sem a resposta desta consulta, "sem linha" não significa "sem créditos".
   const credits = useCredits({ uid, role: profile.role }, admin);
   const support = useFeature({ uid, role: profile.role }, "support", admin),
-    promotions = useFeature({ uid, role: profile.role }, "promotions", admin);
+    promotions = useFeature({ uid, role: profile.role }, "promotions", admin),
+    itemEdit = useFeature({ uid, role: profile.role }, "item_edit", admin),
+    // O Super ADM cria contas na Gestão de acessos.
+    newPlayer =
+      useManageDelivered({ uid, role: profile.role }, admin) &&
+      profile.role === "admin";
   const client = useQueryClient();
   /** O act() só recarrega quando dá certo; na recusa, busca aqui o valor atual. */
   const send = async (
@@ -235,6 +246,24 @@ export function AdminScreen({
                   to="/admin/promocoes"
                 >
                   Abrir as promoções
+                </Link>
+              </li>
+            </ul>
+          </section>
+        )}
+        {newPlayer && (
+          <section className="ln-overdue" aria-labelledby="new-player-title">
+            <ul>
+              <li>
+                <span>
+                  <strong id="new-player-title">Contas de jogador</strong>
+                  <small>Crie o acesso de quem acabou de entrar.</small>
+                </span>
+                <Link
+                  className="small-action ln-chat-link"
+                  to="/admin/novo-jogador"
+                >
+                  Criar conta de jogador
                 </Link>
               </li>
             </ul>
@@ -436,6 +465,9 @@ export function AdminScreen({
               />
             </label>
           </FormBox>
+          {itemEdit && (
+            <ItemEdit uid={uid} role={profile.role} items={data.items} />
+          )}
           <section className="dash-card">
             <h3>Atividades recentes</h3>
             {data.events.map((e) => (
@@ -449,6 +481,10 @@ export function AdminScreen({
                       cancel: "Cancelamento",
                       mission_close: "Missão encerrada",
                       absence_fix: "Falta corrigida",
+                      mission_reschedule: "Contrato remarcado",
+                      reschedule_cancel: "Reserva cancelada após remarcação",
+                      reward_fix: "Recompensa corrigida",
+                      item_edit: "Nome ou preço alterado",
                       level_up: "Evolução",
                       buy: "Compra",
                       purchase_refund: "Compra devolvida",

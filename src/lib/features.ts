@@ -14,7 +14,11 @@ export type Feature =
   | "contract_chat"
   | "support"
   | "promotions"
-  | "chat_complaints";
+  | "chat_complaints"
+  | "reschedule"
+  | "reward_fix"
+  | "gm_no_overlap"
+  | "item_edit";
 type Result = { data?: unknown; error: unknown };
 
 /** Só `true` liga. Banco sem a função, erro ou resposta estranha: desligada. */

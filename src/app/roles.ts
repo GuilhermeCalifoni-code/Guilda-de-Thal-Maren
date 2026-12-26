@@ -96,7 +96,7 @@ export const sections: Section[] = [
     min: 3,
   },
 ];
-/** Páginas abertas a todos, fora do menu principal. */
+/** Páginas fora do menu principal; sem `min`, abertas a todos. */
 export const openSections: Section[] = [
   {
     id: "credits",
@@ -127,5 +127,12 @@ export const openSections: Section[] = [
     label: "Promoções",
     icon: "shield",
     desc: "Descontos com prazo no mercado.",
+  },
+  {
+    id: "new_player",
+    label: "Criar conta de jogador",
+    icon: "users",
+    desc: "Conta nova, só de jogador.",
+    min: 2,
   },
 ];

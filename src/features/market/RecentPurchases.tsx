@@ -3,7 +3,7 @@ import { Button, ConfirmDialog } from "../../components/ui";
 import { RecordError } from "../../components/ui/LanternaRecords";
 import { formatContractDate, money } from "../../lib/format";
 import { useLanternaAction } from "../../lib/lanternaActions";
-import { recentPurchases, refundState } from "../../lib/ledger";
+import { purchaseName, recentPurchases, refundState } from "../../lib/ledger";
 import { useFeature, usePurchases } from "../../lib/queries";
 import type { Char, Item, Purchase } from "../../lib/types";
 
@@ -35,8 +35,7 @@ export function RecentPurchases({
     return () => window.clearInterval(timer);
   }, [enabled]);
   const list = recentPurchases((query.data ?? []) as Purchase[], enabled, now);
-  const nameOf = (p: Purchase) =>
-    items.find((item) => item.id === p.item_id)?.name || "Item";
+  const nameOf = (p: Purchase) => purchaseName(p, items) || "Item";
   async function refund(p: Purchase) {
     setSending(p.id);
     const done = await run(

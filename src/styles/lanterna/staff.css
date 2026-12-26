@@ -404,3 +404,75 @@
     font-size: 22px;
   }
 }
+/* Ciclo 17: remarcação, correção de recompensa, nome e preço, conta de jogador. */
+.ln-shell.game-world .dash-content .ln-manage {
+  position: relative;
+  min-width: 0;
+  margin: 24px 0;
+  padding: 20px 0;
+  background: none;
+  border: 0;
+  border-block: 1px solid var(--ln-line-strong);
+  border-radius: 0;
+  box-shadow: none;
+}
+.ln-shell.game-world .dash-content .ln-manage > h3 {
+  font: 600 22px/1.25 var(--ln-display);
+  color: var(--ln-text);
+}
+.ln-shell .ln-manage::before {
+  content: "";
+  position: absolute;
+  top: -5px;
+  left: 4px;
+  width: 9px;
+  height: 9px;
+  background: var(--ln-brass);
+  transform: rotate(45deg);
+}
+.ln-shell.game-world .dash-content .ln-manage :is(h3, label, p) {
+  overflow-wrap: anywhere;
+}
+.ln-shell .ln-manage form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.ln-shell.game-world .dash-content .ln-manage :is(p, .ln-reason) {
+  margin: 0;
+}
+.ln-shell.game-world .dash-content .ln-manage .ln-reason small {
+  display: block;
+  margin-top: 6px;
+  font: 400 15px/1.4 var(--ln-body);
+  color: var(--ln-muted);
+}
+.ln-shell .ln-manage [aria-disabled="true"] {
+  cursor: progress;
+}
+.ln-shell .ln-rescheduled {
+  min-width: 0;
+  margin: 8px 0;
+  padding-left: 12px;
+  border-left: 2px solid var(--ln-brass);
+}
+.ln-shell.game-world .dash-content .ln-rescheduled p,
+.ln-shell.game-world .dash-content .ln-fixed-date p {
+  margin: 0;
+  font: 400 16px/1.45 var(--ln-body);
+  color: var(--ln-text-2);
+  overflow-wrap: anywhere;
+}
+.ln-shell .ln-fixed-date {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+  min-width: 0;
+}
+.ln-ui-dialog .ln-date-change {
+  font-size: 18px;
+}
+.ln-shell .ln-new-player-done {
+  padding: 12px 0;
+  border-block: 1px solid var(--ln-line-strong);
+  color: var(--ln-ok-text);
+}

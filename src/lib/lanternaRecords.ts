@@ -93,6 +93,7 @@ type NoticeKind = {
   contract: boolean;
   link?: string;
   path?: string;
+  hash?: string;
 };
 export const noticeKinds: Record<string, NoticeKind> = {
   reservation: {
@@ -161,6 +162,31 @@ const unknownNotice: NoticeKind = {
 };
 export const noticeKind = (kind: string): NoticeKind =>
   Object.hasOwn(noticeKinds, kind) ? noticeKinds[kind] : unknownNotice;
+/**
+ * O servidor usa os tipos que já existiam para a remarcação e a correção de recompensa; quem
+ * as distingue é o texto fixo, conferido com o tipo e com a data ou o valor que vem depois.
+ */
+export function noticeView(note: Notice): NoticeKind {
+  const kind = noticeKind(note.kind);
+  if (
+    note.kind === "notice" &&
+    /^O (seu )?contrato .+ foi remarcado de \d{2}\/\d{2}\/\d{4}/s.test(
+      note.message,
+    )
+  )
+    return { ...kind, title: "Contrato remarcado" };
+  if (
+    note.kind === "reward" &&
+    /^A recompensa de .+ foi corrigida de \d+ PEG/s.test(note.message)
+  )
+    return {
+      ...kind,
+      title: "Recompensa corrigida",
+      link: "Ver o extrato",
+      hash: "#extrato",
+    };
+  return kind;
+}
 export function groupNotices(notices: Notice[], now = new Date()) {
   const groups: Record<string, Notice[]> = {
     Hoje: [],

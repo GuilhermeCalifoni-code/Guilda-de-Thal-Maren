@@ -215,6 +215,14 @@ export function useTermsAccess(scope: Scope) {
     (scope.role === "super_admin" && "terms" in (data as object))
   );
 }
+/**
+ * O ADM cria conta de jogador depois da entrega do ciclo 17. Isso não tem interruptor: a
+ * presença das chaves do ciclo mostra que ela chegou ao servidor.
+ */
+export function useManageDelivered(scope: Scope, ask = true) {
+  const { data } = useFeatures(scope, ask);
+  return data === undefined ? undefined : "item_edit" in (data as object);
+}
 /** Horas antes da sessão em que termina o prazo de cancelamento. */
 export const useCancelHours = (scope: Scope) =>
   cancelHoursOf(useFeatures(scope).data);

@@ -10,7 +10,7 @@ import { useFeature, useNotifications } from "../../lib/queries";
 import { noticeTopic, supportPath } from "../../lib/messages";
 import { useLanternaAction } from "../../lib/lanternaActions";
 import { relativeTime, plural } from "../../lib/format";
-import { groupNotices, noticeKind } from "../../lib/lanternaRecords";
+import { groupNotices, noticeView } from "../../lib/lanternaRecords";
 import type { Notice } from "../../lib/types";
 export function NotificationsScreen({
   uid,
@@ -78,7 +78,7 @@ export function NotificationsScreen({
             <section key={group}>
               <h2>{group}</h2>
               {notes.map((note) => {
-                const kind = noticeKind(note.kind);
+                const kind = noticeView(note);
                 return (
                   <article
                     key={note.id}
@@ -120,7 +120,7 @@ export function NotificationsScreen({
                             encodeURIComponent(note.target_id) +
                             (chat && noticeTopic(note) === "chat"
                               ? "#conversa"
-                              : "")
+                              : (kind.hash ?? ""))
                           }
                         >
                           {chat && noticeTopic(note) === "chat"
