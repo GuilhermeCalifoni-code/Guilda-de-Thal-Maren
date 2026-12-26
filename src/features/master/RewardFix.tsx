@@ -3,6 +3,7 @@ import { ConfirmDialog } from "../../components/ui";
 import { Select } from "../../components/portal";
 import { attendanceText } from "../../lib/attendance";
 import {
+  coinField,
   coins,
   rewardDiff,
   rewardProblem,
@@ -29,8 +30,8 @@ export function RewardFix({
 }) {
   const { busy, error, setError, run } = useManageAction(uid, role);
   const [chosen, setChosen] = useState(""),
-    // Nulo: os campos mostram o valor atual.
-    [typed, setTyped] = useState<Omit<RewardDraft, "reason"> | null>(null),
+    // Só o campo tocado: o outro segue o valor atual, mesmo que outra pessoa o mude.
+    [typed, setTyped] = useState<Partial<Omit<RewardDraft, "reason">>>({}),
     [reason, setReason] = useState(""),
     // A reserva guardada é a que a tela mostrava ao abrir o resumo.
     [asking, setAsking] = useState<{
@@ -39,15 +40,16 @@ export function RewardFix({
       gold: number;
     } | null>(null);
   const current = attended.find((r) => r.id === chosen) ?? attended[0],
-    values = typed ?? {
+    values = {
       peg: String(current.peg_awarded),
-      gold: String(current.gold_awarded_cp / 100),
+      gold: coinField(current.gold_awarded_cp),
+      ...typed,
     };
   const name = (r: Reservation) =>
     characters.find((c) => c.id === r.character_id)?.name || "Aventureiro";
-  const type = (change: Partial<typeof values>) => {
+  const type = (change: typeof typed) => {
     setChosen(current.id);
-    setTyped({ ...values, ...change });
+    setTyped({ ...typed, ...change });
   };
   return (
     <>
@@ -80,7 +82,9 @@ export function RewardFix({
             onChange={(id) => {
               if (busy) return;
               setChosen(id);
-              setTyped(null);
+              setTyped({});
+              // O motivo é lido pelo jogador: não passa de um para outro.
+              setReason("");
               setError("");
             }}
             options={attended.map((r) => [r.id, name(r)])}
@@ -104,10 +108,8 @@ export function RewardFix({
           <label>
             Novo ouro (PO)
             <input
-              type="number"
-              min={0}
-              max={1000000}
-              step=".01"
+              inputMode="decimal"
+              autoComplete="off"
               required
               value={values.gold}
               onChange={(e) => type({ gold: e.target.value })}
@@ -140,7 +142,7 @@ export function RewardFix({
               "Recompensa corrigida.",
             ).then((done) => {
               if (!done) return;
-              setTyped(null);
+              setTyped({});
               setReason("");
             });
           }}

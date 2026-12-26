@@ -2,7 +2,7 @@ import { useState } from "react";
 import { ConfirmDialog } from "../../components/ui";
 import { Select } from "../../components/portal";
 import { money } from "../../lib/format";
-import { coins, itemProblem } from "../../lib/manage";
+import { coinField, coins, itemProblem } from "../../lib/manage";
 import type { Item } from "../../lib/types";
 import { useManageAction } from "../../lib/useManageAction";
 import { ManageForm } from "../master/ManageForm";
@@ -19,8 +19,8 @@ export function ItemEdit({
 }) {
   const { busy, error, setError, run } = useManageAction(uid, role);
   const [chosen, setChosen] = useState(""),
-    // Nulo: os campos mostram o valor atual.
-    [typed, setTyped] = useState<{ name: string; price: string } | null>(null),
+    // Só o campo tocado: o outro segue o valor atual, mesmo que outra pessoa o mude.
+    [typed, setTyped] = useState<{ name?: string; price?: string }>({}),
     // O item guardado é o que a tela mostrava ao abrir o resumo.
     [asking, setAsking] = useState<{
       from: Item;
@@ -29,13 +29,14 @@ export function ItemEdit({
     } | null>(null);
   const item = items.find((i) => i.id === chosen) ?? items[0];
   if (!item) return null;
-  const values = typed ?? {
+  const values = {
     name: item.name,
-    price: String(item.price_cp / 100),
+    price: coinField(item.price_cp),
+    ...typed,
   };
-  const type = (change: Partial<typeof values>) => {
+  const type = (change: typeof typed) => {
     setChosen(item.id);
-    setTyped({ ...values, ...change });
+    setTyped({ ...typed, ...change });
   };
   return (
     <>
@@ -65,7 +66,7 @@ export function ItemEdit({
             onChange={(id) => {
               if (busy) return;
               setChosen(id);
-              setTyped(null);
+              setTyped({});
               setError("");
             }}
             options={items.map((i) => [i.id, i.name])}
@@ -86,10 +87,8 @@ export function ItemEdit({
         <label>
           Novo preço (PO)
           <input
-            type="number"
-            min=".01"
-            max={1000000}
-            step=".01"
+            inputMode="decimal"
+            autoComplete="off"
             required
             value={values.price}
             onChange={(e) => type({ price: e.target.value })}
@@ -114,7 +113,7 @@ export function ItemEdit({
                 expected_price_cp: asking.from.price_cp,
               },
               "Item atualizado.",
-            ).then((done) => done && setTyped(null));
+            ).then((done) => done && setTyped({}));
           }}
         >
           <ul className="ln-staff-summary">

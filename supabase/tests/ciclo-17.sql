@@ -1,5 +1,5 @@
 -- Ciclo 17, regras do mestre e da administração: executar em banco local/de teste com a migração
--- 20270104120000 aplicada (psql -v ON_ERROR_STOP=1 -f ...). Não executar em produção.
+-- 20261226011359 aplicada (psql -v ON_ERROR_STOP=1 -f ...). Não executar em produção.
 -- Contas e textos fictícios; tudo é revertido no fim. As corridas entre duas conexões não cabem
 -- numa transação só: aqui se confere a trava de cada caso pelo resultado do segundo envio.
 begin;

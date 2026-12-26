@@ -105,3 +105,20 @@ test("conta de jogador: rota do ADM, e a Gestão de acessos segue do Super ADM",
   assert.equal(min(openSections, "new_player"), rank.admin);
   assert.equal(min(sections, "accounts"), rank.super_admin);
 });
+
+test("Ouro digitado: vírgula ou ponto, até duas casas, e nada ambíguo", async () => {
+  const { coins, coinField } = await import("../src/lib/manage.ts");
+  assert.equal(coins("12,5"), 1250);
+  assert.equal(coins(" 12.50 "), 1250);
+  assert.equal(coins("0"), 0);
+  for (const bad of ["1.000", "1.234,56", "-5", "1e3", "12,", "12,555", "", "abc"])
+    assert.equal(coins(bad), null, bad);
+  for (const cp of [0, 1, 777, 1250, 100000000]) assert.equal(coins(coinField(cp)), cp);
+});
+test("Remarcar para mais de 1 ano é recusado antes de confirmar", async () => {
+  const { rescheduleProblem } = await import("../src/lib/manage.ts");
+  const now = Date.parse("2026-12-26T12:00:00Z"),
+    mission = { starts_at: "2027-01-10T21:00:00Z" };
+  assert.match(rescheduleProblem(mission, "2027-12-27T09:00", "x", now), /no máximo daqui a 1 ano/);
+  assert.equal(rescheduleProblem(mission, "2027-12-26T08:00", "x", now), "");
+});

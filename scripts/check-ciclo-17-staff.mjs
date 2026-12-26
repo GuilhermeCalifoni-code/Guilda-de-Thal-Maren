@@ -281,7 +281,10 @@ try {
       await assertViewport(page, "recompensa " + width);
       await shot(page, form, "recompensa-" + width);
       await who.selectOption({ label: "Ayla" });
-      await gold.fill("25.5");
+      // O jogador lê o motivo: ele não passa de um personagem para outro.
+      await expect(reason).toHaveValue("");
+      await gold.fill("25,5");
+      await reason.fill("Ouro lançado a menos.");
       await send.click();
       await confirm.evaluate(twice);
       await expect(form).toContainText("Presente · 2 PEG · 25,5 PO");
@@ -296,7 +299,7 @@ try {
       const before = await name.inputValue();
       await expect(form).toContainText("Hoje: " + before);
       await name.fill("Lanterna do Farol");
-      await price.fill("12.5");
+      await price.fill("12,5");
       await accessible(page, ".ln-manage");
       await assertViewport(page, "item " + width);
       await shot(page, form, "item-" + width);

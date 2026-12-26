@@ -7,11 +7,16 @@ export const REASON_LIMIT = 300;
 const DAY = 86400000;
 const reasonProblem = (reason: string) =>
   reason.trim() ? "" : "Informe o motivo.";
-/** Centavos de ouro de um campo em PO; nulo se não for um número. */
+/**
+ * Centavos de ouro de um campo em PO, com vírgula ou ponto e até duas casas; nulo se não der
+ * para ter certeza do valor, como em "1.000".
+ */
 export const coins = (po: string): number | null =>
-  po.trim() && Number.isFinite(Number(po))
-    ? Math.round(Number(po) * 100)
+  /^\d+([.,]\d{1,2})?$/.test(po.trim())
+    ? Math.round(Number(po.trim().replace(",", ".")) * 100)
     : null;
+/** O valor atual como a pessoa digitaria: "12,5". */
+export const coinField = (cp: number) => String(cp / 100).replace(".", ",");
 
 /** O primeiro problema da remarcação, ou nada. O servidor confere de novo. */
 export function rescheduleProblem(
@@ -27,6 +32,10 @@ export function rescheduleProblem(
     return "O contrato já está marcado para essa data.";
   if (next < now + DAY)
     return "A nova data precisa ser daqui a pelo menos 24 horas.";
+  const limit = new Date(now);
+  limit.setUTCFullYear(limit.getUTCFullYear() + 1);
+  if (next > limit.getTime())
+    return "A nova data pode ser no máximo daqui a 1 ano.";
   return reasonProblem(reason);
 }
 
@@ -90,7 +99,7 @@ export function rewardProblem(
   if (!d.peg || !Number.isInteger(peg) || peg < 0 || peg > difficulty)
     return `O PEG deste contrato vai de 0 a ${difficulty}.`;
   if (gold === null || gold < 0 || gold > 100000000)
-    return "O ouro vai de 0 a 1.000.000 PO.";
+    return "O ouro vai de 0 a 1.000.000 PO. Escreva sem ponto de milhar, como 1250,5.";
   if (peg === current.peg_awarded && gold === current.gold_awarded_cp)
     return "A recompensa já é essa.";
   return reasonProblem(d.reason);
@@ -119,7 +128,7 @@ export function itemProblem(
   if (!name.trim() || name.trim().length > 100)
     return "Informe o nome, com até 100 caracteres.";
   if (cp === null || cp < 1 || cp > 100000000)
-    return "O preço vai de 0,01 a 1.000.000 PO.";
+    return "O preço vai de 0,01 a 1.000.000 PO. Escreva sem ponto de milhar, como 1250,5.";
   return name.trim() === item.name && cp === item.price_cp
     ? "O item já tem esse nome e esse preço."
     : "";

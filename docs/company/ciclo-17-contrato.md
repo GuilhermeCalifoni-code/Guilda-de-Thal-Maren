@@ -1,6 +1,6 @@
 # Ciclo 17: contrato entre servidor e telas
 
-Servidor em `supabase/migrations/20270104120000_guild_ciclo17_mestre.sql`, ainda não aplicado. Tudo desligado por padrão. A tela só oferece a ação com `useFeature(scope, "<interruptor>")`. Chamada: `guildRpc(ação, campos)`; erros vêm prontos para mostrar.
+Servidor em `supabase/migrations/20261226011359_guild_ciclo17_mestre.sql`, ainda não aplicado. Tudo desligado por padrão. A tela só oferece a ação com `useFeature(scope, "<interruptor>")`. Chamada: `guildRpc(ação, campos)`; erros vêm prontos para mostrar.
 
 Cenários de teste: `c17_gm`, `c17_admin`, `c17_super_admin`, `c17_player` (interruptores ligados) e `c17_no_migration`.
 
