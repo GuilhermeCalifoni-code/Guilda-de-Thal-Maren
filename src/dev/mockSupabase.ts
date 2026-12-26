@@ -18,6 +18,7 @@ export function createMockSupabase() {
     scenario === "c9_gm" ||
     scenario === "c11_gm" ||
     scenario === "c16_gm" ||
+    scenario === "c17_gm" ||
     ["r4_gm", "r4_gm_reward", "r4_gm_no_credits", "r4_gm_past_due"].includes(
       scenario,
     )
@@ -35,11 +36,13 @@ export function createMockSupabase() {
             "c11_admin",
             "c11_admin_party",
             "prod_admin",
+            "c17_admin",
           ].includes(scenario)
         ? "admin"
         : scenario === "super_admin" ||
             scenario === "r3_super_admin" ||
             scenario === "c8_super_admin" ||
+            scenario === "c17_super_admin" ||
             scenario.startsWith("c4_super")
           ? "super_admin"
           : "player";
@@ -922,6 +925,105 @@ export function createMockSupabase() {
         created_at: date(-1),
       });
   }
+  // Ciclo 17: contratos com inscritos e fila, um encerrado com recompensa e a reserva remarcada
+  // do jogador, paga com crédito do mês passado.
+  if (scenario.startsWith("c17_")) {
+    const lastMonth = currentCycle(
+      Date.parse(currentCycle() + "T12:00:00Z") - 5 * 86400000,
+    );
+    const enroll = (n: number, name: string, extra: Row = {}) => {
+      const owner_id = "mock-c17-" + n,
+        member = { id: owner_id, display_name: "Jogador " + n, role: "player" };
+      members.push(member);
+      rows.profiles.push({ ...member, created_at: date(-20) });
+      rows.guild_subscriptions.push(newSubscription(owner_id));
+      rows.guild_characters.push({
+        ...character(owner_id + "-char", name, 2, "approved", owner_id),
+        ...extra,
+      });
+      return { owner_id, character_id: owner_id + "-char" };
+    };
+    const booking = (id: string, mission_id: string, who: Row, extra: Row) =>
+      rows.guild_reservations.push({
+        id,
+        mission_id,
+        ...who,
+        cycle: currentCycle(),
+        spent: true,
+        status: "reserved",
+        peg_awarded: 0,
+        gold_awarded_cp: 0,
+        ...extra,
+      });
+    const gm_id = role === "gm" ? uid : missions[0].gm_id;
+    const booked: Row = {
+      ...mission("mock-c17-booked", "O Farol sem Chama", 2, 3, 2),
+      gm_id,
+      capacity: 2,
+      booked: 2,
+    };
+    const other: Row = {
+      ...mission("mock-c17-other", "A Ponte dos Ossos", 2, 6, 2),
+      gm_id,
+      booked: 0,
+    };
+    const closed: Row = {
+      ...mission("mock-c17-closed", "O Selo Partido", 2, -3, 2),
+      gm_id,
+      booked: 3,
+      status: "closed",
+    };
+    missions.push(booked, other, closed);
+    const ayla = enroll(1, "Ayla", { level: 2, peg: 7, gold_cp: 6000 }),
+      bento = enroll(2, "Bento", { level: 1, peg: 5, gold_cp: 1000 }),
+      caetana = enroll(3, "Caetana");
+    booking("mock-c17-res-1", booked.id, ayla, {});
+    booking("mock-c17-res-2", booked.id, bento, { cycle: lastMonth });
+    rows.guild_waitlist.push({
+      id: "mock-c17-wait",
+      mission_id: booked.id,
+      ...caetana,
+      status: "waiting",
+      created_at: date(-1),
+    });
+    const attended = { status: "attended", peg_awarded: 2 };
+    booking("mock-c17-done-1", closed.id, ayla, {
+      ...attended,
+      gold_awarded_cp: 5000,
+    });
+    booking("mock-c17-done-2", closed.id, bento, {
+      ...attended,
+      gold_awarded_cp: 5000,
+    });
+    booking("mock-c17-done-3", closed.id, caetana, {
+      status: "absent",
+      absent_at: date(-3),
+    });
+    rows.guild_reports.push({
+      mission_id: closed.id,
+      result: "Sucesso",
+      narrative: "O selo foi recomposto antes do amanhecer.",
+      author_id: gm_id,
+      created_at: date(-3),
+    });
+    if (scenario === "c17_player") {
+      const moved: Row = {
+        ...mission("mock-c17-moved", "A Maré Remarcada", 2, 1, 2),
+        starts_at: new Date(today.getTime() + 5 * 3600000).toISOString(),
+        booked: 1,
+        rescheduled_at: date(-1),
+        rescheduled_from: date(-1),
+        reschedule_reason: "O mestre precisou viajar.",
+      };
+      missions.push(moved);
+      booking(
+        "mock-c17-res-moved",
+        moved.id,
+        { owner_id: uid, character_id: characters[0].id },
+        { cycle: lastMonth, rescheduled_at: date(-1) },
+      );
+    }
+  }
   // Ciclo 6: mirrors the balance triggers. Every change of gold or PEG goes through here.
   let ledgerId = 0;
   const changeBalance = (
@@ -931,6 +1033,7 @@ export function createMockSupabase() {
     points = 0,
     reference_id: string | null = null,
     created_at = new Date().toISOString(),
+    note: string | null = null,
   ) => {
     if (!gold && !points) return;
     c.gold_cp += gold;
@@ -945,6 +1048,7 @@ export function createMockSupabase() {
       peg_delta: points,
       peg_balance: c.peg,
       reference_id,
+      note,
       created_at,
     });
   };
@@ -988,6 +1092,9 @@ export function createMockSupabase() {
   // Banco ainda sem a migração do ciclo 11. Nos demais c11_*, conversa, chamados e denúncia
   // ligados. c11_admin_party: o ADM tem reserva na conversa denunciada.
   const noComplaints = noPromotions || scenario === "c11_no_migration";
+  // Banco ainda sem a migração do ciclo 17. Nos demais c17_*, os quatro interruptores ligados.
+  const noManage = noComplaints || scenario === "c17_no_migration";
+  const manageOn = scenario.startsWith("c17_");
   const features: Record<string, boolean> = {
     purchase_refund:
       scenario.startsWith("c6_refund_on") ||
@@ -1013,6 +1120,14 @@ export function createMockSupabase() {
         }),
     ...(noPromotions ? {} : { promotions: promotionsOn }),
     ...(noComplaints ? {} : { chat_complaints: scenario.startsWith("c11_") || production }),
+    ...(noManage
+      ? {}
+      : {
+          reschedule: manageOn,
+          reward_fix: manageOn,
+          gm_no_overlap: manageOn,
+          item_edit: manageOn,
+        }),
   };
   const cancelHours = features.cancel_24h ? 24 : 48;
   if (scenario.startsWith("c6_")) {
@@ -1486,6 +1601,17 @@ export function createMockSupabase() {
     r.spent ??= true;
     r.cycle ??= currentCycle();
     if (!noPlayer) r.withdrawn_at ??= null;
+    if (!noManage) r.rescheduled_at ??= null;
+  }
+  if (!noManage) {
+    for (const m of missions) {
+      m.rescheduled_at ??= null;
+      m.rescheduled_from ??= null;
+      m.reschedule_reason ??= null;
+    }
+    for (const p of rows.guild_purchases)
+      p.item_name ??=
+        rows.guild_items.find((i) => i.id === p.item_id)?.name ?? null;
   }
   const room = {
     open: scenario !== "closed",
@@ -1844,10 +1970,21 @@ export function createMockSupabase() {
         // Courtesy left over from a former staff member is not a paid plan.
         (s.plan === "lendario" && s.provider === "staff") ||
         rows.guild_credits.some(
-          (c) => c.owner_id === s.owner_id && c.cycle === cycle,
+          (c) =>
+            c.owner_id === s.owner_id && c.cycle === cycle && !c.refund_only,
         )
       )
         continue;
+      // A row born from a refund does not replace the plan's credits: they add up.
+      const returned = rows.guild_credits.find(
+        (c) => c.owner_id === s.owner_id && c.cycle === cycle,
+      );
+      if (returned) {
+        returned.balance += plan.credits ?? 0;
+        returned.unlimited = plan.credits === null;
+        returned.refund_only = false;
+        continue;
+      }
       rows.guild_credits.push({
         owner_id: s.owner_id,
         cycle,
@@ -1884,6 +2021,71 @@ export function createMockSupabase() {
       (row) => row.owner_id === r.owner_id && row.cycle === r.cycle,
     );
     if (credits && r.spent && r.cycle === currentCycle()) credits.balance++;
+  };
+  /** Mirrors guild_reservation_rescheduled: a credit from another month comes back in this one. */
+  const refundRescheduled = (r: Row) => {
+    if (!r.rescheduled_at || !r.spent || r.cycle === currentCycle()) return;
+    grantCredits(r.owner_id);
+    const cycle = currentCycle(),
+      credits = rows.guild_credits.find(
+        (row) => row.owner_id === r.owner_id && row.cycle === cycle,
+      );
+    if (!credits)
+      rows.guild_credits.push({
+        owner_id: r.owner_id,
+        cycle,
+        balance: 1,
+        unlimited: false,
+        refund_only: true,
+      });
+    else if (!credits.unlimited) credits.balance++;
+  };
+  const shortTitle = (title: string) =>
+    title.length > 60 ? title.slice(0, 59) + "…" : title;
+  const whenText = (value: unknown) =>
+    new Intl.DateTimeFormat("pt-BR", {
+      timeZone: "America/Sao_Paulo",
+      day: "2-digit",
+      month: "2-digit",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23",
+    })
+      .format(new Date(String(value)))
+      .replace(/,? /, " às ");
+  const goldText = (cp: number) => (cp / 100).toLocaleString("pt-BR") + " PO";
+  /** Mirrors private.guild_mission_schedule; `old` is the contract before the change. */
+  const scheduleError = (m: Row, old?: Row, rescheduling = false) => {
+    const start = Date.parse(m.starts_at),
+      end = start + m.duration_minutes * 60000,
+      from = old ? Date.parse(old.starts_at) : NaN,
+      to = old ? from + old.duration_minutes * 60000 : NaN;
+    if (
+      old &&
+      !rescheduling &&
+      start !== from &&
+      features.reschedule &&
+      [
+        ...rows.guild_reservations.filter((r) => r.status === "reserved"),
+        ...rows.guild_waitlist.filter((w) => w.status === "waiting"),
+      ].some((x) => x.mission_id === old.id)
+    )
+      return "Este contrato tem inscritos ou gente na fila. Para mudar a data, use a remarcação, que avisa a todos.";
+    if (!features.gm_no_overlap || (start >= from && end <= to)) return null;
+    const other = missions
+      .filter(
+        (x) =>
+          x.id !== old?.id &&
+          x.gm_id === m.gm_id &&
+          x.status === "open" &&
+          Date.parse(x.starts_at) < end &&
+          start < Date.parse(x.starts_at) + x.duration_minutes * 60000,
+      )
+      .sort((x, y) => Date.parse(x.starts_at) - Date.parse(y.starts_at))[0];
+    return other
+      ? `${m.gm_id === uid ? "Você" : "O mestre deste contrato"} já mestra ${other.title} nesse horário (${whenText(other.starts_at)}). Escolha outra data ou hora.`
+      : null;
   };
   const notFound = "Registro não encontrado ou acesso não autorizado";
   const ownCharacter = (id: unknown) =>
@@ -1944,6 +2146,13 @@ export function createMockSupabase() {
     ];
   if (!noPromotions)
     actionsOf.guild_promotion = ["promotion_create", "promotion_end"];
+  if (!noManage)
+    actionsOf.guild_manage = [
+      "mission_reschedule",
+      "reschedule_cancel",
+      "reward_fix",
+      "item_edit",
+    ];
   const clone = (data: any) => structuredClone(data);
   // Ciclo 10: mirrors private.guild_promotion_percent and the price of "buy".
   const closesAt = (x: Row) => Date.parse(x.ended_at ?? x.ends_at);
@@ -2849,6 +3058,7 @@ export function createMockSupabase() {
           character_id: character.id,
           item_id: item.id,
           price_cp: cost,
+          ...(noManage ? {} : { item_name: item.name }),
           client_key: b.key ?? null,
           created_at: new Date().toISOString(),
           ...(noLedger
@@ -3122,7 +3332,10 @@ export function createMockSupabase() {
             b.owner_id,
             `A administração ajustou seus créditos deste mês. Agora você tem ${creditText(values)}.`,
           );
-        if (current) Object.assign(current, values);
+        if (current) {
+          Object.assign(current, values);
+          if (current.refund_only) current.refund_only = false;
+        }
         else
           rows.guild_credits.push({ owner_id: b.owner_id, cycle, ...values });
         return done(b.owner_id);
@@ -3164,12 +3377,215 @@ export function createMockSupabase() {
         item.discount = Number(b.discount);
         return done(item.id);
       }
+      if (name === "guild_manage") {
+        const feature = ({
+          mission_reschedule: "reschedule",
+          reward_fix: "reward_fix",
+          item_edit: "item_edit",
+        } as Row)[String(a)];
+        if (feature && !features[feature]) return reject(notAvailable);
+        if (["reward_fix", "item_edit"].includes(String(a)) && !isAdmin())
+          return reject(adminOnly);
+        const why = String(b.reason ?? "").trim();
+        if (
+          ["mission_reschedule", "reward_fix"].includes(String(a)) &&
+          !text(why, 300)
+        )
+          return reject("Informe o motivo, com até 300 caracteres");
+        if (a === "mission_reschedule") {
+          const m = missions.find((x) => x.id === b.mission_id);
+          if (!m || !(isAdmin() || (role === "gm" && m.gm_id === uid)))
+            return reject("Só o mestre do contrato e a administração remarcam");
+          if (m.status !== "open")
+            return reject("Este contrato já foi encerrado ou cancelado");
+          if (!future(m.starts_at))
+            return reject("A sessão já começou: não dá mais para remarcar");
+          if (Date.parse(b.expected_starts_at) !== Date.parse(m.starts_at))
+            return reject(
+              "A data mudou enquanto você editava. Confira a atual e tente de novo.",
+            );
+          const next = Date.parse(b.starts_at);
+          if (!Number.isFinite(next)) return reject("Informe a nova data");
+          if (next === Date.parse(m.starts_at))
+            return reject("O contrato já está marcado para essa data");
+          if (next < Date.now() + 86400000)
+            return reject("A nova data precisa ser daqui a pelo menos 24 horas");
+          const before = m.starts_at,
+            starts_at = new Date(next).toISOString(),
+            now = new Date().toISOString();
+          const busy = scheduleError({ ...m, starts_at }, m, true);
+          if (busy) return reject(busy);
+          Object.assign(m, {
+            starts_at,
+            rescheduled_at: now,
+            rescheduled_from: before,
+            reschedule_reason: why,
+          });
+          const change = `de ${whenText(before)} para ${whenText(starts_at)}.`,
+            title = shortTitle(m.title);
+          const booked = rows.guild_reservations.filter(
+              (r) => r.mission_id === m.id && r.status === "reserved",
+            ),
+            waiting = rows.guild_waitlist.filter(
+              (w) => w.mission_id === m.id && w.status === "waiting",
+            );
+          for (const r of booked) {
+            r.rescheduled_at = now;
+            notify(
+              r.owner_id,
+              "notice",
+              clip(
+                `O contrato ${title} foi remarcado ${change} Você pode cancelar até o início${r.spent ? ", e o crédito volta" : ""}. Motivo: ${why}`,
+              ),
+              m.id,
+            );
+          }
+          for (const w of waiting)
+            notify(
+              w.owner_id,
+              "notice",
+              clip(
+                `O contrato ${title}, em que você espera vaga, foi remarcado ${change} Motivo: ${why}`,
+              ),
+              m.id,
+            );
+          for (const owner of new Set(
+            [...booked, ...waiting].map((x) => x.owner_id),
+          )) {
+            const clash = overlap(m, owner);
+            if (clash)
+              notify(
+                owner,
+                "notice",
+                clip(
+                  `Atenção: a nova data de ${title} bate com outra mesa sua. ${clash}.`,
+                ),
+                m.id,
+              );
+          }
+          if (m.gm_id !== uid)
+            notify(
+              m.gm_id,
+              "notice",
+              clip(
+                `O seu contrato ${title} foi remarcado ${change} A mudança foi feita pela administração. Motivo: ${why}`,
+              ),
+              m.id,
+            );
+          return done(
+            m.id,
+            `De ${whenText(before)} para ${whenText(starts_at)}. Motivo: ${why}`,
+          );
+        }
+        if (a === "reschedule_cancel") {
+          const r = rows.guild_reservations.find(
+              (x) => x.id === b.reservation_id && x.owner_id === uid,
+            ),
+            m = missions.find((x) => x.id === r?.mission_id);
+          if (!r || !m) return reject("Reserva não encontrada");
+          if (r.status !== "reserved" || m.status !== "open")
+            return reject("Esta reserva não está mais ativa");
+          if (!r.rescheduled_at)
+            return reject(
+              "Este contrato não foi remarcado depois da sua reserva: vale o prazo normal de cancelamento",
+            );
+          if (!future(m.starts_at))
+            return reject("A sessão já começou: não dá mais para cancelar");
+          r.status = "canceled";
+          freeSeat(m);
+          refund(r);
+          refundRescheduled(r);
+          const result = done(r.id);
+          Object.assign(result.data, { refunded: r.spent });
+          return result;
+        }
+        if (a === "reward_fix") {
+          const r = rows.guild_reservations.find(
+            (x) => x.id === b.reservation_id,
+          );
+          if (!r) return reject("Reserva não encontrada");
+          if (r.owner_id === uid)
+            return reject(
+              "Você não pode corrigir a recompensa do próprio personagem",
+            );
+          const m = missions.find((x) => x.id === r.mission_id)!,
+            c = rows.guild_characters.find((x) => x.id === r.character_id)!;
+          if (m.status !== "closed")
+            return reject(
+              "Só dá para corrigir a recompensa de contrato encerrado",
+            );
+          if (r.status !== "attended")
+            return reject(
+              "Só quem esteve presente tem recompensa para corrigir",
+            );
+          if (
+            b.expected_peg !== r.peg_awarded ||
+            b.expected_gold_cp !== r.gold_awarded_cp
+          )
+            return reject(
+              "A recompensa mudou enquanto você editava. Confira o valor atual e tente de novo.",
+            );
+          if (!int(b.peg, 0, m.difficulty))
+            return reject(`O PEG deste contrato vai de 0 a ${m.difficulty}`);
+          if (!int(b.gold_cp, 0, 100000000))
+            return reject("O ouro vai de 0 a 1.000.000 PO");
+          const peg = Number(b.peg),
+            gold = Number(b.gold_cp),
+            points = peg - r.peg_awarded,
+            coins = gold - r.gold_awarded_cp;
+          if (!points && !coins) return reject("A recompensa já é essa");
+          if (c.gold_cp + coins < 0)
+            return reject(
+              `${c.name} já gastou parte desse ouro: tem ${goldText(c.gold_cp)}, e a correção tiraria ${goldText(-coins)}`,
+            );
+          if (c.peg + points < 0)
+            return reject(`A correção deixaria ${c.name} com PEG negativo`);
+          if (points < 0 && c.peg + points < pegByLevel[c.level - 1])
+            return reject(
+              `${c.name} já está no nível ${c.level}, que pede ${pegByLevel[c.level - 1]} PEG, e ficaria com ${c.peg + points}. O nível não desce, então esta correção não pode ser feita.`,
+            );
+          const change = `de ${r.peg_awarded} PEG e ${goldText(r.gold_awarded_cp)} para ${peg} PEG e ${goldText(gold)}. Motivo: ${why}`;
+          changeBalance(c, "ajuste", coins, points, m.id, undefined, why);
+          Object.assign(r, { peg_awarded: peg, gold_awarded_cp: gold });
+          notify(
+            r.owner_id,
+            "reward",
+            clip(
+              `A recompensa de ${shortTitle(m.title)} foi corrigida ${change}`,
+            ),
+            c.id,
+          );
+          return done(r.id, `Recompensa de ${c.name} ${change}`);
+        }
+        const item = rows.guild_items.find((x) => x.id === b.item_id);
+        if (!item) return reject("Item não encontrado");
+        if (
+          b.expected_name !== item.name ||
+          b.expected_price_cp !== item.price_cp
+        )
+          return reject(
+            "O item mudou enquanto você editava. Confira os valores atuais e tente de novo.",
+          );
+        if (!text(b.name, 100) || !int(b.price_cp, 1, 100000000))
+          return invalid();
+        const before = `${item.name}, ${goldText(item.price_cp)}`,
+          values = { name: b.name.trim(), price_cp: Number(b.price_cp) };
+        if (values.name === item.name && values.price_cp === item.price_cp)
+          return reject("O item já tem esse nome e esse preço");
+        Object.assign(item, values);
+        return done(
+          item.id,
+          `${before} → ${item.name}, ${goldText(item.price_cp)}`,
+        );
+      }
       if (a === "mission_create") {
         if (!isStaff()) return reject("Acesso restrito aos mestres");
         if (!future(b.starts_at)) return reject("Escolha uma data futura");
         if (!validLevel(b)) return reject(badLevel);
         const values = missionFields(b);
         if (!validMission(values)) return invalid();
+        const busy = scheduleError({ ...values, gm_id: uid });
+        if (busy) return reject(busy);
         const id = "mock-mission-new-" + ++sequence;
         missions.push({
           id,
@@ -3215,6 +3631,8 @@ export function createMockSupabase() {
                 : null;
           const values = missionFields({ ...b, session_level });
           if (!validMission(values)) return invalid();
+          const busy = scheduleError({ ...m, ...values }, m);
+          if (busy) return reject(busy);
           const ruleChanged =
             values.session_level !== (m.session_level ?? null) ||
             values.band !== m.band;
@@ -3993,6 +4411,10 @@ export function createMockSupabase() {
           return reject("A sessão já começou: não dá mais para desistir");
         if (Date.parse(m.starts_at) >= Date.now() + cancelHours * 3600000)
           return reject("Ainda dá tempo de cancelar com o crédito de volta");
+        if (r.rescheduled_at)
+          return reject(
+            "Este contrato foi remarcado: cancele a reserva, e o crédito volta",
+          );
         Object.assign(r, {
           status: "canceled",
           withdrawn_at: new Date().toISOString(),
@@ -4160,6 +4582,7 @@ export function createMockSupabase() {
         r.status = "canceled";
         freeSeat(m);
         refund(r);
+        refundRescheduled(r);
         return done(r.id);
       }
       return ok();
@@ -4181,9 +4604,17 @@ export function createMockSupabase() {
               ? "Cadastre o segundo fator no seu perfil para administrar a Guilda."
               : "Confirme o segundo fator para administrar a Guilda.",
           );
+        if (role !== "super_admin" && request?.action !== "create")
+          return refuse(
+            isAdmin()
+              ? "Acesso exclusivo do Super ADM."
+              : "Acesso exclusivo da administração.",
+          );
         if (request?.action === "create") {
-          if (!authorized() || role !== "super_admin")
+          if (!authorized() || !isAdmin())
             return reject("Acesso restrito", "42501");
+          if (role !== "super_admin" && request.role !== "player")
+            return refuse("O ADM cria só contas de jogador.");
           const name = String(request.display_name ?? "").trim();
           if (
             !name ||
@@ -4202,6 +4633,15 @@ export function createMockSupabase() {
           rows.guild_subscriptions.push(
             newSubscription(profile.id, profile.role),
           );
+          rows.account_admin_audit.push({
+            id: ++sequence,
+            actor_id: uid,
+            target_id: profile.id,
+            action: "create",
+            old_role: null,
+            new_role: null,
+            created_at: new Date().toISOString(),
+          });
           return ok({ ok: true, audit: true });
         }
         if (request?.action === "role_change") {

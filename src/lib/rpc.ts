@@ -23,6 +23,13 @@ const messageActions = [
 ];
 /** Ações do ciclo 10, das promoções do mercado. */
 const promotionActions = ["promotion_create", "promotion_end"];
+/** Ações do ciclo 17, do mestre e da administração. */
+const manageActions = [
+  "mission_reschedule",
+  "reschedule_cancel",
+  "reward_fix",
+  "item_edit",
+];
 export async function guildRpc(
   action: string,
   body: Record<string, unknown>,
@@ -31,6 +38,8 @@ export async function guildRpc(
   warning?: string;
   staffed?: boolean;
   until?: string;
+  /** Só em "reschedule_cancel": se havia crédito para devolver. */
+  refunded?: boolean;
 } | null> {
   if (!supabase) throw new Error("Banco indisponível.");
   const { data, error } = await supabase.rpc(
@@ -56,7 +65,9 @@ export async function guildRpc(
             ? "guild_message"
             : promotionActions.includes(action)
               ? "guild_promotion"
-              : "guild_action",
+              : manageActions.includes(action)
+                ? "guild_manage"
+                : "guild_action",
     { a: action, b: body },
   );
   if (error)
@@ -74,6 +85,7 @@ export async function guildRpc(
     warning?: string;
     staffed?: boolean;
     until?: string;
+    refunded?: boolean;
   } | null;
 }
 const affected: Record<string, (keyof Data | "ledger")[]> = {
@@ -127,6 +139,16 @@ const affected: Record<string, (keyof Data | "ledger")[]> = {
   rumor_review: ["rumors"],
   credit_set: ["credits", "notifications"],
   subscription_set: ["credits"],
+  mission_reschedule: ["missions", "reservations", "notifications"],
+  reschedule_cancel: [
+    "missions",
+    "reservations",
+    "credits",
+    "waitlist",
+    "notifications",
+  ],
+  reward_fix: ["reservations", "characters", "notifications", "ledger"],
+  item_edit: ["items"],
 };
 /** Leituras fora de `Data` que a ação muda, ou cuja recusa mostra que mudaram. */
 const alsoRead: Record<string, string[]> = {
@@ -142,6 +164,8 @@ const alsoRead: Record<string, string[]> = {
   item_offer: ["guild-promotions"],
   promotion_create: ["guild-promotions"],
   promotion_end: ["guild-promotions"],
+  reschedule_cancel: ["guild-party", "guild-session-info"],
+  item_edit: ["guild-promotions"],
 };
 export async function invalidateAction(
   client: QueryClient,
@@ -165,7 +189,8 @@ export async function invalidateAction(
   if (
     ["purchase_refund", "reserve", "wait_join", "buy"].includes(action) ||
     playerActions.includes(action) ||
-    promotionActions.includes(action)
+    promotionActions.includes(action) ||
+    manageActions.includes(action)
   ) {
     const reading = client.invalidateQueries({
       queryKey: ["guild-features", uid, role],

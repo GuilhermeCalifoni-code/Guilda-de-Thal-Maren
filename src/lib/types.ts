@@ -37,6 +37,10 @@ export type Mission = {
   art: number;
   status: string;
   cancel_reason: string | null;
+  /** Última remarcação. Ausentes sem a migração do ciclo 17. */
+  rescheduled_at?: string | null;
+  rescheduled_from?: string | null;
+  reschedule_reason?: string | null;
 };
 export type Reservation = {
   id: string;
@@ -48,6 +52,8 @@ export type Reservation = {
   /** Primeiro dia do mês em que o crédito foi gasto. */
   cycle?: string;
   created_at?: string;
+  /** Preenchido: o contrato foi remarcado depois da reserva, e dá para cancelar até o início. */
+  rescheduled_at?: string | null;
   peg_awarded: number;
   gold_awarded_cp: number;
 };
@@ -114,6 +120,8 @@ export type Purchase = {
   character_id: string;
   item_id: string;
   price_cp: number;
+  /** Nome do item no dia da compra. Ausente sem a migração do ciclo 17. */
+  item_name?: string | null;
   created_at: string;
   /** Ausentes sem a migração do ciclo 6; prazo nulo na compra anterior à regra. */
   refund_until?: string | null;
@@ -128,8 +136,10 @@ export type LedgerRow = {
   gold_balance_cp: number;
   peg_delta: number;
   peg_balance: number;
-  /** Contrato em "recompensa"; compra em "compra" e "devolucao". */
+  /** Contrato em "recompensa" e na correção dela ("ajuste"); compra em "compra" e "devolucao". */
   reference_id: string | null;
+  /** Motivo da correção de recompensa. Ausente sem a migração do ciclo 17. */
+  note?: string | null;
   created_at: string;
 };
 export type Event = {
@@ -137,6 +147,7 @@ export type Event = {
   action: string;
   created_at: string;
   actor_id: string;
+  detail?: string | null;
 };
 export type Data = {
   characters: Char[];

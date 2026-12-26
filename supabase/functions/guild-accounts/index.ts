@@ -18,7 +18,7 @@ Deno.serve(async(req)=>{
  const {data:{user},error:authError}=await db.auth.getUser(token);
  if(authError||!user||!user.email_confirmed_at)return reply(401,{error:'Sessão inválida ou e-mail não confirmado.'});
  const {data:actor,error:roleError}=await db.from('profiles').select('role').eq('id',user.id).single();
- if(roleError||actor?.role!=='super_admin')return reply(403,{error:'Acesso exclusivo do Super ADM.'});
+ if(roleError||!['admin','super_admin'].includes(actor?.role))return reply(403,{error:'Acesso exclusivo da administração.'});
  const accountCheck=await db.auth.admin.getUserById(user.id);
  if(accountCheck.error||!accountCheck.data.user)return reply(503,{error:'Não foi possível verificar a conta.'});
  if(accountCheck.data.user.banned_until&&Date.parse(accountCheck.data.user.banned_until)>Date.now())return reply(403,{error:'Acesso indisponível.'});
@@ -40,6 +40,11 @@ Deno.serve(async(req)=>{
  if(raw.length>8192)return reply(413,{error:'Solicitação muito grande.'});
  let b;try{b=JSON.parse(raw)}catch{return reply(400,{error:'Dados inválidos.'})}
  if(!b||typeof b!=='object')return reply(400,{error:'Dados inválidos.'});
+ // O ADM só cria conta de jogador. O segundo fator, conferido acima, é o mesmo do Super ADM.
+ if(actor?.role!=='super_admin'){
+ if(b.action!=='create')return reply(403,{error:'Acesso exclusivo do Super ADM.'});
+ if(b.role!=='player')return reply(403,{error:'O ADM cria só contas de jogador.'});
+ }
  const audit=async(action:string,target_id:string)=>{const {error}=await db.from('account_admin_audit').insert({actor_id:user.id,target_id,action});return !error};
  if(b.action==='list'){
  const page=Number.isInteger(b.page)&&b.page>=1?b.page:1;
