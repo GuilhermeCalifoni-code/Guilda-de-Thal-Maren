@@ -262,7 +262,7 @@ export function HomeScreen({
                   ? "Sua mesa · em andamento"
                   : table?.phase === "awaiting"
                     ? "Sua última mesa · aguardando encerramento"
-                    : `Sua próxima mesa · em ${Math.floor(upcomingHours / 24)}d ${upcomingHours % 24}h`}
+                    : `Sua próxima mesa · em ${upcomingHours < 24 ? "" : Math.floor(upcomingHours / 24) + "d "}${upcomingHours % 24}h`}
               </p>
               <h2>{next.title}</h2>
               <p className="ln-next-meta">

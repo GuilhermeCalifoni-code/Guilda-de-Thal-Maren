@@ -46,6 +46,7 @@ export default function HowItWorksScreen({
     hours = useCancelHours(scope),
     lateWithdraw = useFeature(scope, "late_withdraw"),
     noOverlap = useFeature(scope, "no_overlap"),
+    reschedule = useFeature(scope, "reschedule"),
     refund = useFeature(scope, "purchase_refund"),
     support = useFeature(scope, "support"),
     // Nível da sessão e ficha pronta chegaram juntos no servidor.
@@ -144,6 +145,13 @@ export default function HowItWorksScreen({
               ? "Depois do prazo, você ainda pode desistir antes de a sessão começar. A vaga é liberada, mas o crédito não volta."
               : "Depois do prazo, a reserva não pode mais ser desfeita."}
           </li>
+          {reschedule && (
+            <li>
+              Se o mestre remarcar um contrato em que você já está, você recebe
+              uma mensagem e pode cancelar até o início da sessão. O crédito
+              gasto volta, mesmo o de um mês anterior.
+            </li>
+          )}
           {noOverlap && (
             <li>
               Ninguém fica em duas mesas no mesmo horário. Se a sessão choca com
