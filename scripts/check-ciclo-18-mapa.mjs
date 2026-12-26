@@ -34,7 +34,7 @@ async function open(width, { scenario = "player", touch = false, height = 900 } 
     window.__patch = (db) => {
       const rpc = db.rpc.bind(db);
       db.rpc = (name, args) => {
-        if (name === "guild_vtt" && args.a !== "state") window.__calls.push([args.a, args.b.x, args.b.y]);
+        if (name === "guild_vtt" && args.a !== "state") window.__calls.push([args.a, args.b.x, args.b.y, args.b.all]);
         return rpc(name, args);
       };
       return db;
@@ -58,7 +58,7 @@ async function open(width, { scenario = "player", touch = false, height = 900 } 
 const mine = (page) => page.locator(".vtt-token.mine");
 const at = (page, x, y) => page.locator(`.vtt-token.mine:not(.held)[data-cell="${x},${y}"]`);
 const calls = (page, kind = "move") =>
-  page.evaluate((k) => window.__calls.filter((c) => c[0] === k).map((c) => c.slice(1)), kind);
+  page.evaluate((k) => window.__calls.filter((c) => c[0] === k).map((c) => c.slice(1, 3)), kind);
 const middle = async (target) => {
   const b = await target.boundingBox();
   return [b.x + b.width / 2, b.y + b.height / 2];
@@ -121,7 +121,11 @@ try {
     await over(page, 9, 6);
     await page.keyboard.press("Escape");
     await expect(at(page, 3, 4)).toHaveCount(1);
+    // Volta ao boneco e solta: o clique que sobra não abre as setas.
+    await over(page, 3, 4);
     await page.mouse.up();
+    await page.waitForTimeout(150);
+    await expect(page.locator(".ln-plan")).toHaveCount(0);
     await grab(page);
     await over(page, 9, 6);
     await page.mouse.move(300, 20, { steps: 3 });
@@ -242,6 +246,82 @@ try {
       await expect(at(page, 15, 5)).toHaveCount(1);
       await page.context().close();
     });
+  for (const width of [390, 1440])
+    await section("mestre: arrasta qualquer um, empilha sem sair do mapa e limpa por escolha, " + width, async () => {
+      const page = await open(width, { scenario: "gm&modo=gm" });
+      const box = await page.locator(".vtt-map").boundingBox();
+      const ids = await page.evaluate(() => [...document.querySelectorAll("[data-token]")].map((t) => t.dataset.token));
+      expect(ids.length).toBeGreaterThanOrEqual(3);
+      for (const id of ids) {
+        const token = page.locator(`[data-token="${id}"]`);
+        await token.focus();
+        for (let i = 0; i < 15; i++) await page.keyboard.press("ArrowRight");
+        for (let i = 0; i < 9; i++) await page.keyboard.press("ArrowUp");
+        await page.keyboard.press("Enter");
+        await expect(page.locator(`[data-token="${id}"][data-cell="15,0"]`)).toHaveCount(1);
+      }
+      await page.waitForTimeout(400);
+      for (const id of ids) {
+        const b = await page.locator(`[data-token="${id}"]`).boundingBox(),
+          now = await page.locator(".vtt-map").boundingBox();
+        expect(b.x + b.width / 2).toBeLessThan(now.x + box.width);
+      }
+      await page.getByRole("button", { name: "Marcar" }).click();
+      for (const b of await page.locator(".vtt-tools button").all())
+        expect((await b.boundingBox()).height).toBeGreaterThanOrEqual(44);
+      await cell(page, 4, 4).click();
+      await expect(page.locator(".ln-mark")).toHaveCount(1);
+      await expect(page.locator(".ln-sr")).toHaveText("Marcação na casa 5, 5.");
+      expect((await page.getByRole("button", { name: "Limpar marcações" }).boundingBox()).height).toBeGreaterThanOrEqual(44);
+      await cell(page, 4, 4).click();
+      await expect(page.locator(".ln-mark")).toHaveCount(0);
+      expect(await page.evaluate(() => window.__calls.at(-1)[3])).toBe(false);
+      await cell(page, 4, 4).click();
+      await page.getByRole("button", { name: "Limpar marcações" }).click();
+      await expect(page.locator(".ln-mark")).toHaveCount(0);
+      expect(await page.evaluate(() => window.__calls.at(-1)[3])).toBe(true);
+      await fits(page);
+      await page.context().close();
+    });
+  await section("dedo na primeira linha: o boneco continua à vista", async () => {
+    const page = await open(390, { touch: true, height: 844 }),
+      cdp = await page.context().newCDPSession(page);
+    const [x, y] = await middle(mine(page)),
+      [tx, ty] = await middle(cell(page, 4, 0));
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] });
+    for (let i = 1; i <= 5; i++)
+      await cdp.send("Input.dispatchTouchEvent", {
+        type: "touchMove",
+        touchPoints: [{ x: x + ((tx - x) * i) / 5, y: y + ((ty - y) * i) / 5 }],
+      });
+    const held = await page.locator(".vtt-token.held").boundingBox(),
+      seen = await page.locator(".vtt-map-scroll").boundingBox();
+    expect(held.y).toBeGreaterThanOrEqual(seen.y);
+    expect(held.x).toBeGreaterThanOrEqual(seen.x);
+    // Ao lado do dedo, e não embaixo dele.
+    expect(Math.abs(held.x + held.width / 2 - tx)).toBeGreaterThan(25);
+    await page.screenshot({ path: dir + "/primeira-linha-390.png" });
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    await expect(at(page, 4, 0)).toHaveCount(1);
+    await page.context().close();
+  });
+  await section("celular deitado: a página anda até a última linha", async () => {
+    const page = await open(844, { touch: true, height: 390 }),
+      cdp = await page.context().newCDPSession(page),
+      touch = (type, x, y) =>
+        cdp.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x, y }] });
+    await mine(page).evaluate((e) => window.scrollBy(0, e.getBoundingClientRect().top - 300));
+    const [x, y] = await middle(mine(page));
+    await touch("touchStart", x, y);
+    await touch("touchMove", x + 20, y + 20);
+    // O mapa continua abaixo da dobra: sem andar a página, a última linha não aparece.
+    expect(await page.locator(".vtt-map-scroll").evaluate((e) => e.getBoundingClientRect().bottom - innerHeight)).toBeGreaterThan(40);
+    await touch("touchMove", x + 20, 380);
+    await page.waitForTimeout(1200);
+    await touch("touchEnd");
+    await expect.poll(async () => (await calls(page))[0]?.[1]).toBe(9);
+    await page.context().close();
+  });
   await section("servidor sem as marcações: a ferramenta não aparece", async () => {
     const page = await open(1440, { scenario: "c17_no_migration" });
     await expect(page.getByRole("button", { name: "Régua" })).toBeVisible();

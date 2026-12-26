@@ -6,11 +6,11 @@
   -webkit-user-select: none;
   -webkit-touch-callout: none;
 }
-.ln-table .vtt-tools button {
+.guild-vtt .ln-table.vtt-map-panel :is(.vtt-tools, .vtt-measure-readout) button[type] {
   min-height: 44px;
   min-width: 44px;
 }
-.ln-table .vtt-tools button[aria-pressed="true"] {
+.guild-vtt .ln-table .vtt-tools button[aria-pressed="true"] {
   border-color: var(--ln-brass-hi);
   box-shadow: inset 0 -2px var(--ln-brass-hi);
 }
@@ -42,7 +42,7 @@
   padding: 0;
   margin: 0;
   line-height: 1;
-  transform: translate(calc(-50% + var(--crowd, 0) * 38%), -50%);
+  transform: translate(calc(-50% + var(--crowd, 0%)), -50%);
   transition:
     left var(--ln-dur-2) var(--ln-ease),
     top var(--ln-dur-2) var(--ln-ease);
@@ -79,6 +79,13 @@
 .ln-table .ln-token.held.touch {
   transform: translate(-50%, -165%) scale(1.25);
 }
+/* No alto do mapa não há espaço acima: ele vai para o lado do dedo. */
+.ln-table .ln-token.held.aside {
+  transform: translate(-190%, -50%) scale(1.25);
+}
+.ln-table .ln-token.held.aside.right {
+  transform: translate(90%, -50%) scale(1.25);
+}
 .ln-table .ln-token.ln-ghost {
   opacity: 0.45;
   z-index: 2;
@@ -88,7 +95,7 @@
 .ln-table :is(.ln-tool-measure, .ln-tool-mark) .ln-token {
   pointer-events: none;
 }
-.ln-table .ln-route {
+.guild-vtt .ln-table .ln-route {
   z-index: 2;
 }
 .ln-table .ln-route polyline {
@@ -176,7 +183,7 @@
 }
 .ln-table .ln-mark b {
   position: absolute;
-  top: 2px;
+  top: calc(2px + var(--row, 0) * 20px);
   left: 0;
   transform: translateX(var(--shift, -50%));
   max-width: 96px;
@@ -190,7 +197,7 @@
   font: 700 13px/1.5 var(--ln-body);
 }
 .ln-table .ln-mark.low b {
-  top: -48px;
+  top: calc(-48px - var(--row, 0) * 20px);
 }
 .ln-table .ln-plan p {
   margin: 9px 0 0;

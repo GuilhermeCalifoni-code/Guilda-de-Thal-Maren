@@ -1,6 +1,7 @@
 -- Ciclo 18, mesa virtual: marcações no mapa, vistas por todos os que estão na mesa.
 -- Cada pessoa tem uma marcação por mesa; ela troca de lugar a cada novo toque, sai quando a
--- própria pessoa a retira ou o mestre limpa o mapa, e vence sozinha em 5 minutos.
+-- própria pessoa a retira ou o mestre limpa o mapa, e vence sozinha em 5 minutos ou
+-- quando a mesa fecha.
 --
 -- Compatível com o front em produção: só acrescenta. A mesa responde como antes, com um campo a
 -- mais ("marks"), que o site atual ignora. private.guild_vtt não muda: é ela que continua
@@ -43,10 +44,13 @@ begin
        select c.name into label from public.guild_reservations r join public.guild_characters c on c.id=r.character_id where r.mission_id=mid and r.owner_id=u and r.status='reserved';
      end if;
      update public.guild_vtt_rooms set marks=marks||jsonb_build_object(u::text,jsonb_build_object('id',gen_random_uuid(),'name',label,'x',px,'y',py,'at',now())) where mission_id=mid and is_open;
-   -- O mestre limpa o mapa inteiro; o jogador, só a sua.
+   -- Cada um tira a sua; só o mestre, e só quando pede ("all"), limpa o mapa inteiro.
    else
-     update public.guild_vtt_rooms set marks=case when gm_mode then '{}'::jsonb else marks-u::text end where mission_id=mid and is_open;
+     update public.guild_vtt_rooms set marks=case when gm_mode and coalesce((b->>'all')::boolean,false) then '{}'::jsonb else marks-u::text end where mission_id=mid and is_open;
    end if;
+ -- Fechar a mesa encerra as marcações: elas não reaparecem na próxima abertura.
+ elsif a='close' then
+   update public.guild_vtt_rooms set marks='{}'::jsonb where mission_id=mid and marks<>'{}'::jsonb;
  end if;
  if not (room->>'open')::boolean then return room;end if;
  select coalesce(jsonb_agg(e.value||jsonb_build_object('mine',e.key=u::text) order by e.value->>'at',e.key),'[]'::jsonb) into list

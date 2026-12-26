@@ -41,6 +41,8 @@ type Plan = {
   /** Arrastando, onde o ponteiro está, em fração do mapa. Nulo: movimento pelas setas. */
   at: Point | null;
   touch: boolean;
+  /** Perto do topo visível: erguido, o boneco sumiria. */
+  tight?: boolean;
 };
 /** O ponteiro que está apertado, do toque até soltar. */
 type Grip = {
@@ -81,7 +83,7 @@ export function VttMap({
   gm,
   activeId,
   speeds,
-  marks,
+  marks: saved,
   onSelect,
   onMove,
   onMark,
@@ -95,9 +97,11 @@ export function VttMap({
   /** Ausente: o servidor ainda não guarda marcações, e a ferramenta não aparece. */
   marks?: Mark[];
   onSelect: (id: string) => void;
-  onMove: (id: string, to: Point) => void;
-  onMark: (at: Point) => void;
-  onClearMarks: () => void;
+  /** Falso quando o servidor recusa. */
+  onMove: (id: string, to: Point) => Promise<boolean>;
+  onMark: (at: Point) => Promise<boolean>;
+  /** `all`: o mestre limpa as de todos; sem ele, cada um tira só a sua. */
+  onClearMarks: (all: boolean) => Promise<boolean>;
 }) {
   const [zoom, setZoom] = useState(1),
     [grid, setGrid] = useState(true),
@@ -105,12 +109,16 @@ export function VttMap({
     [start, setStart] = useState<Point | null>(null),
     [end, setEnd] = useState<Point | null>(null),
     [cursor, setCursor] = useState(0),
-    [said, setSaid] = useState("");
+    [said, setSaid] = useState(""),
+    // Marcação enviada e ainda sem resposta; nula quando foi retirada.
+    [sent, setSent] = useState<Point | null | undefined>(undefined),
+    turns = useRef(0);
   // O gesto corre mais rápido que a tela: a referência é a verdade, o estado só desenha.
   const [plan, setPlanState] = useState<Plan | null>(null),
     planRef = useRef<Plan | null>(null),
     grip = useRef<Grip | null>(null),
     swallow = useRef(false),
+    spaced = useRef(false),
     map = useRef<HTMLDivElement>(null),
     scroller = useRef<HTMLDivElement>(null),
     frame = useRef(0);
@@ -126,7 +134,15 @@ export function VttMap({
     cancelAnimationFrame(frame.current);
     grip.current = null;
   };
-  const cancel = (say = "") => {
+  /** O clique que vem depois de soltar não é outra ordem. */
+  const ignoreClick = () =>
+    window.setTimeout(() => (swallow.current = false), 60);
+  const cancel = (say = "", held = true) => {
+    if (held && grip.current?.on) {
+      // A pessoa cancelou sem soltar: o clique vem só quando ela soltar.
+      swallow.current = true;
+      window.addEventListener("pointerup", ignoreClick, { once: true });
+    }
     letGo();
     if (planRef.current) {
       setPlan(null);
@@ -135,15 +151,22 @@ export function VttMap({
   };
   const confirm = () => {
     const p = planRef.current,
-      from = p?.path[0];
+      // Onde ele está agora: o mestre pode tê-lo movido no meio do gesto.
+      now = tokens.find((t) => t.id === p?.id);
     setPlan(null);
-    if (!p?.to || !from) return setSaid("Movimento cancelado.");
-    if (samePoint(p.to, from)) return;
+    if (!p?.to || !now) return setSaid("Movimento cancelado.");
+    if (samePoint(p.to, now)) return;
     setSaid(
       `Movido para a ${place(p.to)}: ${metersText(pathMeters([...p.path, p.to]))}.`,
     );
-    onMove(p.id, p.to);
+    void onMove(p.id, p.to).then(
+      (ok) => ok || setSaid("O movimento não foi aceito e o boneco voltou."),
+    );
   };
+  const focusToken = (id: string) =>
+    map.current
+      ?.querySelector<HTMLElement>(`[data-token="${CSS.escape(id)}"]`)
+      ?.focus({ preventScroll: true });
   const changeTool = (next: Tool) => {
     cancel();
     setTool(next);
@@ -184,15 +207,16 @@ export function VttMap({
         x: Math.min(1, Math.max(0, fx)),
         y: Math.min(1, Math.max(0, fy)),
       },
+      tight: y - Math.max(0, seen.top) < 72,
     };
   };
   const follow = () => {
     const g = grip.current;
     if (!g?.on) return;
-    const { cell, at } = under(g.x, g.y);
+    const { cell, at, tight } = under(g.x, g.y);
     if (g.id) {
       const p = planRef.current;
-      if (p) setPlan({ ...p, to: cell, at });
+      if (p) setPlan({ ...p, to: cell, at, tight });
     } else if (cell) {
       setStart(g.from);
       setEnd(cell);
@@ -206,11 +230,22 @@ export function VttMap({
     const seen = box.getBoundingClientRect(),
       push = (at: number, low: number, high: number) =>
         at < low + EDGE ? -8 : at > high - EDGE ? 8 : 0,
+      // Com o mapa maior que a tela, como no celular deitado, a página também anda.
+      high = Math.max(0, seen.top),
+      low = Math.min(innerHeight, seen.bottom),
       left = box.scrollLeft,
-      top = box.scrollTop;
+      top = box.scrollTop,
+      page = scrollY;
     box.scrollLeft += push(g.x, seen.left, seen.right);
-    box.scrollTop += push(g.y, seen.top, seen.bottom);
-    if (box.scrollLeft !== left || box.scrollTop !== top) follow();
+    const down = push(g.y, high, low);
+    box.scrollTop += down;
+    if (
+      box.scrollTop === top &&
+      ((down < 0 && seen.top < 0) || (down > 0 && seen.bottom > innerHeight))
+    )
+      window.scrollBy(0, down);
+    if (box.scrollLeft !== left || box.scrollTop !== top || scrollY !== page)
+      follow();
     frame.current = requestAnimationFrame(edge);
   };
   const press = (
@@ -268,7 +303,7 @@ export function VttMap({
     if (g.on) {
       swallow.current = true;
       // No toque o clique pode nem vir: a espera curta não engole o próximo toque.
-      window.setTimeout(() => (swallow.current = false), 60);
+      ignoreClick();
       g.x = e.clientX;
       g.y = e.clientY;
       follow();
@@ -279,7 +314,8 @@ export function VttMap({
   const interrupted = (e: ReactPointerEvent) => {
     // A captura que passa da casa para a grade também avisa, e o gesto continua.
     if (e.type === "lostpointercapture" && e.target !== e.currentTarget) return;
-    if (grip.current?.pointer === e.pointerId) cancel("Movimento cancelado.");
+    if (grip.current?.pointer === e.pointerId)
+      cancel("Movimento cancelado.", false);
   };
   const gesture = {
     onPointerMove: drag,
@@ -332,6 +368,7 @@ export function VttMap({
         cancel("Movimento cancelado.");
       } else if (dragging && (e.key === " " || e.key === "q")) {
         e.preventDefault();
+        spaced.current = e.key === " ";
         bend();
       }
     };
@@ -355,12 +392,33 @@ export function VttMap({
       .querySelectorAll<HTMLElement>(".vtt-cell")
       [to.y * COLS + to.x]?.focus();
   };
-  const own = marks?.find((m) => m.mine);
+  // A própria marcação aparece na hora; o servidor confirma depois.
+  const ownAt = sent === undefined ? saved?.find((m) => m.mine) : sent,
+    marks = saved && [
+      ...saved.filter((m) => !m.mine),
+      ...(ownAt
+        ? [{ id: "own", name: "Você", mine: true, x: ownAt.x, y: ownAt.y }]
+        : []),
+    ];
+  const mark = async (at: Point | null, all = false) => {
+    const turn = ++turns.current;
+    setSent(at);
+    setSaid(
+      at
+        ? `Marcação na ${place(at)}.`
+        : all
+          ? "Marcações retiradas."
+          : "Marcação retirada.",
+    );
+    const ok = await (at ? onMark(at) : onClearMarks(all));
+    if (turn !== turns.current) return;
+    setSent(undefined);
+    if (!ok) setSaid("A marcação não foi aceita.");
+  };
   const clickCell = (x: number, y: number) => {
     const p = { x, y };
     if (tool === "mark") {
-      if (own && samePoint(own, p)) onClearMarks();
-      else onMark(p);
+      void mark(ownAt && samePoint(ownAt, p) ? null : p);
     } else if (tool === "measure") {
       if (!start || end) {
         setStart(p);
@@ -519,7 +577,7 @@ export function VttMap({
           )}
           {marks?.map((m) => (
             <span
-              key={m.id}
+              key={m.mine ? `own${m.x},${m.y}` : m.id}
               className={
                 "ln-mark" +
                 (m.mine ? " mine" : "") +
@@ -529,7 +587,12 @@ export function VttMap({
                 {
                   ...cellSpot(m),
                   // Nas beiradas o nome cresce para dentro do mapa.
-                  "--shift": m.x < 2 ? "-20%" : m.x > COLS - 3 ? "-80%" : "-50%",
+                  // Marcações na mesma casa: um nome embaixo do outro.
+                  "--row": marks
+                    .filter((o) => samePoint(o, m))
+                    .findIndex((o) => o.id === m.id),
+                  "--shift":
+                    m.x < 2 ? "-20%" : m.x > COLS - 3 ? "-80%" : "-50%",
                 } as CSSProperties
               }
               aria-hidden="true"
@@ -541,8 +604,11 @@ export function VttMap({
           {tokens.map((t) => {
             const moving = plan?.id === t.id,
               held = moving && plan.at,
-              // Dois bonecos na mesma casa: um deslocado para o lado, os dois visíveis.
-              crowd = tokens.filter((o) => samePoint(o, t)).indexOf(t),
+              // Na mesma casa, os bonecos se espalham em leque sem sair dela.
+              peers = tokens.filter((o) => samePoint(o, t)),
+              crowd =
+                (peers.indexOf(t) - (peers.length - 1) / 2) *
+                Math.min(38, 70 / Math.max(1, peers.length - 1)),
               shown = moving ? (plan.to ?? t) : t,
               name = t.name.slice(0, 2).toUpperCase(),
               common = {
@@ -551,12 +617,22 @@ export function VttMap({
                   (t.mine ? " mine" : "") +
                   (canMove(t) ? " movable" : "") +
                   (t.id === activeId ? " active" : "") +
-                  (held ? " held" + (plan.touch ? " touch" : "") : ""),
+                  (held
+                    ? " held" +
+                      (plan.touch
+                        ? plan.tight
+                          ? plan.at!.x < 0.5
+                            ? " aside right"
+                            : " aside"
+                          : " touch"
+                        : "")
+                    : ""),
                 style: {
                   ...(held ? spot(plan.at!.x, plan.at!.y) : cellSpot(shown)),
-                  "--crowd": moving ? 0 : crowd,
+                  "--crowd": (moving ? 0 : crowd) + "%",
                 } as CSSProperties,
                 title: t.name,
+                "data-token": t.id,
                 "data-cell": shown.x + "," + shown.y,
               };
             return canMove(t) ? (
@@ -570,6 +646,12 @@ export function VttMap({
                 {...gesture}
                 onContextMenu={(e) => e.preventDefault()}
                 onKeyDown={(e) => tokenKey(e, t)}
+                onKeyUp={(e) => {
+                  // Há navegador que clica ao soltar o Espaço, já depois do arraste.
+                  if (e.key !== " " || !spaced.current) return;
+                  spaced.current = false;
+                  e.preventDefault();
+                }}
                 onClick={() => lift(t)}
               >
                 {name}
@@ -599,10 +681,10 @@ export function VttMap({
               className={"ln-distance" + (over ? " over" : "")}
               style={
                 {
-                left: Math.min(86, Math.max(14, plan.at.x * 100)) + "%",
-                top: plan.at.y * 100 + "%",
-                "--side": plan.at.y < 0.3 ? 1 : -1,
-              } as CSSProperties
+                  left: Math.min(86, Math.max(14, plan.at.x * 100)) + "%",
+                  top: plan.at.y * 100 + "%",
+                  "--side": plan.tight || plan.at.y < 0.3 ? 1 : -1,
+                } as CSSProperties
               }
               aria-hidden="true"
             >
@@ -638,15 +720,15 @@ export function VttMap({
       ) : tool === "mark" ? (
         <div className="vtt-measure-readout">
           <span>
-            {own
+            {ownAt
               ? "Toque em outra casa para mudar a sua marcação, ou nela de novo para tirar."
               : "Toque em uma casa: todos na mesa veem a sua marcação por 5 minutos."}
           </span>
-          {(gm ? !!marks?.length : !!own) && (
+          {(gm ? !!marks?.length : !!ownAt) && (
             <button
               className="small-action"
               type="button"
-              onClick={onClearMarks}
+              onClick={() => void mark(null, gm)}
             >
               {gm ? "Limpar marcações" : "Tirar a minha"}
             </button>
@@ -665,7 +747,11 @@ export function VttMap({
                 : "Espaço marca um ponto no caminho. Esc cancela."}
             </p>
           ) : (
-            <div className="ln-plan-pad" role="group" aria-label="Mover por setas">
+            <div
+              className="ln-plan-pad"
+              role="group"
+              aria-label="Mover por setas"
+            >
               {(
                 [
                   ["ArrowLeft", "←", "Para a esquerda"],
@@ -688,11 +774,21 @@ export function VttMap({
               </button>
               <button
                 type="button"
-                onClick={() => cancel("Movimento cancelado.")}
+                onClick={() => {
+                  cancel("Movimento cancelado.");
+                  focusToken(planned.id);
+                }}
               >
                 Cancelar
               </button>
-              <button type="button" className="go" onClick={confirm}>
+              <button
+                type="button"
+                className="go"
+                onClick={() => {
+                  confirm();
+                  focusToken(planned.id);
+                }}
+              >
                 Mover aqui
               </button>
             </div>

@@ -71,8 +71,17 @@ begin
  perform pg_temp.vencer(12);
  assert pg_temp.marcas(pg_temp.mesa('state'))='Mestre 7,7','a marcação vence em 5 minutos';
  perform pg_temp.entrar(1);
- assert pg_temp.marcas(pg_temp.mesa('mark_clear','{}','gm'))='','mestre limpa o mapa';
+ perform pg_temp.entrar(11);
+ perform pg_temp.mesa('mark','{"x":2,"y":2}');
+ assert pg_temp.marcas(pg_temp.mesa('mark_clear','{"all":true}'))='Mestre 7,7','jogador não limpa o mapa nem pedindo';
+ perform pg_temp.mesa('mark','{"x":2,"y":2}');
+ perform pg_temp.entrar(1);
+ assert pg_temp.marcas(pg_temp.mesa('mark_clear','{}','gm'))='P11 2,2','mestre tira só a dele';
+ perform pg_temp.mesa('mark','{"x":7,"y":7}','gm');
+ assert pg_temp.marcas(pg_temp.mesa('mark_clear','{"all":true}','gm'))='','mestre limpa o mapa';
+ perform pg_temp.mesa('mark','{"x":7,"y":7}','gm');
  assert pg_temp.mesa('close','{}','gm')->>'open'='false','fechar segue igual';
+ assert pg_temp.marcas(pg_temp.mesa('open','{}','gm'))='','reabrir não traz marcações antigas';
 end $$;
 reset role;
 do $$ begin

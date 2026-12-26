@@ -2938,7 +2938,7 @@ export function createMockSupabase() {
             )
               return reject("Posição inválida");
             room.marks =
-              a === "mark_clear" && b.mode === "gm"
+              a === "mark_clear" && b.mode === "gm" && b.all
                 ? []
                 : room.marks.filter((m) => !m.mine);
             if (a === "mark")
@@ -3015,6 +3015,7 @@ export function createMockSupabase() {
             break;
           case "close":
             room.open = false;
+            if (room.marks) room.marks = [];
             break;
         }
         return ok(clone(getRoom()));

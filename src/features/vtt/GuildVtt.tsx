@@ -193,18 +193,20 @@ export function GuildVtt({
     [call, enqueue],
   );
   const move = async (id: string, to: Point) => {
-    if (!supabase) return;
+    if (!supabase) return false;
     wanted.current.set(id, to);
     setMoving(Object.fromEntries(wanted.current));
     // Movimentos seguidos: só o último destino vai ao servidor.
-    await enqueue(
+    const ok = await enqueue(
       "move",
       { character_id: id, ...to },
       () => wanted.current.get(id) !== to,
     );
-    if (wanted.current.get(id) !== to) return;
+    // Outro movimento já tomou o lugar deste: não é recusa.
+    if (wanted.current.get(id) !== to) return true;
     wanted.current.delete(id);
     if (alive.current) setMoving(Object.fromEntries(wanted.current));
+    return ok;
   };
   useEffect(() => {
     alive.current = true;
@@ -489,9 +491,9 @@ export function GuildVtt({
               )}
               marks={room.marks}
               onSelect={setSelected}
-              onMove={(id, to) => void move(id, to)}
-              onMark={(at) => void enqueue("mark", at)}
-              onClearMarks={() => void enqueue("mark_clear", {})}
+              onMove={move}
+              onMark={(at) => enqueue("mark", at)}
+              onClearMarks={(all) => enqueue("mark_clear", { all })}
             />
             <aside className="vtt-panel vtt-dice">
               <nav className="vtt-tabbar" aria-label="Ferramentas da mesa">
