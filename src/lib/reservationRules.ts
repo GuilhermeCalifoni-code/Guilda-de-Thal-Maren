@@ -14,17 +14,27 @@ export function cancelHoursOf(features: unknown): number {
 }
 export const cancelLimit = (m: Pick<Mission, "starts_at">, hours: number) =>
   Date.parse(m.starts_at) - hours * 3600000;
+/** Contrato remarcado depois da reserva: dá para cancelar até o início, sem outro prazo. */
+export const reservationLimit = (
+  m: Pick<Mission, "starts_at">,
+  r: Pick<Reservation, "rescheduled_at"> | undefined,
+  hours: number,
+) => cancelLimit(m, r?.rescheduled_at ? 0 : hours);
 
 /**
  * O que acontece com o crédito se a reserva for cancelada em `at`, na regra do servidor:
- * só volta o gasto no mês corrente. `free`: plano ilimitado ou cortesia não gastam.
+ * só volta o gasto no mês corrente, ou o de qualquer mês se o contrato foi remarcado.
+ * `free`: plano ilimitado ou cortesia não gastam. `unlimited`: a reserva remarcada gastou,
+ * mas hoje a pessoa tem créditos ilimitados, e não há saldo para receber de volta.
  */
-export type Refund = "free" | "back" | "lost";
+export type Refund = "free" | "back" | "lost" | "unlimited";
 export function refundOf(
-  r: Pick<Reservation, "spent" | "cycle">,
+  r: Pick<Reservation, "spent" | "cycle" | "rescheduled_at">,
   at: number,
+  unlimited = false,
 ): Refund {
   if (r.spent === false) return "free";
+  if (r.rescheduled_at) return unlimited ? "unlimited" : "back";
   return r.cycle && r.cycle < currentCycle(at) ? "lost" : "back";
 }
 const monthName = (time: number) =>
@@ -35,25 +45,32 @@ const monthName = (time: number) =>
 /** Até quando dá para cancelar e o destino do crédito, sem prometer além do mês. */
 export function cancelNotes(
   m: Pick<Mission, "starts_at">,
-  r: Pick<Reservation, "spent" | "cycle">,
+  r: Pick<Reservation, "spent" | "cycle" | "rescheduled_at">,
   hours: number,
   now: number,
+  unlimited = false,
 ): { until: string; credit: string } {
-  const limit = cancelLimit(m, hours),
-    refund = refundOf(r, now);
+  const limit = reservationLimit(m, r, hours),
+    refund = refundOf(r, now, unlimited);
   return {
     until:
-      "Dá para cancelar até " +
+      (r.rescheduled_at
+        ? "O contrato foi remarcado: dá para cancelar até o início, "
+        : "Dá para cancelar até ") +
       formatPastDate(new Date(limit).toISOString(), now) +
       " (horário de Brasília).",
     credit:
       refund === "free"
         ? "Esta reserva não gastou crédito."
-        : refund === "lost"
-          ? "O crédito foi gasto em um mês anterior e não volta."
-          : refundOf(r, limit) === "lost"
-            ? `O crédito só volta se você cancelar até o fim de ${monthName(now)}.`
-            : "O crédito volta.",
+        : refund === "unlimited"
+          ? "Seus créditos são ilimitados."
+          : refund === "lost"
+            ? "O crédito foi gasto em um mês anterior e não volta."
+            : refundOf(r, limit) === "lost"
+              ? `O crédito só volta se você cancelar até o fim de ${monthName(now)}.`
+              : r.rescheduled_at && r.cycle && r.cycle < currentCycle(now)
+                ? "O crédito volta, mesmo sendo de um mês anterior."
+                : "O crédito volta.",
   };
 }
 /** O aviso depois de cancelar. */
@@ -62,6 +79,7 @@ export const canceledText = (refund: Refund) =>
   {
     free: "Ela não tinha gastado crédito.",
     back: "O crédito voltou para o seu saldo.",
+    unlimited: "Seus créditos são ilimitados.",
     lost: "O crédito era de um mês anterior e não voltou.",
   }[refund];
 

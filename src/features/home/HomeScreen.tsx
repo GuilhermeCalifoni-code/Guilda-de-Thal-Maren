@@ -24,6 +24,7 @@ import { SubscriptionNotice } from "../profile/SubscriptionNotice";
 import { useActiveCharacter } from "../../lib/activeCharacter";
 import { compatible } from "../../lib/contractAction";
 import { nextTable, watchRoom } from "../../lib/nextTable";
+import { rescheduled } from "../../lib/reschedule";
 import { firstSteps, planStep } from "../../lib/firstSteps";
 import { peg } from "../../lib/rules";
 import { supabase } from "../../lib/supabase";
@@ -67,7 +68,17 @@ export function HomeScreen({
     (m) => m.status === "open" && new Date(m.starts_at).getTime() > now,
   );
   const table = nextTable((missions.data || []) as Mission[], reserved, now),
-    next = table?.mission;
+    next = table?.mission,
+    moved =
+      next &&
+      rescheduled(
+        next,
+        (missions.data || []) as Mission[],
+        reserved,
+        uid,
+        true,
+        now,
+      );
   const room = useQuery({
     queryKey: ["guild-room-state", uid, next?.id],
     enabled: !!supabase && !!next,
@@ -258,6 +269,19 @@ export function HomeScreen({
                 <ShellIcon name="calendar" size={17} />
                 {formatContractDate(next.starts_at)} (horário de Brasília)
               </p>
+              {moved && (
+                <div className="ln-next-moved">
+                  <p>
+                    <strong>Remarcado</strong> · antes era {moved.from}
+                  </p>
+                  <p className="ln-next-reason">Motivo: {moved.reason}</p>
+                  {moved.clash && (
+                    <p className="ln-rescheduled-clash">
+                      Atenção: a nova data bate com outra mesa sua.
+                    </p>
+                  )}
+                </div>
+              )}
               <p className="ln-next-meta">
                 <ShellIcon name="characters" size={17} />
                 {next.gm_id === uid

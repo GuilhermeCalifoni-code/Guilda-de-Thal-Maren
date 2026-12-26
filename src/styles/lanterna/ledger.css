@@ -17,6 +17,10 @@
   background: var(--ln-brass);
   transform: rotate(45deg);
 }
+/* Quem chega pela mensagem para abaixo do cabeçalho fixo. */
+.ln-ledger h3 {
+  scroll-margin-top: 96px;
+}
 .ln-ledger ol {
   list-style: none;
   margin: 4px 0 0 4px;

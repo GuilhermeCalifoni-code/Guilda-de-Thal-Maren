@@ -1,6 +1,6 @@
 import { formatDay, money, plural } from "./format.ts";
 import { readFailure } from "./readFailure.ts";
-import type { LedgerRow, Purchase } from "./types.ts";
+import type { Item, LedgerRow, Purchase } from "./types.ts";
 
 export const LEDGER_PAGE = 10;
 /** `missing`: o banco ainda não tem a migração do ciclo 6. */
@@ -35,8 +35,21 @@ const change = (value: number, text: string) => (value > 0 ? "+" : "−") + text
 export const goldChange = (cp: number) => change(cp, money(Math.abs(cp)));
 export const pegChange = (peg: number) => change(peg, Math.abs(peg) + " PEG");
 
+/** O nome no dia da compra. Banco sem a coluna: o nome atual do item. */
+export const purchaseName = (p: Purchase | undefined, items: Item[]) =>
+  p?.item_name || items.find((item) => item.id === p?.item_id)?.name;
+/** Ajuste que corrige a recompensa de um contrato; os outros não têm contrato nem motivo. */
+export const isRewardFix = (
+  row: Pick<LedgerRow, "kind" | "reference_id" | "note">,
+) => row.kind === "ajuste" && !!row.reference_id && !!row.note;
+
 /** `name`: contrato ou item, quando ainda dá para ler. */
-export function ledgerTitle(kind: string, name?: string): string {
+export function ledgerTitle(
+  kind: string,
+  name?: string,
+  rewardFix = false,
+): string {
+  if (rewardFix) return "Recompensa corrigida" + (name ? ": " + name : "");
   switch (kind) {
     case "recompensa":
       return "Recompensa de " + (name || "um contrato");

@@ -57,6 +57,7 @@ import {
   reservationNotes,
 } from "../../lib/reservationRules";
 import { clashFor } from "../../lib/sessionClash";
+import { rescheduled, wasRescheduled } from "../../lib/reschedule";
 import { SupportLink } from "../../components/ui/SupportLink";
 import { termsPath } from "../../lib/terms";
 import { Party, SessionDetails } from "./SessionDetails";
@@ -257,7 +258,8 @@ export function MissionsScreen({
   async function act(
     action: string,
     body: Record<string, unknown>,
-    message: string,
+    message:
+      string | ((result: Awaited<ReturnType<typeof guildRpc>>) => string),
   ) {
     if (busy) return;
     setBusy(true);
@@ -268,7 +270,8 @@ export function MissionsScreen({
       await invalidateAction(client, uid, profile.role, action);
       // A fila aceita dois compromissos no mesmo horário, mas o servidor avisa.
       setNotice(
-        message + (result?.warning ? " Atenção: " + result.warning + "." : ""),
+        (typeof message === "string" ? message : message(result)) +
+          (result?.warning ? " Atenção: " + result.warning + "." : ""),
       );
     } catch (e) {
       setError(e instanceof Error ? e.message : "Não foi possível concluir.");
@@ -278,6 +281,21 @@ export function MissionsScreen({
       setBusy(false);
     }
   }
+  const reservedIds = new Set(
+    reservations
+      .filter((r) => r.status === "reserved")
+      .map((r) => r.mission_id),
+  );
+  const moved =
+    current &&
+    rescheduled(
+      current,
+      data.missions,
+      reservedIds,
+      uid,
+      reservation?.status === "reserved" || !!waiting,
+      now,
+    );
   const action = current
     ? getContractAction({
         mission: current,
@@ -297,16 +315,7 @@ export function MissionsScreen({
           subscription.isSuccess &&
           !hasPlan(subscription.data ?? undefined, now),
         clash: noOverlap
-          ? clashFor(
-              current,
-              data.missions,
-              new Set(
-                reservations
-                  .filter((r) => r.status === "reserved")
-                  .map((r) => r.mission_id),
-              ),
-              uid,
-            )
+          ? clashFor(current, data.missions, reservedIds, uid)
           : undefined,
         characterUnknown,
         walletUnknown,
@@ -336,17 +345,26 @@ export function MissionsScreen({
           ),
       });
     } else if (a.kind === "cancel" && r) {
+      const unlimited = staff || !!wallet?.unlimited;
       setConfirm({
         title: "Cancelar reserva",
         content: [
           "Seu nome será retirado de " + m.title + ".",
-          ...Object.values(cancelNotes(m, r, cancelHours, Date.now())),
+          ...Object.values(
+            cancelNotes(m, r, cancelHours, Date.now(), unlimited),
+          ),
         ],
         run: () =>
           void act(
-            "cancel",
+            r.rescheduled_at ? "reschedule_cancel" : "cancel",
             { reservation_id: r.id },
-            canceledText(refundOf(r, Date.now())),
+            // Na remarcada, o servidor diz se havia crédito para devolver.
+            (result) =>
+              canceledText(
+                result?.refunded === false
+                  ? "free"
+                  : refundOf(r, Date.now(), unlimited),
+              ),
           ),
       });
     } else if (a.kind === "withdraw" && r) {
@@ -698,6 +716,7 @@ export function MissionsScreen({
                         <div className="ln-mural-text">
                           <span className="ln-mural-when" id={id("when")}>
                             {when(m)}
+                            {wasRescheduled(m, now) && " · Remarcado"}
                           </span>
                           <h3 id={id("title")}>{m.title}</h3>
                           {m.description && (
@@ -782,6 +801,34 @@ export function MissionsScreen({
                   }
                 />
                 <h2>{current.title}</h2>
+                {moved && (
+                  <aside
+                    className="ln-mural-notice ln-rescheduled"
+                    aria-label="Contrato remarcado"
+                  >
+                    <strong>Remarcado</strong>
+                    <dl>
+                      <div>
+                        <dt>Data anterior</dt>
+                        <dd>{moved.from}</dd>
+                      </div>
+                      <div>
+                        <dt>Nova data</dt>
+                        <dd>{moved.to}</dd>
+                      </div>
+                      <div>
+                        <dt>Motivo</dt>
+                        <dd>{moved.reason}</dd>
+                      </div>
+                    </dl>
+                    {moved.clash && (
+                      <p className="ln-rescheduled-clash">
+                        Atenção: a nova data bate com outra mesa sua.{" "}
+                        {moved.clash}
+                      </p>
+                    )}
+                  </aside>
+                )}
                 <section>
                   <h3 className="ln-sr-only">Sinopse</h3>
                   <p className="ln-preserve">
