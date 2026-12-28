@@ -5,7 +5,9 @@ import { RecordError } from "../../components/ui/LanternaRecords";
 import { formatDay, money } from "../../lib/format";
 import {
   goldChange,
+  isManualAdjust,
   isRewardFix,
+  MANUAL_ADJUST_TITLE,
   ledgerTitle,
   pegChange,
   purchaseName,
@@ -78,7 +80,10 @@ export function CharacterLedger({
             {rows.map((row) => {
               const name = nameOf(row),
                 fix = isRewardFix(row),
-                title = ledgerTitle(row.kind, name, fix);
+                manual = isManualAdjust(row),
+                title = manual
+                  ? MANUAL_ADJUST_TITLE
+                  : ledgerTitle(row.kind, name, fix);
               return (
                 <li key={row.id} tabIndex={-1}>
                   <div className="ln-ledger-what">
@@ -96,7 +101,7 @@ export function CharacterLedger({
                       <strong>{title}</strong>
                     )}
                     <small>{formatDay(row.created_at)}</small>
-                    {fix && <p>Motivo: {row.note}</p>}
+                    {(fix || manual) && <p>Motivo: {row.note}</p>}
                     {row.kind === "inicial" && (
                       <p>
                         É o que {char.name} já tinha quando a Guilda começou a

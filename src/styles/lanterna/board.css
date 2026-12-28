@@ -1,0 +1,237 @@
+/* Ciclo 19: Mural de Boatos. Bilhetes de pergaminho pregados na madeira da taverna.
+   A inclinação é fixa (não é movimento). Só o realce ao passar o mouse se mexe, e some
+   com prefers-reduced-motion. */
+.ln-r3.ln-rumors .ln-board {
+  position: relative;
+  min-width: 0;
+  padding: 30px 18px 34px;
+  border: 6px solid var(--ln-wood-2);
+  border-radius: 6px;
+  background:
+    linear-gradient(180deg, var(--ln-wood-grain) 0, transparent 40%),
+    url("/assets/wood-planks.svg") center / 420px auto repeat,
+    var(--ln-wood);
+  box-shadow:
+    inset 0 0 0 1px var(--ln-wood-grain),
+    inset 0 10px 24px var(--ln-shadow),
+    0 6px 18px var(--ln-shadow);
+  /* A inclinação dos bilhetes nunca vira rolagem lateral. */
+  overflow-x: clip;
+}
+.ln-r3.ln-rumors .ln-board-notes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+  gap: 34px 26px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  align-items: start;
+}
+.ln-r3.ln-rumors .ln-board-notes > li {
+  min-width: 0;
+}
+.ln-r3.ln-rumors .ln-board-note {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  padding: 26px 20px 18px;
+  border: 1px solid var(--ln-paper-edge);
+  border-radius: 2px;
+  background: linear-gradient(
+    170deg,
+    var(--ln-paper) 0,
+    var(--ln-paper-2) 100%
+  );
+  color: var(--ln-ink);
+  box-shadow:
+    2px 8px 14px var(--ln-shadow),
+    inset 0 0 18px var(--ln-paper-edge);
+}
+/* Ângulos pequenos e alternados, como bilhetes pregados à mão. */
+.ln-r3.ln-rumors .ln-board-notes > li:nth-child(4n + 1) .ln-board-note {
+  rotate: -1.4deg;
+}
+.ln-r3.ln-rumors .ln-board-notes > li:nth-child(4n + 2) .ln-board-note {
+  rotate: 1deg;
+}
+.ln-r3.ln-rumors .ln-board-notes > li:nth-child(4n + 3) .ln-board-note {
+  rotate: -0.6deg;
+}
+.ln-r3.ln-rumors .ln-board-notes > li:nth-child(4n) .ln-board-note {
+  rotate: 1.6deg;
+}
+.ln-r3.ln-rumors .ln-board-pin {
+  position: absolute;
+  top: -9px;
+  left: 50%;
+  width: 18px;
+  height: 18px;
+  margin-left: -9px;
+  border-radius: 50%;
+  border: 1px solid var(--ln-pin-lo);
+  background: radial-gradient(
+    circle at 35% 28%,
+    var(--ln-pin-hi) 0%,
+    var(--ln-pin) 40%,
+    var(--ln-pin-lo) 80%
+  );
+  box-shadow: 1px 4px 4px var(--ln-shadow);
+}
+.ln-shell.game-world .dash-content .ln-r3.ln-rumors .ln-board-note h3 {
+  margin: 0;
+  font: 600 20px/1.2 var(--ln-display);
+  color: var(--ln-ink);
+  overflow-wrap: anywhere;
+}
+.ln-shell.game-world .dash-content .ln-r3.ln-rumors .ln-board-body {
+  margin: 0;
+  font: 400 17px/1.55 var(--ln-font-read);
+  color: var(--ln-ink);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.ln-shell.game-world .dash-content .ln-r3.ln-rumors .ln-board-sign {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  justify-content: space-between;
+  align-items: baseline;
+  padding-top: 8px;
+  border-top: 1px dashed var(--ln-paper-edge);
+  color: var(--ln-ink-2);
+}
+.ln-shell.game-world .dash-content .ln-r3.ln-rumors .ln-board-sign span {
+  font: italic 400 16px/1.35 var(--ln-font-read);
+  color: var(--ln-ink-2);
+  overflow-wrap: anywhere;
+}
+.ln-shell.game-world .dash-content .ln-r3.ln-rumors .ln-board-sign small {
+  font: 400 15px/1.35 var(--ln-body);
+  color: var(--ln-ink-2);
+}
+/* O carimbo do Super ADM, no canto do bilhete e dentro do fluxo: nunca cobre o texto. */
+.ln-shell.game-world .dash-content .ln-r3.ln-rumors .ln-board-stamp {
+  align-self: flex-end;
+  margin: -8px -4px 4px 0;
+  padding: 3px 10px;
+  border: 3px double currentColor;
+  border-radius: 4px;
+  rotate: -7deg;
+  font: 600 15px/1.2 var(--ln-display);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.ln-shell.game-world .dash-content .ln-r3.ln-rumors .ln-board-stamp-confirmed {
+  color: var(--ln-stamp-ok);
+}
+.ln-shell.game-world .dash-content .ln-r3.ln-rumors .ln-board-stamp-contested {
+  color: var(--ln-stamp-contested);
+}
+.ln-shell.game-world
+  .dash-content
+  .ln-r3.ln-rumors
+  .ln-board-note-contested
+  h3 {
+  text-decoration: line-through;
+  text-decoration-color: var(--ln-stamp-contested);
+}
+.ln-shell.game-world
+  .dash-content
+  .ln-r3.ln-rumors
+  .ln-board-note-contested
+  .ln-board-body {
+  color: var(--ln-ink-2);
+}
+.ln-r3.ln-rumors .ln-board-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.ln-r3.ln-rumors .ln-board-actions:empty {
+  display: none;
+}
+/* Botões no papel: tinta escura, a mesma altura de 44 px. */
+.ln-r3.ln-rumors .ln-board-note .ln-ui-button.ln-ui-secondary {
+  min-height: 44px;
+  border-color: var(--ln-ink-2);
+  background: transparent;
+  color: var(--ln-ink);
+}
+.ln-r3.ln-rumors
+  .ln-board-note
+  .ln-ui-button.ln-ui-secondary:not(:disabled):hover {
+  border-color: var(--ln-ink);
+  background: var(--ln-paper-2);
+  color: var(--ln-ink);
+}
+.ln-r3.ln-rumors .ln-board-note .ln-ui-button:disabled {
+  border-color: var(--ln-paper-edge);
+  background: var(--ln-paper-2);
+  color: var(--ln-ink-2);
+}
+.ln-shell.game-world
+  .dash-content
+  .ln-r3.ln-rumors
+  .ln-board-note
+  .ln-ui-reason {
+  color: var(--ln-ink-2);
+}
+/* O latão some no papel: o foco ganha a tinta por dentro e o latão por fora. */
+.ln-shell .ln-r3.ln-rumors .ln-board-note :is(button, a):focus-visible {
+  outline: 2px solid var(--ln-ink);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 5px var(--ln-brass-hi);
+}
+.ln-r3.ln-rumors .ln-board-invite {
+  border-style: dashed;
+}
+.ln-r3.ln-rumors .ln-board-invite .ln-ui-button-wrap {
+  align-self: flex-start;
+}
+.ln-r3.ln-rumors .ln-board .ln-ui-empty {
+  margin: 0 auto;
+}
+/* Bilhete recém-pregado: brilho de latão, sem mudar o papel. */
+.ln-r3.ln-rumors .ln-board-note.ln-r3-new {
+  animation: ln-board-new var(--ln-dur-3) var(--ln-ease) 1;
+}
+@keyframes ln-board-new {
+  from {
+    box-shadow:
+      0 0 0 4px var(--ln-brass-hi),
+      2px 8px 14px var(--ln-shadow);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ln-r3.ln-rumors .ln-board-note {
+    transition:
+      rotate var(--ln-dur-2) var(--ln-ease),
+      translate var(--ln-dur-2) var(--ln-ease);
+  }
+  .ln-r3.ln-rumors
+    .ln-board-notes
+    > li
+    .ln-board-note:is(:hover, :focus-within) {
+    rotate: 0deg;
+    translate: 0 -2px;
+  }
+}
+@media (max-width: 599px) {
+  .ln-r3.ln-rumors .ln-board {
+    padding: 26px 12px 28px;
+    border-width: 4px;
+  }
+  .ln-r3.ln-rumors .ln-board-notes {
+    gap: 30px;
+  }
+  .ln-r3.ln-rumors .ln-board-note {
+    padding: 24px 16px 16px;
+  }
+}
+@media (forced-colors: active) {
+  .ln-r3.ln-rumors .ln-board-note {
+    border: 1px solid CanvasText;
+  }
+}

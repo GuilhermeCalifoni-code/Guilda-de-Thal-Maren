@@ -49,7 +49,7 @@ O dono do projeto é o Guilherme. As sessões do Claude Code planejam, implement
 | `npm run build` | Testes, `tsc --noEmit` e build. Tem de passar antes de qualquer pull request. |
 | `npm run shots` | Capturas de tela das rotas. |
 
-**Modo de teste:** rode `VITE_MOCK=1 npm run dev` e abra a rota com `?mock=<cenário>`. Cenários existentes: `login`, `player`, `gm`, `admin`, `super_admin`, `r2*`, `r3*`, `r4`, `r4_gm`, `r4_gm_no_credits`, `r4_gm_past_due`, `r4_gm_reward`, `r4_past_due`, `r4_canceled`, `r4_missing_subscription` e `r4_notices`. Toda tela nova precisa funcionar no modo de teste, e regra nova do servidor precisa ser espelhada em `src/dev/mockSupabase.ts`.
+**Modo de teste:** rode `VITE_MOCK=1 npm run dev` e abra a rota com `?mock=<cenário>`. Cenários existentes: `login`, `player`, `gm`, `admin`, `super_admin`, `r2*`, `r3*`, `r4`, `r4_gm`, `r4_gm_no_credits`, `r4_gm_past_due`, `r4_gm_reward`, `r4_past_due`, `r4_canceled`, `r4_missing_subscription`, `r4_notices` e, do ciclo 19, `c19_admin`, `c19_super_admin` e `c19_no_migration`. Toda tela nova precisa funcionar no modo de teste, e regra nova do servidor precisa ser espelhada em `src/dev/mockSupabase.ts`.
 
 ## Estrutura
 
@@ -115,6 +115,8 @@ O dono do projeto é o Guilherme. As sessões do Claude Code planejam, implement
 - **Mestre também é jogador.** Mas ninguém reserva o próprio contrato, revisa a própria ficha ou dá recompensa ao próprio personagem.
 - **Assinatura** em `guild_subscriptions`, com as situações `active`, `past_due` e `canceled`. Fora de `active`, o jogador comum não faz reserva nova, mas cancela e joga as reservas que já tem.
 - **Boatos:** qualquer membro conta. Só o Super ADM confirma ou contesta.
+- **Biblioteca:** só o Super ADM cria e edita verbetes (ciclo 19). A ADM lê.
+- **Lançamento manual de ouro e PEG** (ciclo 19): só ADM e Super ADM, com motivo, fora de sessão. Nunca negativo, o nível não desce e ninguém lança no próprio personagem.
 
 - **Super ADM:** sempre resta pelo menos um ativo. O autenticador será obrigatório depois que todos cadastrarem.
 

@@ -1,5 +1,11 @@
 # Decisões técnicas
 
+## 28/12/2026 — Ciclo 19: ouro do mestre, Biblioteca e Mural
+
+- **Recompensa no encerramento:** preencher PEG ou ouro de quem não foi marcado marca Presente. De quem está Ausente, o valor fica guardado e a tela avisa; ausente continua sem receber nada.
+- **Lançamento manual:** aprovado pelo Guilherme, sem interruptor. Só ADM e Super ADM; o mestre não lança. Motivo de 3 a 500 caracteres, nunca negativo, o nível não desce e ninguém lança no próprio personagem. A linha `ledger_adjust` em `guild_features` só avisa a tela que a migração chegou.
+- **Biblioteca só do Super ADM** por gatilho na tabela, como no ciclo 17, em vez de recopiar `guild_action` e `guild_edit`. Vale para qualquer caminho com conta.
+- **Autor no Mural:** todo membro passa a ler o nome de quem contou cada boato, já que os boatos são públicos para os membros.
 ## 28/12/2026 — Música da taverna (ciclo 24)
 
 - **Música gerada no navegador, sem arquivo e sem licença; faixas enviadas pelo Guilherme podem entrar depois em `public/assets/audio`.** A Web Audio API compõe tudo na hora (`src/lib/tavernAudio.ts`): nada de rede, e a política de segurança do site não muda.

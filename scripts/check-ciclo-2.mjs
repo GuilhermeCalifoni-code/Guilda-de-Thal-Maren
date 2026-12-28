@@ -428,7 +428,7 @@ try {
     ["biblioteca", "/biblioteca?mock=r3", "Biblioteca"],
     ["verbete", "/biblioteca/mock-lore-0?mock=r3", "Biblioteca"],
     ["verbete-inexistente", "/biblioteca/x?mock=r3", "Biblioteca"],
-    ["boatos", "/boatos?mock=r3", "Boatos"],
+    ["boatos", "/boatos?mock=r3", "Mural de Boatos"],
     ["cronicas", "/cronicas?mock=r3", "Crônicas"],
     ["cronica", "/cronicas/mock-r3-partial?mock=r3", "Crônicas"],
     ["mestres", "/mestres?mock=gm", "Sala dos Mestres"],
