@@ -50,7 +50,8 @@ export function LibraryScreen({
   const [category, setCategory] = useState("Todos"),
     [search, setSearch] = useState(""),
     [editor, setEditor] = useState<"new" | Lore | null>(null);
-  const admin = profile.role === "admin" || profile.role === "super_admin";
+  // Ciclo 19: só o Super ADM escreve na Biblioteca. A ADM continua lendo.
+  const writer = profile.role === "super_admin";
   const { busy, run } = useLanternaAction(uid, profile.role);
   const matching = all.filter((x) =>
     matchesText(x.title + " " + x.body, search),
@@ -164,7 +165,7 @@ export function LibraryScreen({
               !query.error &&
               !entries.length &&
               !desktop && <RecordEmpty {...guildEmptyStates.library} />}
-            {admin && (
+            {writer && (
               <Button variant="primary" onClick={() => setEditor("new")}>
                 Novo verbete
               </Button>
@@ -198,7 +199,7 @@ export function LibraryScreen({
                   </Link>
                 )}
               </div>
-              {admin && (
+              {writer && (
                 <Button onClick={() => setEditor(entry)}>Editar verbete</Button>
               )}
             </ReadingRecord>

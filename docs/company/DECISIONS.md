@@ -1,5 +1,12 @@
 # Decisões técnicas
 
+## 28/12/2026 — Ciclo 19: ouro do mestre, Biblioteca e Mural
+
+- **Recompensa no encerramento:** preencher PEG ou ouro de quem não foi marcado marca Presente. De quem está Ausente, o valor fica guardado e a tela avisa; ausente continua sem receber nada.
+- **Lançamento manual:** aprovado pelo Guilherme, sem interruptor. Só ADM e Super ADM; o mestre não lança. Motivo de 3 a 500 caracteres, nunca negativo, o nível não desce e ninguém lança no próprio personagem. A linha `ledger_adjust` em `guild_features` só avisa a tela que a migração chegou.
+- **Biblioteca só do Super ADM** por gatilho na tabela, como no ciclo 17, em vez de recopiar `guild_action` e `guild_edit`. Vale para qualquer caminho com conta.
+- **Autor no Mural:** todo membro passa a ler o nome de quem contou cada boato, já que os boatos são públicos para os membros.
+
 ## 26/12/2026 — Mesa virtual: arrastar e marcar
 
 O Guilherme pediu que o jogador arraste o personagem em vez de tocar no destino, que consiga marcar no mapa, e que a mesa siga o que os VTTs profissionais fazem, do nosso jeito. A regra de não mudar o VTT fica suspensa só para isso.

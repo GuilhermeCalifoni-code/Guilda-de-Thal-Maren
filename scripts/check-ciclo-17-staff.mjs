@@ -293,7 +293,10 @@ try {
     });
     await section("nome e preço " + width, async () => {
       const page = await open(width, "c17_admin", "/admin", ".ln-manage"),
-        form = page.locator(".ln-manage"),
+        // Ciclo 19: o lançamento manual também é um formulário .ln-manage.
+        form = page
+          .locator(".ln-manage")
+          .filter({ hasText: "Nome e preço de um item" }),
         name = form.getByLabel("Novo nome"),
         price = form.getByLabel(/Novo preço/);
       const before = await name.inputValue();
@@ -451,7 +454,11 @@ try {
       await expect(page.locator(".ln-manage")).toHaveCount(0);
       await page.goto(base + "/admin?mock=admin");
       await expect(page.getByText("Atividades recentes")).toBeVisible();
-      await expect(page.locator(".ln-manage")).toHaveCount(0);
+      await expect(
+        page
+          .locator(".ln-manage")
+          .filter({ hasText: "Nome e preço de um item" }),
+      ).toHaveCount(0);
       await expect(
         page.getByRole("link", { name: "Criar conta de jogador" }),
       ).toHaveCount(setup.old ? 0 : 1);

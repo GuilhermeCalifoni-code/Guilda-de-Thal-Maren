@@ -3,8 +3,10 @@ import { ConfirmDialog } from "../../components/ui";
 import { Empty, FormBox, Select } from "../../components/portal";
 import { field, formatContractDate } from "../../lib/format";
 import {
+  ABSENT_HINT,
   attendanceCount,
   attendanceProblem,
+  rewardEdit,
   summaryText,
   toReward,
   type Attendance,
@@ -53,12 +55,24 @@ export function CloseMission({
     [saved] = useState(() => readCloseDraft(key)),
     [draft, setDraft] = useState<CloseDraft>(saved ?? emptyCloseDraft),
     [report, setReport] = useState<Report | null>(null),
-    [problem, setProblem] = useState("");
+    [problem, setProblem] = useState(""),
+    // Quem está Ausente e teve o PEG ou o ouro mexido: a tela lembra que não recebe nada.
+    [hinted, setHinted] = useState<Record<string, boolean>>({});
   const markOf = (id: string): Attendance =>
     draft.marks[id] ?? { peg: String(mission.difficulty), gold: "0" };
   const change = (id: string, part: Partial<Attendance>) => {
     setProblem("");
+    if ("present" in part) setHinted({ ...hinted, [id]: false });
     save({ marks: { ...draft.marks, [id]: { ...markOf(id), ...part } } });
+  };
+  const reward = (
+    id: string,
+    part: Partial<Pick<Attendance, "peg" | "gold">>,
+  ) => {
+    const next = rewardEdit(markOf(id), part);
+    setProblem("");
+    setHinted({ ...hinted, [id]: next.absent });
+    save({ marks: { ...draft.marks, [id]: next.mark } });
   };
   const nameOf = (r: Reservation) =>
     characters.find((c) => c.id === r.character_id)?.name || "Aventureiro";
@@ -104,11 +118,24 @@ export function CloseMission({
           });
         }}
       >
+        {notStarted && (
+          <div className="ln-draft-note">
+            <p>
+              <strong>
+                Encerramento travado até a sessão começar:{" "}
+                {formatContractDate(mission.starts_at)}.
+              </strong>{" "}
+              Você já pode marcar presença, PEG e ouro: fica guardado nesta aba
+              e é enviado quando você encerrar, depois do início.
+            </p>
+          </div>
+        )}
         <p className="ln-staff-note">
-          Marque quem esteve na sessão. Quem esteve presente pode ficar com 0
-          PEG; quem faltou não recebe PEG nem ouro. O que você preencher fica
-          guardado nesta aba até encerrar ou sair da conta. Nada é enviado
-          sozinho.
+          <strong>Para dar ouro ou PEG,</strong> preencha os campos de cada
+          personagem: quem ainda não foi marcado passa a contar como Presente.
+          Quem esteve presente pode ficar com 0 PEG; quem faltou não recebe PEG
+          nem ouro. O que você preencher fica guardado nesta aba até encerrar ou
+          sair da conta. Nada é enviado sozinho.
         </p>
         {saved && !changed && (
           <p role="status" className="ln-staff-note">
@@ -137,9 +164,15 @@ export function CloseMission({
         {participants.length ? (
           participants.map((r) => {
             const mark = markOf(r.id),
-              present = mark.present === true;
+              absent = mark.present === false,
+              hintId = "absent-hint-" + r.id;
             return (
-              <fieldset className="ln-attendance" key={r.id}>
+              <fieldset
+                className={
+                  "ln-attendance" + (absent ? " ln-attendance-absent" : "")
+                }
+                key={r.id}
+              >
                 <legend>{nameOf(r)}</legend>
                 <div className="ln-attendance-choice">
                   {(
@@ -164,9 +197,9 @@ export function CloseMission({
                   PEG
                   <select
                     name={"peg-" + r.id}
-                    disabled={!present}
-                    value={present ? mark.peg : "0"}
-                    onChange={(e) => change(r.id, { peg: e.target.value })}
+                    value={mark.peg}
+                    aria-describedby={absent ? hintId : undefined}
+                    onChange={(e) => reward(r.id, { peg: e.target.value })}
                   >
                     {Array.from({ length: mission.difficulty + 1 }, (_, i) => (
                       <option key={i}>{i}</option>
@@ -182,11 +215,18 @@ export function CloseMission({
                     max={1000000}
                     step=".01"
                     required
-                    disabled={!present}
-                    value={present ? mark.gold : "0"}
-                    onChange={(e) => change(r.id, { gold: e.target.value })}
+                    value={mark.gold}
+                    aria-describedby={absent ? hintId : undefined}
+                    onChange={(e) => reward(r.id, { gold: e.target.value })}
                   />
                 </label>
+                <small
+                  id={hintId}
+                  className="ln-attendance-hint"
+                  aria-live="polite"
+                >
+                  {absent && hinted[r.id] ? ABSENT_HINT : ""}
+                </small>
               </fieldset>
             );
           })

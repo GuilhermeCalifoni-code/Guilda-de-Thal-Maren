@@ -1,6 +1,6 @@
 # Estado e continuidade
 
-Leia este arquivo depois do `CLAUDE.md` ao começar uma sessão. Atualizado em 26/12/2026.
+Leia este arquivo depois do `CLAUDE.md` ao começar uma sessão. Atualizado em 28/12/2026.
 
 ## Onde estamos
 
@@ -10,6 +10,7 @@ Leia este arquivo depois do `CLAUDE.md` ao começar uma sessão. Atualizado em 2
 - **Banco, aplicado em 26/12/2026:** `20261226011359` (ciclo 17), idêntico ao arquivo e com os dados intactos.
 - **Banco, aplicado em 26/12/2026:** `20261226022241` (ciclo 18, marcações da mesa), idêntico ao arquivo e com os dados intactos.
 - **Banco, escrito e não aplicado:** `20261225120000_guild_ciclo4_mfa_super_adm` só entra depois que todos os Super ADM cadastrarem o autenticador.
+- **Ciclo 19 (V0.26.0), em pull request, escrito e não aplicado:** `20261228180000_guild_ciclo19_ajustes` (lançamento manual de ouro e PEG, Biblioteca só do Super ADM e autores do Mural de Boatos). Relatório em `docs/redesign-ciclo-19.md`; verificação em `supabase/tests/ciclo-19.sql`.
 - **Interruptores:** as sete funções do ciclo 8, `promotions` e `support` estão ligados. `chat_complaints` e `contract_chat` foram ligados em 25/12/2026, às 18h59 UTC. `reschedule`, `reward_fix`, `gm_no_overlap` e `item_edit` foram ligados em 26/12/2026, à 01h18 UTC, com o site já publicado. Desligados: `late_withdraw`, `terms` e a punição por faltas.
 - **Edge Function `guild-accounts`:** versão do ciclo 17 (versão 4) publicada em 26/12/2026: o ADM cria só conta de jogador. Ainda não usada com conta real de ADM.
 - **Falta registrar:** o plano do jogador na Administração. Sem plano não há crédito automático.

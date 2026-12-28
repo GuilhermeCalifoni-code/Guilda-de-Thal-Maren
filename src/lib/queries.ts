@@ -223,6 +223,27 @@ export function useManageDelivered(scope: Scope, ask = true) {
   const { data } = useFeatures(scope, ask);
   return data === undefined ? undefined : "item_edit" in (data as object);
 }
+/**
+ * Lançamento manual de ouro e PEG (ciclo 19). Sem interruptor: a chave `ledger_adjust` só
+ * mostra que a migração chegou ao banco.
+ */
+export function useAdjustDelivered(scope: Scope, ask = true) {
+  const { data } = useFeatures(scope, ask);
+  return data === undefined ? undefined : "ledger_adjust" in (data as object);
+}
+/** Nome de quem contou cada boato. Banco sem a função do ciclo 19: lista vazia. */
+export function useRumorAuthors(scope: Scope) {
+  return useQuery({
+    queryKey: ["guild-rumor-authors", scope.uid, scope.role],
+    enabled: !!supabase,
+    queryFn: async () => {
+      if (!supabase) return [];
+      const result = await supabase.rpc("guild_rumor_authors");
+      if (result.error) return [];
+      return (result.data ?? []) as import("./types").MasterName[];
+    },
+  });
+}
 /** Horas antes da sessão em que termina o prazo de cancelamento. */
 export const useCancelHours = (scope: Scope) =>
   cancelHoursOf(useFeatures(scope).data);

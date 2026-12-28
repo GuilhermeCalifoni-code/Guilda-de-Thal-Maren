@@ -49,3 +49,22 @@
 :root {
   --ln-mode-master: var(--ln-alert);
 }
+/* Ciclo 19, Mural de Boatos: madeira da taverna e bilhetes de pergaminho.
+   Tinta sobre --ln-paper-2 (o tom mais escuro do papel): --ln-ink 10:1, --ln-ink-2 6,2:1,
+   --ln-stamp-ok 5,1:1 e --ln-stamp-contested 5,5:1. */
+:root {
+  --ln-wood: #392518;
+  --ln-wood-2: #26180f;
+  --ln-wood-grain: #503321;
+  --ln-paper: #ecdcb8;
+  --ln-paper-2: #e2cca0;
+  --ln-paper-edge: #b8965f;
+  --ln-ink: #2f1f12;
+  --ln-ink-2: #5a3e24;
+  --ln-stamp-ok: #2f5a36;
+  --ln-stamp-contested: #8a2a1f;
+  --ln-pin-hi: #e9c78a;
+  --ln-pin: #9a6b35;
+  --ln-pin-lo: #4e2c16;
+  --ln-shadow: #0008;
+}

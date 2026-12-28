@@ -163,7 +163,8 @@ try {
       await expect(dialog(page)).toHaveCount(0);
       const peg = ayla.getByLabel("PEG"),
         gold = ayla.getByLabel("Ouro (PO)");
-      await expect(peg).toBeDisabled();
+      // Ciclo 19: os campos ficam à mostra antes de marcar a presença.
+      await expect(peg).toBeEnabled();
       await ayla.getByLabel("Presente").focus();
       await page.keyboard.press("Space");
       await expect(peg).toHaveValue("2");
@@ -172,10 +173,10 @@ try {
       await bento.getByLabel("Presente").check();
       await bento.getByLabel("Ouro (PO)").fill("7");
       await bento.getByLabel("Ausente").check();
-      await expect(bento.getByLabel("PEG")).toBeDisabled();
-      await expect(bento.getByLabel("PEG")).toHaveValue("0");
-      await expect(bento.getByLabel("Ouro (PO)")).toHaveValue("0");
-      await expect(bento.getByLabel("Ouro (PO)")).toBeDisabled();
+      // Ausente continua Ausente ao mexer no ouro, e a tela avisa.
+      await bento.getByLabel("Ouro (PO)").fill("8");
+      await expect(bento.getByLabel("Ausente")).toBeChecked();
+      await expect(bento).toContainText("Ausente não recebe PEG nem ouro");
       await tall(page, ".ln-attendance-choice label, .ln-overdue button");
       await ayla.scrollIntoViewIfNeeded();
       await shot(page, "presenca", width);

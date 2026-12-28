@@ -119,6 +119,23 @@
   opacity: 1;
   cursor: not-allowed;
 }
+/* Ciclo 19: os campos ficam à mostra; o Ausente só apaga e explica ao ser mexido. */
+.ln-shell.game-world .ln-attendance-absent :is(select, input[type="number"]) {
+  color: var(--ln-muted);
+}
+.ln-shell.game-world .dash-content .ln-attendance-hint {
+  grid-column: 1 / -1;
+  font: 500 15px/1.4 var(--ln-body);
+  color: var(--ln-warn);
+}
+/* Vazia, não ocupa linha da grade, mas continua anunciando quando o texto chega. */
+.ln-shell.game-world .dash-content .ln-attendance-hint:empty {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
 .ln-shell.game-world .dash-content .ln-staff-alert {
   font: 500 16px/1.4 var(--ln-body);
   color: var(--ln-danger);

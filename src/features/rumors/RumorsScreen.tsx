@@ -13,7 +13,9 @@ import {
   RecordError,
   RecordEmpty,
 } from "../../components/ui/LanternaRecords";
-import { useRumors } from "../../lib/queries";
+import { useRumorAuthors, useRumors } from "../../lib/queries";
+import { rumorAuthor, rumorTone } from "../../lib/rumorBoard";
+import "../../styles/lanterna/board.css";
 import { useLanternaAction } from "../../lib/lanternaActions";
 import { field, relativeTime } from "../../lib/format";
 import { matchesText } from "../../lib/lanternaRecords";
@@ -32,7 +34,8 @@ export function RumorsScreen({
   profile: Profile;
 }) {
   const query = useRumors({ uid, role: profile.role }),
-    all = (query.data || []) as Rumor[];
+    all = (query.data || []) as Rumor[],
+    authors = useRumorAuthors({ uid, role: profile.role }).data ?? [];
   const [filter, setFilter] = useState("Todos"),
     [search, setSearch] = useState(""),
     [editor, setEditor] = useState<"new" | Rumor | null>(null),
@@ -100,8 +103,8 @@ export function RumorsScreen({
   return (
     <section className="ln-r2 ln-finish ln-r3 ln-rumors">
       <PageHeader
-        title="Boatos"
-        description="Relatos das estradas, tavernas e expedições da Guilda."
+        title="Mural de Boatos"
+        description="Bilhetes pregados na madeira da taverna: o que se ouve nas estradas e expedições. Só o Super ADM carimba o que se confirma ou se contesta."
         action={invite}
       />
       <div className="ln-r3-toolbar">
@@ -129,66 +132,91 @@ export function RumorsScreen({
         <div
           className={"ln-r3-rumor-layout" + (editor ? " ln-r3-has-editor" : "")}
         >
-          <div className="ln-r3-rumor-grid">
-            {!list.length && (
+          <div
+            className="ln-board"
+            role="region"
+            aria-label="Mural de boatos da taverna"
+          >
+            {!list.length ? (
               <RecordEmpty {...guildEmptyStates.rumors} action={invite} />
-            )}
-            {list.map((r) => (
-              <article
-                key={r.id}
-                className={
-                  "ln-r3-rumor ln-r3-rumor-" +
-                  (r.status === "Confirmado"
-                    ? "confirmed"
-                    : r.status === "Contestado"
-                      ? "contested"
-                      : "rumor") +
-                  (newest === r.title ? " ln-r3-new" : "")
-                }
-              >
-                <div className="ln-r3-rumor-meta">
-                  <strong>
-                    {r.status === "Confirmado" ? "✓ " : ""}
-                    {r.status}
-                  </strong>
-                  <small>{relativeTime(r.created_at)}</small>
-                </div>
-                <h3>{r.title}</h3>
-                <p className="ln-r3-rumor-body">{r.body}</p>
-                {r.author_id === uid && <small>Seu relato</small>}
-                <div className="ln-r3-rumor-actions">
-                  {r.status === "Rumor" &&
-                    (r.author_id === uid || superAdmin) && (
-                      <Button onClick={() => open(r)}>Editar</Button>
-                    )}
-                  {superAdmin && r.status !== "Contestado" && (
-                    <>
-                      {r.status !== "Confirmado" && (
-                        <Button
-                          disabled={busy}
-                          reason="Aguarde a revisão."
-                          onClick={() => review(r, "Confirmado")}
-                        >
-                          Confirmar
-                        </Button>
-                      )}
-                      <Button
-                        disabled={busy}
-                        reason="Aguarde a revisão."
-                        onClick={() => setContest(r)}
+            ) : (
+              <ul className="ln-board-notes">
+                {list.map((r) => {
+                  const tone = rumorTone(r.status);
+                  return (
+                    <li key={r.id}>
+                      <article
+                        aria-labelledby={"rumor-" + r.id}
+                        className={
+                          "ln-r3-rumor ln-board-note ln-board-note-" +
+                          tone +
+                          (newest === r.title ? " ln-r3-new" : "")
+                        }
                       >
-                        Contestar
-                      </Button>
-                    </>
-                  )}
-                </div>
-              </article>
-            ))}
-            {list.length > 0 && (
-              <div className="ln-r3-rumor-invite">
-                <h3>Ouviu algo na estrada?</h3>
-                {invite}
-              </div>
+                        <span className="ln-board-pin" aria-hidden="true" />
+                        {tone !== "rumor" && (
+                          <p
+                            className={"ln-board-stamp ln-board-stamp-" + tone}
+                          >
+                            <span className="ln-sr-only">
+                              Carimbo do Super ADM:{" "}
+                            </span>
+                            {r.status}
+                          </p>
+                        )}
+                        <h3 id={"rumor-" + r.id}>{r.title}</h3>
+                        <p className="ln-board-body">{r.body}</p>
+                        <footer className="ln-board-sign">
+                          <span>
+                            — {rumorAuthor(r.author_id, uid, authors)}
+                          </span>
+                          <small>
+                            {relativeTime(r.created_at)}
+                            {tone === "rumor" ? " · ainda sem carimbo" : ""}
+                          </small>
+                        </footer>
+                        <div className="ln-r3-rumor-actions ln-board-actions">
+                          {r.status === "Rumor" &&
+                            (r.author_id === uid || superAdmin) && (
+                              <Button onClick={() => open(r)}>Editar</Button>
+                            )}
+                          {superAdmin && r.status !== "Contestado" && (
+                            <>
+                              {r.status !== "Confirmado" && (
+                                <Button
+                                  disabled={busy}
+                                  reason="Aguarde a revisão."
+                                  onClick={() => review(r, "Confirmado")}
+                                >
+                                  Confirmar
+                                </Button>
+                              )}
+                              <Button
+                                disabled={busy}
+                                reason="Aguarde a revisão."
+                                onClick={() => setContest(r)}
+                              >
+                                Contestar
+                              </Button>
+                            </>
+                          )}
+                        </div>
+                      </article>
+                    </li>
+                  );
+                })}
+                <li>
+                  <div className="ln-board-note ln-board-invite">
+                    <span className="ln-board-pin" aria-hidden="true" />
+                    <h3>Ouviu algo na estrada?</h3>
+                    <p className="ln-board-body">
+                      Pregue o seu bilhete no mural. Qualquer membro pode
+                      contar.
+                    </p>
+                    {invite}
+                  </div>
+                </li>
+              </ul>
             )}
           </div>
           {editor && (

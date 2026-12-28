@@ -423,28 +423,8 @@
 .ln-r3-has-editor {
   grid-template-columns: minmax(0, 1fr) minmax(0, 380px);
 }
-.ln-r3-rumor-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 36px 40px;
-  align-items: stretch;
-}
-.ln-r3-rumor-grid > .ln-ui-empty {
-  grid-column: 1/-1;
-}
-.ln-r3-rumor,
-.ln-r3-rumor-invite {
-  display: flex;
-  flex-direction: column;
-  align-items: start;
-  gap: 14px;
-  border-top: 1px solid var(--ln-line-strong);
-  padding: 20px 4px 4px;
-  min-width: 0;
-  position: relative;
-}
 /* Um só ornamento abre cada seção: o losango sobre a linha. */
-:is(.ln-r3-rumor, .ln-r3-rumor-invite, .ln-r3-reading, .ln-r3-archive-stats, .ln-r3-links)::before {
+:is(.ln-r3-reading, .ln-r3-archive-stats, .ln-r3-links)::before {
   content: "";
   position: absolute;
   top: -5px;
@@ -453,60 +433,6 @@
   height: 9px;
   background: var(--ln-brass);
   transform: rotate(45deg);
-}
-.ln-r3-rumor-confirmed::before {
-  background: var(--ln-ok-text);
-}
-.ln-r3-rumor-contested::before {
-  background: var(--ln-danger);
-}
-.ln-r3-rumor-contested h3 {
-  text-decoration: line-through;
-}
-.ln-r3-rumor-meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  justify-content: space-between;
-  width: 100%;
-  align-items: baseline;
-}
-.ln-r3-rumor-meta strong {
-  text-transform: uppercase;
-  color: var(--ln-brass-hi);
-  font-size: 14px;
-  letter-spacing: 0.04em;
-}
-.ln-r3-rumor-confirmed .ln-r3-rumor-meta strong {
-  color: var(--ln-ok-text);
-}
-.ln-r3-rumor-contested .ln-r3-rumor-meta strong {
-  color: var(--ln-danger);
-}
-.ln-shell.game-world .dash-content .ln-r3 .ln-r3-rumor-body {
-  font: 400 17px/1.65 var(--ln-font-read);
-  white-space: pre-wrap;
-  color: var(--ln-text-2);
-}
-.ln-shell.game-world
-  .dash-content
-  .ln-r3
-  .ln-r3-rumor-contested
-  .ln-r3-rumor-body {
-  color: var(--ln-muted);
-}
-.ln-r3-rumor-actions {
-  margin-top: auto;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  width: 100%;
-}
-.ln-r3-rumor-invite {
-  gap: 18px;
-}
-.ln-r3-rumor-actions:empty {
-  display: none;
 }
 .ln-r3-new {
   animation: ln-r3-highlight var(--ln-dur-3) var(--ln-ease) 1;
@@ -721,9 +647,6 @@
     grid-template-columns: minmax(0, 190px) minmax(0, 1fr) minmax(0, 220px);
     gap: 14px;
   }
-  .ln-r3-has-editor .ln-r3-rumor-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
 }
 @media (max-width: 1023px) {
   .ln-shell.game-world:has(.ln-r3) .dash-content {
@@ -740,8 +663,7 @@
   .ln-r3-market-nav {
     position: static;
   }
-  .ln-r3-item-grid,
-  .ln-r3-rumor-grid {
+  .ln-r3-item-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .ln-r3-archive-stats {
@@ -790,10 +712,6 @@
   }
   .ln-r3-item-mark {
     height: 64px;
-  }
-  .ln-r3-rumor-grid,
-  .ln-r3-has-editor .ln-r3-rumor-grid {
-    grid-template-columns: minmax(0, 1fr);
   }
   .ln-r3-timeline-row {
     grid-template-columns: minmax(0, 1fr);
