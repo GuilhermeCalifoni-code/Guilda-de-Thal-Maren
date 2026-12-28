@@ -48,6 +48,8 @@
 }
 :root {
   --ln-mode-master: var(--ln-alert);
+  /* Sombra de painéis flutuantes (música da taverna). */
+  --ln-shadow: #0007;
 }
 /* Ciclo 19, Mural de Boatos: madeira da taverna e bilhetes de pergaminho.
    Tinta sobre --ln-paper-2 (o tom mais escuro do papel): --ln-ink 10:1, --ln-ink-2 6,2:1,

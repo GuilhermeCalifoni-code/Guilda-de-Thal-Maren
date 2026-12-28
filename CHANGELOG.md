@@ -2,13 +2,22 @@
 
 Versões anteriores estão no `README.md` e nos relatórios em `docs/`.
 
-## V0.26.0 — Ouro do mestre, Biblioteca do Super ADM e Mural de Boatos
+## V0.30.0 — Ouro do mestre, Biblioteca do Super ADM e Mural de Boatos
 
 - **Encerrar contrato:** PEG e ouro sempre à mostra. Preencher a recompensa de quem ainda não foi marcado já marca Presente; de quem está Ausente, a tela avisa que ausente não recebe nada. Antes do início, o aviso diz a data em que o encerramento destrava.
 - **Lançamento manual:** ADM e Super ADM dão ou tiram ouro e PEG de qualquer personagem fora de sessão, com motivo. O jogador recebe a mensagem, e o lançamento entra no extrato. Nunca deixa saldo negativo nem faz o nível descer; ninguém lança no próprio personagem.
 - **Biblioteca:** só o Super ADM cria e edita verbetes. A ADM continua lendo.
 - **Mural de Boatos:** bilhetes de pergaminho pregados na madeira da taverna, com o nome de quem contou e o carimbo do Super ADM em "Confirmado" e "Contestado".
 - Migração do ciclo 19 (`20261228212249`), sem interruptor. Sem ela, o lançamento manual não aparece e os bilhetes ficam sem o nome do autor.
+
+## V0.29.0 — Música da taverna
+
+Sem mudança no banco.
+- **Música ambiente:** botão "Música da taverna" no cabeçalho, com Tocar/Pausar, volume e as camadas Lareira, Burburinho e Batida. Lo-fi de taverna para estudar ou conversar.
+- **Feita no navegador:** acordes, baixo, batida, chiado de vinil, lareira e conversa ao fundo são compostos na hora, sem arquivo de áudio, sem licença e sem nada baixado.
+- **Sempre começa parada.** O volume e as camadas ficam guardados no aparelho.
+- **Continua tocando** ao trocar de tela. Na mesa, desce sozinha para 35% do volume e volta ao sair; ali o botão aparece no canto enquanto ela toca.
+- **Pausar** desliga o áudio depois de um fade de 1,5 s, para não gastar processador.
 
 ## V0.25.0 — Mesa virtual: arrastar e marcar
 

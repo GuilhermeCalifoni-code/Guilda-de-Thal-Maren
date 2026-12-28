@@ -43,6 +43,13 @@ const paths: Record<string, ReactNode> = {
       <path d="m9 12 2 2 4-4" />
     </>
   ),
+  music: (
+    <>
+      <path d="M9 18V5l11-2v13" />
+      <circle cx="6.5" cy="18" r="2.5" />
+      <circle cx="17.5" cy="16" r="2.5" />
+    </>
+  ),
   menu: <path d="M3 6h18M3 12h18M3 18h18" />,
   logout: <path d="M10 3H4v18h6m4-14 5 5-5 5m-5-5h10" />,
   arrow: <path d="M4 12h15m-6-6 6 6-6 6" />,
