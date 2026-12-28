@@ -97,7 +97,7 @@ try {
   await expect(page.locator(".ln-nav a")).toHaveText([
     "Sala dos Mestres",
     "Biblioteca",
-    "Boatos",
+    "Mural",
     "Crônicas",
   ]);
   await expect(page).toHaveURL(/\/perfil/);

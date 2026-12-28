@@ -9,7 +9,7 @@ V0.30.0. Pedido do Guilherme em 28/12/2026. Branch `claude/ciclo-19`, [pull requ
   - Ninguém lança no próprio personagem. Ouro e PEG nunca ficam negativos, e o nível não desce.
   - PEG somado funciona como na recompensa: se alcançar o próximo nível, o jogador recebe "pode evoluir" e evolui pela ficha.
 - **Biblioteca:** só o Super ADM cria e edita verbetes. A ADM continua lendo tudo.
-- **Mural de Boatos:** a página virou o quadro da taverna. Bilhetes de pergaminho pregados na madeira, levemente inclinados, com alfinete, o nome de quem contou e o carimbo "Confirmado" ou "Contestado" do Super ADM. O menu continua "Boatos".
+- **Mural de Boatos:** a página virou o quadro da taverna. Bilhetes de pergaminho pregados na madeira, levemente inclinados, com alfinete, o nome de quem contou e o carimbo "Confirmado" ou "Contestado" do Super ADM. No menu, "Mural".
 
 ## Banco
 

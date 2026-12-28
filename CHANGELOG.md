@@ -6,6 +6,8 @@ Versões anteriores estão no `README.md` e nos relatórios em `docs/`.
 
 Reúne os ciclos 20 a 23, publicados juntos.
 
+- No menu e no Salão, "Boatos" passa a se chamar "Mural".
+
 ### Dados na mesa: rolagem pela ficha, efeitos e animação
 
 - **Rolar pela ficha na mesa:** atributos, perícias, resistências, iniciativa, armas equipadas e magias viram botões. Tocar pergunta "Normal · Vantagem · Desvantagem" e o servidor soma o que a ficha dá.

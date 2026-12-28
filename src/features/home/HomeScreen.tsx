@@ -213,7 +213,7 @@ export function HomeScreen({
     },
     {
       id: "rumors",
-      name: "Boatos",
+      name: "Mural",
       url: "/boatos",
       live: live(
         rumorCount === 0

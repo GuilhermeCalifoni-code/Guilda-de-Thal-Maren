@@ -44,7 +44,7 @@ try {
  console.log('MFA: recuperação, código inválido e código correto OK');
  await p.goto(base+'/?mock=invalid_profile');await expect(p.getByRole('heading',{name:'Acesso não validado'})).toBeVisible();await p.getByRole('button',{name:'Tentar novamente'}).click();await expect(p.getByRole('heading',{name:'Acesso não validado'})).toBeVisible();await p.getByRole('button',{name:'Sair da conta'}).click();await expect(p.locator('#guild-email')).toBeVisible();
  console.log('Perfil não validado: erro, repetição e saída OK');
- const expected=['Salão','Contratos','Personagens','Mercado','Biblioteca','Boatos','Crônicas'];
+ const expected=['Salão','Contratos','Personagens','Mercado','Biblioteca','Mural','Crônicas'];
  for(const [scenario,allowed] of [['player',[]],['gm',['Sala dos Mestres']],['admin',['Sala dos Mestres','Administração']],['super_admin',['Sala dos Mestres','Administração','Gestão de acessos']]]){
   await p.goto(base+'/?mock='+scenario);await expect(p.locator('.ln-nav')).toBeVisible();await expect(p.locator('.ln-nav a')).toHaveText(expected);
   await p.getByRole('button',{name:'Menu da conta'}).click();

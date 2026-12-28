@@ -64,7 +64,7 @@ export const sections: Section[] = [
   },
   {
     id: "rumors",
-    label: "Boatos",
+    label: "Mural",
     icon: "rumors",
     desc: "Notícias e acontecimentos do mundo.",
   },
