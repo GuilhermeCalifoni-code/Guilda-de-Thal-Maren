@@ -7,6 +7,7 @@ import {
   resourceKey,
   useCredits,
   useFeature,
+  useTradeDelivered,
   useManageDelivered,
 } from "../../lib/queries";
 import type { Profile } from "../../app/roles";
@@ -45,6 +46,7 @@ import { fmt, money, field, n, localDate, plural } from "../../lib/format";
 import { isOverdue } from "../../lib/overdueMission";
 import { ItemEdit } from "./ItemEdit";
 import { ItemRulesEdit } from "./ItemRules";
+import { ItemImport } from "./ItemImport";
 import { MemberPlan } from "./MemberPlan";
 import type {
   Char,
@@ -98,6 +100,7 @@ export function AdminScreen({
     promotions = useFeature({ uid, role: profile.role }, "promotions", admin),
     itemEdit = useFeature({ uid, role: profile.role }, "item_edit", admin),
     gear = useFeature({ uid, role: profile.role }, "gear", admin),
+    trade = useTradeDelivered({ uid, role: profile.role }, admin),
     // O Super ADM cria contas na Gestão de acessos.
     newPlayer =
       useManageDelivered({ uid, role: profile.role }, admin) &&
@@ -473,6 +476,9 @@ export function AdminScreen({
           {gear && (
             <ItemRulesEdit uid={uid} role={profile.role} items={data.items} />
           )}
+          {trade && (
+            <ItemImport uid={uid} role={profile.role} items={data.items} />
+          )}
           <section className="dash-card">
             <h3>Atividades recentes</h3>
             {data.events.map((e) => (
@@ -504,6 +510,8 @@ export function AdminScreen({
                       subscription_set: "Plano atualizado",
                       item_create: "Item criado",
                       item_offer: "Oferta atualizada",
+                      item_import: "Item importado do SRD",
+                      sell: "Venda ao balcão",
                       promotion_create: "Promoção criada",
                       promotion_end: "Promoção encerrada",
                       lore_create: "Verbete publicado",

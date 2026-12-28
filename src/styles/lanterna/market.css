@@ -1,0 +1,188 @@
+/* Ciclo 21: abas do mercado, raridade, balcão de venda e importação do SRD. */
+
+.ln-market > .ln-ui-tabs {
+  margin: 0 0 18px;
+  border-bottom: 1px solid var(--ln-line);
+  padding-bottom: 10px;
+}
+.ln-market > .ln-ui-tabs [role="tab"] {
+  min-height: 44px;
+}
+
+/* Raridade: nome escrito e cor; a cor nunca é a única pista. */
+.ln-rarity {
+  display: inline-block;
+  font: 600 14px/1.3 var(--ln-body);
+  letter-spacing: 0.02em;
+  color: var(--ln-rarity-comum);
+}
+.ln-rarity::before {
+  content: "◆ ";
+  font-size: 0.75em;
+}
+:is(.ln-market, .ln-ui-dialog) .ln-rarity.ln-rarity-comum {
+  color: var(--ln-rarity-comum);
+}
+:is(.ln-market, .ln-ui-dialog) .ln-rarity.ln-rarity-incomum {
+  color: var(--ln-rarity-incomum);
+}
+:is(.ln-market, .ln-ui-dialog) .ln-rarity.ln-rarity-raro {
+  color: var(--ln-rarity-raro);
+}
+:is(.ln-market, .ln-ui-dialog) .ln-rarity.ln-rarity-muito-raro {
+  color: var(--ln-rarity-muito-raro);
+}
+:is(.ln-market, .ln-ui-dialog) .ln-rarity.ln-rarity-lendario {
+  color: var(--ln-rarity-lendario);
+}
+:is(.ln-market, .ln-ui-dialog) .ln-rarity.ln-rarity-artefato {
+  color: var(--ln-rarity-artefato);
+}
+
+.ln-market-rarity {
+  display: grid;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid var(--ln-line);
+}
+/* Raridades quebram linha: na coluna estreita, rolar escondia as últimas. */
+.ln-market-rarity .ln-finish-chips {
+  flex-wrap: wrap;
+  overflow-x: visible;
+}
+.ln-market-filter-label {
+  font: 600 13px/1.2 var(--ln-body);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ln-muted);
+}
+
+/* Na aba Vender não há coluna de detalhe. */
+.ln-r3-market-grid.ln-market-selling {
+  grid-template-columns: minmax(0, 200px) minmax(0, 1fr);
+}
+
+.ln-sell-note {
+  color: var(--ln-text-2);
+  max-width: 62ch;
+}
+.ln-shell.game-world .dash-content .ln-market .ln-sell-note {
+  margin: 0 0 6px;
+}
+.ln-sell-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--ln-line);
+}
+.ln-sell-list li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--ln-line);
+}
+.ln-sell-name {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ln-sell-name small {
+  color: var(--ln-muted);
+}
+.ln-sell-side {
+  display: flex;
+  align-items: center;
+  margin-left: auto;
+}
+.ln-sell-side .ln-ui-button {
+  min-height: 44px;
+}
+.ln-sell-blocked {
+  color: var(--ln-warn);
+}
+.ln-sell-blocked .ln-r3-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+@media (max-width: 1199px) {
+  .ln-r3-market-grid.ln-market-selling {
+    grid-template-columns: minmax(0, 160px) minmax(0, 1fr);
+  }
+}
+@media (max-width: 1023px) {
+  .ln-r3-market-grid.ln-market-selling {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ln-sell-side {
+    margin-left: 0;
+    width: 100%;
+  }
+  .ln-sell-side .ln-ui-button {
+    width: 100%;
+  }
+}
+
+/* Importar do SRD (administração). */
+.ln-import-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+  max-height: 360px;
+  overflow-y: auto;
+  border-block: 1px solid var(--ln-line);
+}
+.ln-import-pick {
+  display: grid;
+  gap: 2px;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 10px;
+  text-align: left;
+  background: transparent;
+  color: var(--ln-text);
+  border: 0;
+  border-bottom: 1px solid var(--ln-line);
+  cursor: pointer;
+}
+.ln-import-pick small {
+  color: var(--ln-muted);
+  overflow-wrap: anywhere;
+}
+.ln-import-pick[aria-pressed="true"] {
+  background: var(--ln-surface-2);
+  box-shadow: inset 3px 0 0 var(--ln-brass);
+}
+.ln-import-pick:focus-visible {
+  outline: 2px solid var(--ln-brass-hi);
+  outline-offset: -2px;
+}
+.ln-import-detail {
+  display: grid;
+  gap: 6px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--ln-line);
+  overflow-wrap: anywhere;
+}
+.ln-import-detail h4 small {
+  color: var(--ln-muted);
+  font-weight: 400;
+}
+
+.ln-library-credits {
+  margin-top: 28px;
+  padding-top: 14px;
+  border-top: 1px solid var(--ln-line);
+}
+.ln-library-credits .ln-srd-credits p {
+  color: var(--ln-muted);
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}

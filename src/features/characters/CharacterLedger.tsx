@@ -10,7 +10,7 @@ import {
   pegChange,
   purchaseName,
 } from "../../lib/ledger";
-import { useLedger, usePurchases } from "../../lib/queries";
+import { useItemExits, useLedger, usePurchases } from "../../lib/queries";
 import type { Char, Item, LedgerRow, Mission, Purchase } from "../../lib/types";
 
 const tone = (value: number) =>
@@ -36,6 +36,12 @@ export function CharacterLedger({
     heading = useRef<HTMLHeadingElement>(null),
     { hash, key } = useLocation();
   const rows = query.data?.pages.flatMap((page) => page.rows) ?? [];
+  // Ciclo 21: a venda aponta a saída da mochila, que diz qual item foi.
+  const exits = useItemExits(
+    scope,
+    char.id,
+    rows.some((row) => row.kind === "venda"),
+  );
   // "Ver mais" leva o foco à primeira linha nova: o botão pode ter saído da tela.
   useEffect(() => {
     if (firstNew.current === null || rows.length <= firstNew.current) return;
@@ -53,6 +59,10 @@ export function CharacterLedger({
   const nameOf = (row: LedgerRow) => {
     if (row.kind === "recompensa" || isRewardFix(row))
       return missions.find((m) => m.id === row.reference_id)?.title;
+    if (row.kind === "venda") {
+      const sold = exits.data?.find((x) => x.id === row.reference_id);
+      return sold && items.find((i) => i.id === sold.item_id)?.name;
+    }
     const bought = ((purchases.data ?? []) as Purchase[]).find(
       (p) => p.id === row.reference_id,
     );

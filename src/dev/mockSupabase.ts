@@ -4,6 +4,7 @@ import { PLANS } from "../lib/account.ts";
 import { messageText as visibleText } from "../lib/messages.ts";
 import { rulesProblem, slotOf } from "../lib/itemEffects.ts";
 import { srdEffects } from "../lib/srd/items.ts";
+import { SELL_PERCENT } from "../lib/market.ts";
 export function createMockSupabase() {
   const marker = "THAL_MAREN_DEV_FIXTURE";
   type Row = Record<string, any>;
@@ -40,6 +41,7 @@ export function createMockSupabase() {
             "prod_admin",
             "c17_admin",
             "c20_admin",
+            "c21_admin",
           ].includes(scenario)
         ? "admin"
         : scenario === "super_admin" ||
@@ -1106,12 +1108,18 @@ export function createMockSupabase() {
   // Banco ainda sem a migração do ciclo 20. Nos demais c20_*, a mochila nova ligada, como a
   // migração entrega; c20_off: migração aplicada e "gear" desligado.
   const noGear = noManage || scenario === "c20_no_migration";
-  const gearScenario = scenario.startsWith("c20_") && !noGear;
+  const gearScenario =
+    (scenario.startsWith("c20_") || scenario.startsWith("c21_")) && !noGear;
+  // Banco ainda sem a migração do ciclo 21 (c21_no_migration, com o ciclo 20). Nos demais c21_*,
+  // a venda ligada, como a migração entrega, e a devolução também, para o balcão mostrar as duas.
+  const noTrade = noGear || scenario === "c21_no_migration";
+  const tradeScenario = scenario.startsWith("c21_") && !noTrade;
   const gearOn = (gearScenario && scenario !== "c20_off") || production;
   const features: Record<string, boolean> = {
     purchase_refund:
       scenario.startsWith("c6_refund_on") ||
       promotionsOn ||
+      tradeScenario ||
       featureOn("refund", "c8_item_use"),
     ...(noPlayer
       ? {}
@@ -1144,6 +1152,7 @@ export function createMockSupabase() {
           item_edit: manageOn,
         }),
     ...(noGear ? {} : { gear: gearOn }),
+    ...(noTrade ? {} : { sell: tradeScenario || production }),
   };
   const cancelHours = features.cancel_24h ? 24 : 48;
   if (scenario.startsWith("c6_")) {
@@ -1376,6 +1385,174 @@ export function createMockSupabase() {
       purchase_id: null,
       gold_cp: 0,
       created_at: hoursAgo(30),
+    });
+  }
+  // Ciclo 21: the srd_id and sold_at columns, magic items of every rarity, and purchases that
+  // show each case of the counter (oldest first, still refundable, gift, equipped).
+  if (!noTrade) {
+    for (const item of items) (item as Row).srd_id = null;
+    for (const p of rows.guild_purchases) p.sold_at = null;
+  }
+  if (tradeScenario) {
+    const magic = (
+      [
+        ["Poção de cura", "Consumíveis", 5000, "comum", false, true, {}],
+        [
+          "Bolsa de guardar",
+          "Itens mágicos",
+          40000,
+          "incomum",
+          false,
+          false,
+          {},
+        ],
+        [
+          "Manto de proteção",
+          "Itens mágicos",
+          50000,
+          "incomum",
+          true,
+          false,
+          { v: 1, magic: { ac: 1, saves: 1 } },
+        ],
+        [
+          "Espada longa +1",
+          "Itens mágicos",
+          51500,
+          "incomum",
+          false,
+          false,
+          {
+            v: 1,
+            srd_id: "longsword",
+            weapon: {
+              group: "marciais",
+              kind: "corpo",
+              dice: "1d8",
+              type: "cortante",
+              props: ["versatil"],
+              versatile: "1d10",
+            },
+            magic: { attack: 1, damage: 1 },
+          },
+        ],
+        [
+          "Varinha de bolas de fogo",
+          "Itens mágicos",
+          450000,
+          "raro",
+          true,
+          false,
+          {},
+        ],
+        [
+          "Cajado do poder",
+          "Itens mágicos",
+          4500000,
+          "muito raro",
+          true,
+          false,
+          {
+            v: 1,
+            srd_id: "quarterstaff",
+            weapon: {
+              group: "simples",
+              kind: "corpo",
+              dice: "1d6",
+              type: "concussão",
+              props: ["versatil"],
+              versatile: "1d8",
+            },
+            magic: { attack: 2, damage: 2, ac: 2, saves: 2 },
+          },
+        ],
+        [
+          "Espada vorpal",
+          "Itens mágicos",
+          10000000,
+          "lendário",
+          true,
+          false,
+          {
+            v: 1,
+            srd_id: "longsword",
+            weapon: {
+              group: "marciais",
+              kind: "corpo",
+              dice: "1d8",
+              type: "cortante",
+              props: ["versatil"],
+              versatile: "1d10",
+            },
+            magic: { attack: 3, damage: 3 },
+          },
+        ],
+        [
+          "Coroa de Thal'Maren",
+          "Itens mágicos",
+          99000000,
+          "artefato",
+          true,
+          false,
+          {},
+        ],
+      ] as const
+    ).map(
+      (
+        [name, category, price_cp, rarity, attunement, consumable, effects],
+        i,
+      ) => ({
+        id: "mock-item-c21-" + i,
+        name,
+        category,
+        description: "Item do SRD 5.1 trazido pela administração.",
+        price_cp,
+        stock: 2,
+        discount: 0,
+        art: 4,
+        consumable,
+        rarity,
+        magic: true,
+        attunement,
+        effects: structuredClone(effects),
+        srd_id: i === 7 ? null : "mock-srd-" + i,
+      }),
+    );
+    items.push(...(magic as unknown as typeof items));
+    const hero = characters[0].id,
+      dagger = "mock-item-c20-1",
+      ring = "mock-item-c20-2",
+      purchase = (
+        id: string,
+        item: string,
+        price_cp: number,
+        hours: number,
+      ) => ({
+        id,
+        owner_id: uid,
+        character_id: hero,
+        item_id: item,
+        price_cp,
+        item_name: items.find((x) => x.id === item)!.name,
+        client_key: null,
+        created_at: hoursAgo(hours),
+        refund_until: hoursAgo(hours - 24),
+        refunded_at: null,
+        sold_at: null,
+      });
+    // Adaga: uma compra antiga (vende pela metade dela) e outra ainda no prazo.
+    // Anel: só a compra no prazo, então o balcão oferece "Devolver".
+    rows.guild_purchases.push(
+      purchase("mock-purchase-c21-1", dagger, 300, 72),
+      purchase("mock-purchase-c21-2", dagger, 200, 2),
+      purchase("mock-purchase-c21-3", ring, 350000, 1),
+    );
+    rows.guild_inventory.push({
+      character_id: hero,
+      item_id: magic[2].id,
+      quantity: 1,
+      equipped: 0,
+      attuned: 0,
     });
   }
   /** Mirrors private.guild_inventory_clamp: quantity changes never break the checks. */
@@ -2260,6 +2437,7 @@ export function createMockSupabase() {
       "reward_fix",
       "item_edit",
     ];
+  if (!noTrade) actionsOf.guild_trade = ["sell", "item_import"];
   if (!noGear)
     actionsOf.guild_gear = [
       "equip",
@@ -3227,6 +3405,7 @@ export function createMockSupabase() {
                   : null,
                 refunded_at: null,
               }),
+          ...(noTrade ? {} : { sold_at: null }),
         });
         return done(purchaseId);
       }
@@ -3241,6 +3420,9 @@ export function createMockSupabase() {
         const c = ownCharacter(bought.character_id)!,
           item = rows.guild_items.find((x) => x.id === bought.item_id)!;
         if (bought.refunded_at) return reject("Esta compra já foi devolvida");
+        // Ciclo 21: mirrors private.guild_purchase_sold_guard (runs after the other checks
+        // on the server, but nothing else changes before it).
+        const soldGuard = !!bought.sold_at;
         if (!bought.refund_until)
           return reject("Esta compra é anterior à regra de devolução");
         if (!future(bought.refund_until))
@@ -3284,6 +3466,10 @@ export function createMockSupabase() {
           return reject("Este item já foi usado e não pode ser devolvido");
         if (!carried)
           return reject(`O item não está mais na mochila de ${c.name}`);
+        if (soldGuard)
+          return reject(
+            "Esta compra já foi vendida ao balcão e não pode ser devolvida",
+          );
         if (--carried.quantity === 0)
           rows.guild_inventory.splice(rows.guild_inventory.indexOf(carried), 1);
         else clampGear(carried);
@@ -3676,6 +3862,145 @@ export function createMockSupabase() {
           created_at: new Date().toISOString(),
         });
         return done(item.id, `${c.name} descartou ${item.name}`);
+      }
+      // Ciclo 21: mirrors private.guild_trade.
+      if (name === "guild_trade") {
+        if (a === "item_import") {
+          if (!isAdmin()) return reject(adminOnly);
+          const sid = b.srd_id,
+            nm = String(b.name ?? "").trim(),
+            rar = b.rarity ?? "comum",
+            fx = b.effects ?? {};
+          if (
+            typeof sid !== "string" ||
+            !/^[a-z0-9][a-z0-9_-]{0,59}$/.test(sid)
+          )
+            return reject("Identificador do SRD inválido");
+          if (nm.length < 1 || nm.length > 100)
+            return reject("O nome do item vai de 1 a 100 caracteres");
+          if (!itemCategories.includes(b.category))
+            return reject("Categoria inválida");
+          if (!int(b.price_cp, 1, 100000000))
+            return reject("O preço vai de 0,01 a 1.000.000 PO");
+          if (!int(b.stock, 0, 1000000))
+            return reject("O estoque vai de 0 a 1.000.000");
+          if (
+            [b.consumable, b.magic, b.attunement].some(
+              (v) => typeof v !== "boolean",
+            )
+          )
+            return reject(
+              "Informe sim ou não em consumível, mágico e sintonia",
+            );
+          const rules = {
+            consumable: b.consumable,
+            rarity: rar,
+            magic: b.magic,
+            attunement: b.attunement,
+            effects: fx,
+          };
+          const early = rulesProblem({ ...rules, effects: {} }, b.category);
+          if (early) return reject(early);
+          if (b.category === "Itens mágicos" && !b.magic)
+            return reject("Item da categoria Itens mágicos é mágico");
+          if (b.category === "Consumíveis" && !b.consumable)
+            return reject("Item da categoria Consumíveis se gasta");
+          const problem = rulesProblem(rules, b.category);
+          if (problem) return reject(problem);
+          const taken = rows.guild_items.find((x) => x.srd_id === sid);
+          if (taken) return reject(`${taken.name} já está no catálogo`);
+          const id = "mock-item-srd-" + ++sequence;
+          const row: Row = {
+            id,
+            name: nm,
+            description: String(b.description ?? "").slice(0, 5000),
+            category: b.category,
+            price_cp: Number(b.price_cp),
+            stock: Number(b.stock),
+            discount: 0,
+            art: 6,
+            ...clone(rules),
+            srd_id: sid,
+          };
+          // Mirrors private.guild_item_defaults: empty effects get the SRD by name.
+          if (!Object.keys(row.effects).length && !row.consumable)
+            row.effects = srdEffects(row.name, row.category) ?? {};
+          rows.guild_items.push(row);
+          return done(id, `Importado do SRD 5.1: ${nm}`);
+        }
+        if (!features.sell)
+          return reject("A venda no mercado ainda não está disponível");
+        const item = rows.guild_items.find((x) => x.id === b.item_id);
+        if (!item) return reject("Item não encontrado");
+        const c = ownCharacter(b.character_id);
+        if (!c) return reject("Personagem não encontrado");
+        const row = rows.guild_inventory.find(
+          (x) => x.character_id === c.id && x.item_id === item.id,
+        );
+        if (!row) return reject(`Este item não está na mochila de ${c.name}`);
+        if (row.quantity - (row.equipped ?? 0) < 1)
+          return reject(
+            `Desequipe antes de vender: ${item.name} está no corpo de ${c.name}`,
+          );
+        const refundOn = !!features.purchase_refund,
+          inWindow = (p: Row) =>
+            refundOn && !!p.refund_until && future(p.refund_until);
+        const open = rows.guild_purchases
+          .filter(
+            (p) =>
+              p.character_id === c.id &&
+              p.item_id === item.id &&
+              !p.refunded_at &&
+              !p.sold_at,
+          )
+          .sort(
+            (x, y) =>
+              Date.parse(x.created_at) - Date.parse(y.created_at) ||
+              (x.id < y.id ? -1 : x.id > y.id ? 1 : 0),
+          );
+        const bought = open.find((p) => !inWindow(p));
+        if (!bought && open.length && refundOn)
+          return reject(
+            "Esta compra ainda pode ser devolvida pelo valor cheio — use Devolver",
+          );
+        const price = Math.floor(
+          ((bought ? bought.price_cp : item.price_cp) * SELL_PERCENT) / 100,
+        );
+        if (b.expected_gold_cp !== price)
+          return reject(
+            `O valor de venda mudou: o balcão agora paga ${goldText(price)}. Confira e tente de novo.`,
+          );
+        const exitId = "mock-exit-" + ++sequence;
+        changeBalance(c, "venda", price, 0, exitId);
+        item.stock = Math.min(item.stock + 1, 1000000);
+        if (bought) bought.sold_at = new Date().toISOString();
+        if (row.quantity === 1)
+          rows.guild_inventory.splice(rows.guild_inventory.indexOf(row), 1);
+        else {
+          row.quantity--;
+          clampGear(row);
+        }
+        rows.guild_item_exits.push({
+          id: exitId,
+          character_id: c.id,
+          owner_id: uid,
+          item_id: item.id,
+          kind: "venda",
+          purchase_id: bought?.id ?? null,
+          gold_cp: price,
+          created_at: new Date().toISOString(),
+        });
+        notify(
+          uid,
+          "purchase",
+          `O comerciante comprou ${item.name} de ${c.name} por ${goldText(price)}.`,
+          c.id,
+        );
+        const reply = done(
+          item.id,
+          `${c.name} vendeu ${item.name} por ${goldText(price)}`,
+        );
+        return ok({ ...reply.data, id: exitId, gold_cp: price });
       }
       if (name === "guild_manage") {
         const feature = (

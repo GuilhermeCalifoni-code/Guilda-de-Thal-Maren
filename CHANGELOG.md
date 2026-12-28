@@ -2,6 +2,16 @@
 
 Versões anteriores estão no `README.md` e nos relatórios em `docs/`.
 
+## V0.28.0 — Mercado: venda, raridade e itens mágicos
+
+- **Abas no Mercado:** Equipamento, Itens mágicos (por tipo, raridade e sintonia) e Vender.
+- **Raridade escrita e com cor,** com contraste acima de 7:1.
+- **Vender ao balcão por 50%** do que foi pago (ou do catálogo, se foi presente). O que está no corpo não se vende; compra no prazo aparece como "Devolver" pelo valor cheio.
+- **Extrato e mochila** mostram a venda.
+- **Administração:** importar itens do SRD 5.1 (armas, armaduras, equipamento, consumíveis e mais de 120 itens mágicos), com preço sugerido e efeito pronto.
+- Atribuição do SRD 5.1 na Biblioteca.
+- Interruptor `sell`, ligado na migração do ciclo 21.
+
 ## V0.27.0 — Mochila: equipado, consumível e descarte
 
 - **Equipado, Na mochila e Usados,** separados por linha. O que está no corpo mostra o bônus, e a CA vem com a conta ("CA 18 = Cota de malha 16 + Escudo 2").

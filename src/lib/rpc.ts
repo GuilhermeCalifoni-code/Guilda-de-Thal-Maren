@@ -39,6 +39,8 @@ const gearActions = [
   "discard",
   "item_rules_edit",
 ];
+/** Ações do ciclo 21, do balcão do mercado e da importação do SRD. */
+const tradeActions = ["sell", "item_import"];
 export async function guildRpc(
   action: string,
   body: Record<string, unknown>,
@@ -78,7 +80,9 @@ export async function guildRpc(
                 ? "guild_manage"
                 : gearActions.includes(action)
                   ? "guild_gear"
-                  : "guild_action",
+                  : tradeActions.includes(action)
+                    ? "guild_trade"
+                    : "guild_action",
     { a: action, b: body },
   );
   if (error)
@@ -166,6 +170,15 @@ const affected: Record<string, (keyof Data | "ledger")[]> = {
   unattune: ["inventory"],
   discard: ["inventory"],
   item_rules_edit: ["items", "inventory"],
+  sell: [
+    "characters",
+    "inventory",
+    "items",
+    "purchases",
+    "notifications",
+    "ledger",
+  ],
+  item_import: ["items"],
 };
 /** Leituras fora de `Data` que a ação muda, ou cuja recusa mostra que mudaram. */
 const alsoRead: Record<string, string[]> = {
@@ -184,6 +197,7 @@ const alsoRead: Record<string, string[]> = {
   reschedule_cancel: ["guild-party", "guild-session-info"],
   item_edit: ["guild-promotions"],
   discard: ["guild-item-exits"],
+  sell: ["guild-item-exits"],
 };
 export async function invalidateAction(
   client: QueryClient,
@@ -209,7 +223,8 @@ export async function invalidateAction(
     playerActions.includes(action) ||
     promotionActions.includes(action) ||
     manageActions.includes(action) ||
-    gearActions.includes(action)
+    gearActions.includes(action) ||
+    tradeActions.includes(action)
   ) {
     const reading = client.invalidateQueries({
       queryKey: ["guild-features", uid, role],

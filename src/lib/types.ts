@@ -73,6 +73,8 @@ export type Item = {
   magic?: boolean;
   attunement?: boolean;
   effects?: Effects;
+  /** Ciclo 21: item trazido do SRD 5.1. */
+  srd_id?: string | null;
 };
 export type Lore = {
   id: string;
@@ -136,6 +138,8 @@ export type Purchase = {
   /** Ausentes sem a migração do ciclo 6; prazo nulo na compra anterior à regra. */
   refund_until?: string | null;
   refunded_at?: string | null;
+  /** Ciclo 21: quando foi vendida ao balcão. Ausente sem a migração. */
+  sold_at?: string | null;
 };
 export type LedgerRow = {
   id: number;

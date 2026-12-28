@@ -1,5 +1,17 @@
 # Decisões técnicas
 
+## 28/12/2026 — Mercado: venda, raridade e itens mágicos (ciclo 21)
+
+O Guilherme pediu área de venda com pelo menos 45% de desconto sobre o preço de compra, várias raridades e separação dos itens mágicos, com o D&D Beyond como referência. Aprovado entregar ligado (`sell`).
+
+- **O balcão paga 50%** do valor de base: o que foi pago na compra mais antiga em aberto, ou o catálogo sem promoção quando não há compra (presente). Uma constante só (`private.guild_sell_percent()` e `SELL_PERCENT`), conferida por teste.
+- **Compra no prazo de devolução não se vende:** devolver paga mais. A tela mostra "Devolver por X" no lugar.
+- **Vendida não volta:** um gatilho em `guild_purchases` recusa a devolução, sem recopiar `guild_action`.
+- **Só unidade guardada vai ao balcão;** a equipada pede "Desequipe antes de vender".
+- **Abas por item mágico (marca do ciclo 20), não por categoria:** poção de cura é mágica e fica na aba de itens mágicos, como no D&D Beyond.
+- **Catálogo do SRD no próprio site, carregado sob demanda;** o servidor revalida o que a tela monta e `srd_id` não se repete. O catálogo ficou em `src/lib/srd/catalog.ts` (e não em `items.ts`), para não mexer na lista espelhada de `private.guild_item_srd`.
+- **Descrições são resumos nossos,** com o nome original ao lado; a atribuição CC-BY-4.0 fica na Biblioteca.
+
 ## 28/12/2026 — Mochila: equipado, consumível e descarte (ciclo 20)
 
 O Guilherme pediu uso infinito para armadura e espada, só consumível com um uso, separar usados de equipados (com bônus) e poder tirar itens comprados. Aprovou entregar ligado (`gear`).
