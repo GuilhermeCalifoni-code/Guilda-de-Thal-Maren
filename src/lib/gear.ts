@@ -1,5 +1,11 @@
 import type { Inventory, Item } from "./types";
-import { computeStats, type Attack, type Stats } from "./stats";
+import {
+  computeStats,
+  type Attack,
+  type Stats,
+  type StatsSpell,
+} from "./stats";
+import type { SheetBuild } from "./sheetBuild";
 import { meters, rarityLabel, weaponProps, type Effects } from "./itemEffects";
 import { signed } from "./sheet";
 
@@ -31,14 +37,21 @@ export function gearEntries(
   });
 }
 
-/** A ficha calculada a partir do que está equipado, na ordem da mochila. */
+/**
+ * A ficha calculada a partir do que está equipado, na ordem da mochila, e da ficha montada
+ * do ciclo 22, quando houver.
+ */
 export const statsFor = (
   char: { abilities: number[]; level: number },
   entries: GearEntry[],
+  build?: SheetBuild | null,
+  spells?: StatsSpell[],
 ): Stats =>
   computeStats({
     abilities: char.abilities,
     level: char.level,
+    build: build ?? null,
+    spells,
     items: entries.map((e) => ({
       name: e.name,
       effects: e.item?.effects ?? {},

@@ -46,7 +46,15 @@ function filled(raceId, classId, extra = {}) {
       .classToolOptions(b)
       .slice(0, srd.classToolChoice(b)?.count ?? 0),
   });
-  return { ...w.emptyDraft(), name: "Lia", build: b };
+  const draft = { ...w.emptyDraft(), name: "Lia", build: b };
+  // Ciclo 22: quem conjura no 1º nível escolhe truques e magias.
+  const sp = w.wizardSpells(draft);
+  if (sp)
+    draft.spells = [
+      ...sp.avail.cantrips.slice(0, sp.counts.cantrips.allowed),
+      ...(sp.prepares ? [] : sp.avail.leveled.slice(0, sp.counts.known.allowed)),
+    ].map((x) => x.id);
+  return draft;
 }
 
 test("toda raça com toda classe fecha os seis passos e o que o servidor aceita", () => {

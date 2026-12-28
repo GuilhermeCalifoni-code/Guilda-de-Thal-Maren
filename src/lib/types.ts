@@ -19,6 +19,10 @@ export type Char = {
   ability_increases?: Record<string, number[]>;
   /** Comentário do revisor enquanto a ficha espera ajustes. */
   review_comment?: string | null;
+  /** Ficha montada (ciclo 22). Ausente no banco sem a migração. */
+  sheet_build?: Record<string, unknown>;
+  /** Espaços gastos e magias preparadas (ciclo 22). */
+  sheet_play?: Record<string, unknown>;
 };
 export type Mission = {
   id: string;

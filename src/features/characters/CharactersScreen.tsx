@@ -36,6 +36,8 @@ import { gearEntries, statsFor } from "../../lib/gear";
 import { CharacterCreation } from "./CharacterCreation";
 import { EvolutionSlot } from "./EvolutionSlot";
 import { CharacterLedger } from "./CharacterLedger";
+import { useChunk } from "../../lib/useChunk";
+import { hasBuild, type SheetBuild } from "../../lib/sheetBuild";
 import { RecentPurchases } from "../market/RecentPurchases";
 const tabs = [
   "Visão geral",
@@ -118,7 +120,13 @@ function CharacterRead({
   busy: boolean;
 }) {
   const itemUse = useFeature({ uid: char.owner_id, role }, "item_use"),
-    gear = useFeature({ uid: char.owner_id, role }, "gear");
+    gear = useFeature({ uid: char.owner_id, role }, "gear"),
+    // Ciclo 22: com a ficha montada, ataques e magias saem da conta.
+    built =
+      useFeature({ uid: char.owner_id, role }, "sheet_build") &&
+      hasBuild(char.sheet_build),
+    sheet = useChunk(() => import("./SheetBuilder"), built),
+    BuiltSheet = sheet.module?.BuiltSheet;
   const [tab, setTab] = useState("Visão geral");
   const next = peg[char.level],
     previous = peg[Math.max(0, char.level - 1)] ?? 0,
@@ -138,8 +146,12 @@ function CharacterRead({
   const route = "/personagens/" + encodeURIComponent(char.id);
   // Ciclo 20: com algo equipado, a CA da ficha sai da conta do que está no corpo.
   const entries = gear ? gearEntries(inventory, data.items) : [],
-    stats = gear ? statsFor(char, entries) : null,
-    worn = entries.some((e) => e.equipped > 0);
+    build = built ? (char.sheet_build as SheetBuild) : null,
+    stats = gear ? statsFor(char, entries, build) : null,
+    worn =
+      entries.some((e) => e.equipped > 0) ||
+      (!!build?.ac_formula && build.ac_formula !== "armadura") ||
+      !!build?.bonus?.ac;
   return (
     <div className="ln-character-record">
       <header className="ln-sheet-heading">
@@ -210,6 +222,19 @@ function CharacterRead({
         {tab === "Visão geral" && (
           <div className="ln-overview-grid">
             <div>
+              {BuiltSheet && (
+                <Card>
+                  <h3>Ataques</h3>
+                  <BuiltSheet
+                    char={char}
+                    inventory={inventory}
+                    items={data.items}
+                    uid={char.owner_id}
+                    role={role}
+                    part="attacks"
+                  />
+                </Card>
+              )}
               <Card>
                 <h3>Perícias</h3>
                 <SkillList char={char} />
@@ -321,7 +346,18 @@ function CharacterRead({
         )}
         {tab === "Magias" && (
           <Card>
-            <Fields char={char} keys={["spells", "spell_slots"]} />
+            {BuiltSheet ? (
+              <BuiltSheet
+                char={char}
+                inventory={inventory}
+                items={data.items}
+                uid={char.owner_id}
+                role={role}
+                part="spells"
+              />
+            ) : (
+              <Fields char={char} keys={["spells", "spell_slots"]} />
+            )}
           </Card>
         )}
         {tab === "Equipamento" && (
@@ -453,6 +489,8 @@ export function CharactersScreen({
         char={char}
         uid={uid}
         role={profile.role}
+        inventory={data.inventory.filter((i) => i.character_id === char.id)}
+        items={data.items}
       />
     );
   return (

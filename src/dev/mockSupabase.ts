@@ -5,6 +5,7 @@ import { messageText as visibleText } from "../lib/messages.ts";
 import { rulesProblem, slotOf } from "../lib/itemEffects.ts";
 import { srdEffects } from "../lib/srd/items.ts";
 import { SELL_PERCENT } from "../lib/market.ts";
+import { buildProblem, playProblem } from "../lib/sheetBuild.ts";
 export function createMockSupabase() {
   const marker = "THAL_MAREN_DEV_FIXTURE";
   type Row = Record<string, any>;
@@ -1109,12 +1110,20 @@ export function createMockSupabase() {
   // migração entrega; c20_off: migração aplicada e "gear" desligado.
   const noGear = noManage || scenario === "c20_no_migration";
   const gearScenario =
-    (scenario.startsWith("c20_") || scenario.startsWith("c21_")) && !noGear;
+    (scenario.startsWith("c20_") ||
+      scenario.startsWith("c21_") ||
+      scenario.startsWith("c22_")) &&
+    !noGear;
   // Banco ainda sem a migração do ciclo 21 (c21_no_migration, com o ciclo 20). Nos demais c21_*,
   // a venda ligada, como a migração entrega, e a devolução também, para o balcão mostrar as duas.
   const noTrade = noGear || scenario === "c21_no_migration";
   const tradeScenario = scenario.startsWith("c21_") && !noTrade;
   const gearOn = (gearScenario && scenario !== "c20_off") || production;
+  // Banco ainda sem a migração do ciclo 22 (c22_no_migration, com o ciclo 21). Nos demais c22_*,
+  // a ficha automática ligada, como a migração entrega: c22_player (conjuradores) e
+  // c22_martial (guerreiro com espada, escudo e cota de malha).
+  const noSheet = noTrade || scenario === "c22_no_migration";
+  const sheetScenario = scenario.startsWith("c22_") && !noSheet;
   const features: Record<string, boolean> = {
     purchase_refund:
       scenario.startsWith("c6_refund_on") ||
@@ -1153,6 +1162,7 @@ export function createMockSupabase() {
         }),
     ...(noGear ? {} : { gear: gearOn }),
     ...(noTrade ? {} : { sell: tradeScenario || production }),
+    ...(noSheet ? {} : { sheet_build: sheetScenario || production }),
   };
   const cancelHours = features.cancel_24h ? 24 : 48;
   if (scenario.startsWith("c6_")) {
@@ -1929,6 +1939,101 @@ export function createMockSupabase() {
     // Sem a migração do ciclo 18, a mesa não traz este campo.
     ...(noManage ? {} : { marks: [] as Row[] }),
   };
+  // Ciclo 22: colunas da ficha montada e os personagens dos cenários c22_*.
+  if (!noSheet)
+    for (const c of rows.guild_characters)
+      Object.assign(c, {
+        sheet_build: c.sheet_build ?? {},
+        sheet_play: c.sheet_play ?? {},
+      });
+  if (sheetScenario) {
+    const [hero, second] = rows.guild_characters;
+    if (scenario === "c22_martial") {
+      Object.assign(hero, {
+        class_name: "Guerreiro",
+        abilities: [16, 12, 15, 10, 13, 8],
+        sheet_build: {
+          saves: [0, 2],
+          skills: { Atletismo: "proficient", Percepção: "proficient" },
+          half_prof: false,
+          weapon_prof: ["simples", "marciais"],
+          armor_prof: ["leve", "media", "pesada", "escudo"],
+          ac_formula: "armadura",
+          fighting_style: "defesa",
+          spell_ability: null,
+          spells_known: [],
+          bonus: { initiative: 0, ac: 0 },
+        },
+      });
+    } else {
+      // Mago de nível 3 com a ficha montada; Lyra, clériga, ainda com a ficha antiga.
+      Object.assign(hero, {
+        name: "Aldric Vale",
+        level: 3,
+        peg: 14,
+        ancestry: "Alto Elfo",
+        class_name: "Mago",
+        subclass: "",
+        abilities: [8, 15, 13, 16, 12, 10],
+        sheet_build: {
+          saves: [3, 4],
+          skills: { Arcanismo: "proficient", História: "proficient" },
+          half_prof: false,
+          weapon_prof: [
+            "dagger",
+            "dart",
+            "sling",
+            "quarterstaff",
+            "light-crossbow",
+            "longsword",
+            "shortsword",
+            "shortbow",
+            "longbow",
+          ],
+          armor_prof: [],
+          ac_formula: "armadura",
+          fighting_style: null,
+          spell_ability: 3,
+          spells_known: [
+            "fire-bolt",
+            "mage-hand",
+            "light",
+            "magic-missile",
+            "shield",
+            "sleep",
+            "burning-hands",
+            "detect-magic",
+            "mage-armor",
+            "misty-step",
+            "scorching-ray",
+          ],
+          bonus: { initiative: 0, ac: 0 },
+        },
+        sheet_play: {
+          slots_used: [1, 0, 0, 0, 0, 0, 0, 0, 0],
+          prepared: ["magic-missile", "shield", "burning-hands", "misty-step"],
+        },
+      });
+      Object.assign(second, {
+        ancestry: "Anão da Colina",
+        class_name: "Clérigo",
+        subclass: "Domínio da Vida",
+        abilities: [14, 8, 15, 10, 16, 12],
+        sheet_details: {
+          ...second.sheet_details,
+          skills: "Intuição, Religião, Medicina",
+          saving_throws: "Sabedoria, Carisma",
+          spells:
+            "Chama Sagrada, Orientação, Taumaturgia, Bênção, Curar Ferimentos",
+          equipment: "Maça, cota de escamas, escudo, símbolo sagrado",
+        },
+      });
+      // O mago só leva a adaga no corpo.
+      for (const row of rows.guild_inventory)
+        if (row.character_id === hero.id)
+          row.equipped = row.item_id === "mock-item-c20-1" ? 1 : 0;
+    }
+  }
   const ok = (data: any = null) => ({ data, error: null });
   const reject = (message: string, code = "P0001") => ({
     data: null,
@@ -2438,6 +2543,7 @@ export function createMockSupabase() {
       "item_edit",
     ];
   if (!noTrade) actionsOf.guild_trade = ["sell", "item_import"];
+  if (!noSheet) actionsOf.guild_sheet = ["build_save", "play_save"];
   if (!noGear)
     actionsOf.guild_gear = [
       "equip",
@@ -3582,6 +3688,7 @@ export function createMockSupabase() {
           ),
           ...(bonus ? { ability_increases: { race: clone(bonus) } } : {}),
           sheet_details: clone(sheet ?? {}),
+          ...(noSheet ? {} : { sheet_build: {}, sheet_play: {} }),
         });
         return done(id);
       }
@@ -3725,6 +3832,46 @@ export function createMockSupabase() {
         item.stock = Number(b.stock);
         item.discount = Number(b.discount);
         return done(item.id);
+      }
+      // Ciclo 22: mirrors private.guild_sheet.
+      if (name === "guild_sheet") {
+        if (!features.sheet_build)
+          return reject("A ficha automática ainda não está disponível");
+        const c = rows.guild_characters.find(
+          (x) => x.id === b.character_id && x.owner_id === uid,
+        );
+        if (!c) return reject("Personagem não encontrado");
+        const same = (x: unknown, y: unknown) =>
+          JSON.stringify(sortKeys(x)) === JSON.stringify(sortKeys(y));
+        if (a === "build_save") {
+          const problem = buildProblem(b.build);
+          if (problem) return reject(problem);
+          if ("expected" in b && !same(b.expected, c.sheet_build))
+            return reject(
+              "A ficha mudou enquanto você editava. Abra de novo para ver a versão atual.",
+            );
+          if (same(b.build, c.sheet_build))
+            return ok({ ok: true, id: c.id, unchanged: true });
+          const known: unknown[] = Array.isArray(b.build.spells_known)
+            ? b.build.spells_known
+            : [];
+          if (Array.isArray(c.sheet_play?.prepared))
+            c.sheet_play = {
+              ...c.sheet_play,
+              prepared: c.sheet_play.prepared.filter((x: unknown) =>
+                known.includes(x),
+              ),
+            };
+          c.sheet_build = clone(b.build);
+          c.sheet_review = "pending";
+          // Mirrors guild_sheet_comment: o comentário só fica enquanto pede ajustes.
+          if ("review_comment" in c) c.review_comment = null;
+          return done(c.id);
+        }
+        const problem = playProblem(b.play, c.sheet_build);
+        if (problem) return reject(problem);
+        c.sheet_play = clone(b.play);
+        return ok({ ok: true, id: c.id });
       }
       // Ciclo 20: mirrors private.guild_gear.
       if (name === "guild_gear") {
