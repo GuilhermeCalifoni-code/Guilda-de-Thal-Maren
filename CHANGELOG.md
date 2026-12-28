@@ -2,7 +2,42 @@
 
 Versões anteriores estão no `README.md` e nos relatórios em `docs/`.
 
-## V0.31.0 — Mochila: equipado, consumível e descarte
+## V0.31.0 — Mochila, Mercado, ficha automática e dados na mesa
+
+Reúne os ciclos 20 a 23, publicados juntos.
+
+### Dados na mesa: rolagem pela ficha, efeitos e animação
+
+- **Rolar pela ficha na mesa:** atributos, perícias, resistências, iniciativa, armas equipadas e magias viram botões. Tocar pergunta "Normal · Vantagem · Desvantagem" e o servidor soma o que a ficha dá.
+- **A conta numa linha:** "1d20 (14) + 5 DES + 2 prof + 1d4 Bênção (3) = 22", com "Crítico!" e "Falha crítica" escritos e em cor.
+- **Vantagem e desvantagem da regra:** condições, armadura sem proficiência e armadura pesada na Furtividade entram sozinhas; as duas juntas viram normal.
+- **Dano depois do ataque,** com o crítico dobrando os dados. Magias de resistência e de cura rolam o dano ou a cura, com o círculo acima.
+- **Efeitos entre personagens:** Bênção, Orientação, Escudo da Fé e Resistência, e um efeito livre do mestre. Aparecem no boneco e na ficha, com quem aplicou.
+- **Animação dos dados,** que dá para desligar. Com movimento reduzido, o número só aparece.
+- Interruptor `vtt_rolls`, ligado na migração do ciclo 23.
+
+### Ficha automática com as listas do SRD
+
+- **Ficha guiada:** perícias e resistências com contadores pela classe, proficiências em listas já preenchidas, conta da CA sem armadura, estilo de luta e atributo de conjuração.
+- **Magias:** só a lista da classe e os círculos ao alcance, com busca, filtros e contadores ("Truques 3/3", "Conhecidas", "No grimório", "Preparadas").
+- **Ataques prontos:** das armas equipadas e das magias que rolam, com acerto, CD e dano calculados.
+- **Espaços de magia e preparadas na ficha,** gravados na hora, sem revisão. "Descanso longo" zera os espaços.
+- **Assistente:** passo "Magias" para quem conjura no 1º nível. **Subir de nível:** "Magias novas".
+- O texto antigo fica em "Anotações da versão anterior", recolhido.
+- Atribuição do SRD 5.1 em português, com o original em inglês.
+- Interruptor `sheet_build`, ligado na migração do ciclo 22.
+
+### Mercado: venda, raridade e itens mágicos
+
+- **Abas no Mercado:** Equipamento, Itens mágicos (por tipo, raridade e sintonia) e Vender.
+- **Raridade escrita e com cor,** com contraste acima de 7:1.
+- **Vender ao balcão por 50%** do que foi pago (ou do catálogo, se foi presente). O que está no corpo não se vende; compra no prazo aparece como "Devolver" pelo valor cheio.
+- **Extrato e mochila** mostram a venda.
+- **Administração:** importar itens do SRD 5.1 (armas, armaduras, equipamento, consumíveis e mais de 120 itens mágicos), com preço sugerido e efeito pronto.
+- Atribuição do SRD 5.1 na Biblioteca.
+- Interruptor `sell`, ligado na migração do ciclo 21.
+
+### Mochila: equipado, consumível e descarte
 
 - **Equipado, Na mochila e Usados,** separados por linha. O que está no corpo mostra o bônus, e a CA vem com a conta ("CA 18 = Cota de malha 16 + Escudo 2").
 - **Uso infinito:** só consumível tem "Usar". Armas, armaduras e itens mágicos se equipam.

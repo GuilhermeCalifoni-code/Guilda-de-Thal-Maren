@@ -63,6 +63,8 @@ export function ledgerTitle(
       return "Comprou " + (name || "um item no Mercado");
     case "devolucao":
       return "Devolveu " + (name || "um item ao Mercado");
+    case "venda":
+      return "Vendeu " + (name || "um item ao balcão");
     case "inicial":
       return "Início do extrato";
     case "ajuste":

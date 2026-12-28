@@ -10,6 +10,10 @@ import { useQueryClient } from "@tanstack/react-query";
 import "../../styles/lanterna/wizard.css";
 import { Button, ConfirmDialog, Notice } from "../../components/ui";
 import { guildRpc, invalidateAction } from "../../lib/rpc";
+import { useFeature } from "../../lib/queries";
+import { buildFromChoices } from "../../lib/sheetGuide";
+import { spells as srdSpells } from "../../lib/srd/spells";
+import { SpellPicker, circleName } from "./SpellPicker";
 import { supabase } from "../../lib/supabase";
 import { draftKey } from "../../lib/draftKey";
 import { abilities, modifier, signed } from "../../lib/sheet";
@@ -38,6 +42,8 @@ import {
 import {
   bonusSoFar,
   bonusText,
+  castsAtCreation,
+  wizardSpells,
   classToolOptions,
   creationPayload,
   draftDetails,
@@ -266,10 +272,20 @@ export function CharacterWizard({
     });
   const go = (to: number) =>
     change({ step: to, reached: Math.max(draft.reached, to) });
+  // Ciclo 22: "Magias" só para quem conjura desde o 1º nível.
+  const caster = !!b.classId && castsAtCreation(b.classId),
+    shown = steps
+      .map((s, i) => ({ ...s, i }))
+      .filter((st) => st.id !== "spells" || caster),
+    position = shown.findIndex((st) => st.i === draft.step),
+    sheetBuildOn = useFeature({ uid, role }, "sheet_build"),
+    spellStep = caster ? wizardSpells(draft) : null;
+  const skip = (to: number, dir: 1 | -1) =>
+    steps[to]?.id === "spells" && !caster ? to + dir : to;
   function next() {
     const found = stepIssues(step.id, draft);
     if (found.length) setIssues(found);
-    else go(draft.step + 1);
+    else go(skip(draft.step + 1, 1));
   }
   let details: Record<string, string> | null = null;
   try {
@@ -305,6 +321,14 @@ export function CharacterWizard({
     setBusy(true);
     setError("");
     const { create, background, subclass } = creationPayload(draft);
+    const chosen = caster ? (spellStep?.chosen ?? []) : [];
+    if (chosen.length)
+      create.details = {
+        ...create.details,
+        spells: chosen
+          .map((x) => srdSpells.find((sp) => sp.id === x)?.name ?? x)
+          .join(", "),
+      };
     let id = draft.createdId;
     try {
       if (!id) {
@@ -342,10 +366,21 @@ export function CharacterWizard({
           subclass,
           sheet_notes: "",
         });
+      // Ciclo 22: a ficha montada nasce junto. Se falhar, o personagem já existe e a
+      // ficha antiga vale; o jogador organiza depois, no editor.
+      let organized = true;
+      if (id && sheetBuildOn)
+        await guildRpc("build_save", {
+          character_id: id,
+          build: buildFromChoices(b, chosen),
+        }).catch(() => (organized = false));
       await leave(
         id,
         create.name +
-          " entrou no livro da Guilda. A ficha já está pronta para reservar contratos.",
+          " entrou no livro da Guilda. A ficha já está pronta para reservar contratos." +
+          (organized
+            ? ""
+            : " A ficha automática ficou para depois: abra a edição da ficha para organizá-la."),
       );
     } catch (e) {
       const reason =
@@ -389,7 +424,7 @@ export function CharacterWizard({
   return (
     <section className="ln-wizard" aria-label="Criação de personagem">
       <ol className="ln-wz-steps">
-        {steps.map((s, i) => (
+        {shown.map(({ i, ...s }, n) => (
           <li key={s.id}>
             <button
               type="button"
@@ -397,7 +432,7 @@ export function CharacterWizard({
               disabled={i > draft.reached || busy || locked}
               onClick={() => go(i)}
             >
-              <span aria-hidden="true">{i + 1}</span>
+              <span aria-hidden="true">{n + 1}</span>
               <span className="ln-wz-step-name">{s.label}</span>
             </button>
           </li>
@@ -405,7 +440,7 @@ export function CharacterWizard({
       </ol>
       <header className="ln-wz-head">
         <p>
-          Passo {draft.step + 1} de {steps.length} · {step.label}
+          Passo {position + 1} de {shown.length} · {step.label}
         </p>
         <h2 ref={heading} tabIndex={-1}>
           {step.title}
@@ -727,6 +762,35 @@ export function CharacterWizard({
               )}
             </>
           )}
+          {step.id === "spells" && race && c && spellStep && (
+            <>
+              <p>
+                {spellStep.prepares
+                  ? "Escolha os truques. As magias de " +
+                    circleName(1) +
+                    " de " +
+                    c.name +
+                    " entram todas na ficha, e a cada dia você prepara algumas."
+                  : c.id === "wizard"
+                    ? "Escolha os truques e as seis magias do seu grimório."
+                    : "Escolha os truques e as magias que você conhece."}
+              </p>
+              <SpellPicker
+                options={[
+                  ...spellStep.avail.cantrips,
+                  ...spellStep.avail.leveled,
+                ]}
+                chosen={spellStep.chosen}
+                onChange={(ids) => change({ spells: ids })}
+                cantripLimit={spellStep.counts.cantrips.allowed}
+                knownLimit={
+                  spellStep.prepares ? null : spellStep.counts.known.allowed
+                }
+                knownLabel={c.id === "wizard" ? "No grimório" : "Conhecidas"}
+                disabled={locked}
+              />
+            </>
+          )}
           {step.id === "review" && race && c && (
             <>
               <p>
@@ -821,7 +885,7 @@ export function CharacterWizard({
       {error && <Notice alert>{error}</Notice>}
       <div className="ln-wz-nav">
         {draft.step > 0 && !locked && (
-          <Button disabled={busy} onClick={() => go(draft.step - 1)}>
+          <Button disabled={busy} onClick={() => go(skip(draft.step - 1, -1))}>
             Voltar
           </Button>
         )}

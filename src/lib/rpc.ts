@@ -41,6 +41,10 @@ const gearActions = [
 ];
 /** Ação do ciclo 19: lançamento manual de ouro e PEG pela administração. */
 const adjustActions = ["ledger_adjust"];
+/** Ações do ciclo 21, do balcão do mercado e da importação do SRD. */
+const tradeActions = ["sell", "item_import"];
+/** Ações do ciclo 22, da ficha automática. */
+const sheetActions = ["build_save", "play_save"];
 export async function guildRpc(
   action: string,
   body: Record<string, unknown>,
@@ -82,7 +86,11 @@ export async function guildRpc(
                   ? "guild_gear"
                   : adjustActions.includes(action)
                     ? "guild_adjust"
-                    : "guild_action",
+                    : tradeActions.includes(action)
+                      ? "guild_trade"
+                      : sheetActions.includes(action)
+                        ? "guild_sheet"
+                        : "guild_action",
     { a: action, b: body },
   );
   if (error)
@@ -171,6 +179,17 @@ const affected: Record<string, (keyof Data | "ledger")[]> = {
   unattune: ["inventory"],
   discard: ["inventory"],
   item_rules_edit: ["items", "inventory"],
+  sell: [
+    "characters",
+    "inventory",
+    "items",
+    "purchases",
+    "notifications",
+    "ledger",
+  ],
+  item_import: ["items"],
+  build_save: ["characters"],
+  play_save: ["characters"],
 };
 /** Leituras fora de `Data` que a ação muda, ou cuja recusa mostra que mudaram. */
 const alsoRead: Record<string, string[]> = {
@@ -190,6 +209,7 @@ const alsoRead: Record<string, string[]> = {
   item_edit: ["guild-promotions"],
   discard: ["guild-item-exits"],
   rumor_create: ["guild-rumor-authors"],
+  sell: ["guild-item-exits"],
 };
 export async function invalidateAction(
   client: QueryClient,
@@ -215,7 +235,9 @@ export async function invalidateAction(
     playerActions.includes(action) ||
     promotionActions.includes(action) ||
     manageActions.includes(action) ||
-    gearActions.includes(action)
+    gearActions.includes(action) ||
+    tradeActions.includes(action) ||
+    sheetActions.includes(action)
   ) {
     const reading = client.invalidateQueries({
       queryKey: ["guild-features", uid, role],

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useBlocker, useNavigate } from "react-router";
 import { useQueryClient } from "@tanstack/react-query";
-import type { Char } from "../../lib/types";
+import type { Char, Inventory, Item } from "../../lib/types";
 import {
   abilities,
   abilityShort,
@@ -32,6 +32,9 @@ import { useFeature } from "../../lib/queries";
 import { guildRpc, invalidateAction } from "../../lib/rpc";
 import { supabase } from "../../lib/supabase";
 import { registerDraftGuard } from "../../lib/draftGuard";
+import { useChunk } from "../../lib/useChunk";
+import { buildProblem, hasBuild, type SheetBuild } from "../../lib/sheetBuild";
+import { ChunkFailure } from "./ChunkFailure";
 import {
   Button,
   Card,
@@ -44,6 +47,18 @@ const sections = [
   "Combate",
   "Perícias e resistências",
   "Magias",
+  "Equipamento",
+  "Personalidade",
+  "Anotações",
+];
+/** Com a ficha automática (ciclo 22). */
+const builtSections = [
+  "Identidade",
+  "Combate",
+  "Perícias e resistências",
+  "Proficiências",
+  "Magias",
+  "Ataques",
   "Equipamento",
   "Personalidade",
   "Anotações",
@@ -125,10 +140,14 @@ export function CharacterEditor({
   char,
   uid,
   role,
+  inventory = [],
+  items = [],
 }: {
   char: Char;
   uid: string;
   role: string;
+  inventory?: Inventory[];
+  items?: Item[];
 }) {
   const client = useQueryClient(),
     navigate = useNavigate();
@@ -148,6 +167,20 @@ export function CharacterEditor({
   const bypass = useRef(false),
     busyRef = useRef(false),
     dirtyRef = useRef(false);
+  // Ciclo 22: ficha automática, com a migração e a função ligadas.
+  const buildOn =
+      useFeature({ uid, role }, "sheet_build") &&
+      char.sheet_build !== undefined,
+    builder = useChunk(() => import("./SheetBuilder"), buildOn),
+    guided = buildOn && !builder.failed,
+    [baseBuild, setBaseBuild] = useState<SheetBuild>(() =>
+      hasBuild(char.sheet_build) ? (char.sheet_build as SheetBuild) : {},
+    ),
+    [build, setBuild] = useState<SheetBuild | null>(() =>
+      hasBuild(char.sheet_build) ? (char.sheet_build as SheetBuild) : null,
+    ),
+    buildChanged =
+      guided && !!build && JSON.stringify(build) !== JSON.stringify(baseBuild);
   const outgoing: Record<string, string> = {
     ...details,
     skills:
@@ -161,11 +194,25 @@ export function CharacterEditor({
         ? baseDetails.saving_throws
         : serializeSavingThrows(saveTraining),
   };
+  // A mesa virtual lê o texto: ele acompanha a ficha montada, guardando as anotações soltas.
+  if (buildChanged && build) {
+    outgoing.skills = serializeSkills({
+      trained: { ...(build.skills ?? {}) },
+      other: parseSkills(baseDetails.skills).other,
+    });
+    outgoing.saving_throws = serializeSavingThrows({
+      trained: Object.fromEntries(
+        (build.saves ?? []).map((i) => [abilities[i], "proficient" as const]),
+      ),
+      other: parseSavingThrows(baseDetails.saving_throws).other,
+    });
+  }
   // Com a função ligada, o servidor não pede revisão se só o PV atual mudou.
   const hpFree = useFeature({ uid, role }, "hp_no_review"),
     onlyHp =
       hpFree &&
       !pendingReview &&
+      !buildChanged &&
       identityKeys.every((key) => identity[key] === baseIdentity[key]) &&
       !!hpOnlyDetails({ ...char, sheet_details: baseDetails }, outgoing);
   const changes =
@@ -173,8 +220,13 @@ export function CharacterEditor({
       (key) =>
         identity[key as keyof Identity] !== baseIdentity[key as keyof Identity],
     ).length +
-    Object.keys(outgoing).filter((key) => outgoing[key] !== baseDetails[key])
-      .length +
+    // O texto refeito das perícias acompanha a ficha montada: conta como uma alteração só.
+    Object.keys(outgoing).filter(
+      (key) =>
+        outgoing[key] !== baseDetails[key] &&
+        !(buildChanged && (key === "skills" || key === "saving_throws")),
+    ).length +
+    (buildChanged ? 1 : 0) +
     (pendingReview ? 1 : 0);
   dirtyRef.current = changes > 0;
   busyRef.current = busy;
@@ -264,7 +316,8 @@ export function CharacterEditor({
     busyRef.current = true;
     setBusy(true);
     setError("");
-    let identitySaved = pendingReview;
+    let identitySaved = pendingReview,
+      buildSaved = false;
     try {
       if (!supabase) throw new Error("Banco indisponível.");
       const result = await supabase
@@ -284,6 +337,18 @@ export function CharacterEditor({
       ) as Identity;
       const finalDetails = mergeDraft(baseDetails, outgoing, detailsOf(latest));
       validateDetails(latest, finalDetails);
+      if (buildChanged && build) {
+        const problem = buildProblem(build);
+        if (problem)
+          throw new Error(problem + ". Nenhuma alteração foi enviada.");
+        await guildRpc("build_save", {
+          character_id: char.id,
+          build,
+          expected: baseBuild,
+        });
+        buildSaved = true;
+        setBaseBuild(build);
+      }
       if (
         Object.keys(identity).some(
           (key) =>
@@ -320,6 +385,8 @@ export function CharacterEditor({
         replace: true,
       });
     } catch (e) {
+      if (buildSaved)
+        await invalidateAction(client, uid, role, "build_save").catch(() => {});
       if (identitySaved) {
         setPendingReview(true);
         await invalidateAction(client, uid, role, "character_edit").catch(
@@ -329,7 +396,10 @@ export function CharacterEditor({
       setError(
         (identitySaved
           ? "Identidade salva. A ficha não foi enviada para revisão. Seus ajustes permanecem nesta página. "
-          : "") + (e instanceof Error ? e.message : "Não foi possível salvar."),
+          : buildSaved
+            ? "A ficha montada foi salva, mas o resto não. Seus ajustes permanecem nesta página. "
+            : "") +
+          (e instanceof Error ? e.message : "Não foi possível salvar."),
       );
     } finally {
       busyRef.current = false;
@@ -362,7 +432,7 @@ export function CharacterEditor({
         className="ln-edit-layout"
       >
         <nav className="ln-edit-navigation" aria-label="Seções da ficha">
-          {sections.map((section, i) => (
+          {(guided ? builtSections : sections).map((section, i) => (
             <button
               type="button"
               key={section}
@@ -432,42 +502,76 @@ export function CharacterEditor({
               </label>
             </div>
           </Card>
+          {guided ? (
+            builder.module ? (
+              <builder.module.SheetBuilder
+                char={char}
+                build={build}
+                onChange={setBuild}
+                inventory={inventory}
+                items={items}
+                uid={uid}
+                role={role}
+                ids={{
+                  skills: headingId(2),
+                  prof: headingId(3),
+                  spells: headingId(4),
+                  attacks: headingId(5),
+                  gear: headingId(6),
+                }}
+                extra={["languages", "features", "feats"].map((key) =>
+                  textField(key),
+                )}
+                onUseCombat={(values) =>
+                  setDetails((prev) => ({ ...prev, ...values }))
+                }
+              />
+            ) : (
+              <p role="status" className="portal-loading">
+                Abrindo a ficha automática…
+              </p>
+            )
+          ) : (
+            <>
+              {builder.failed && <ChunkFailure what="a ficha automática" />}
+              <Card>
+                <h2 id={headingId(2)}>Perícias e resistências</h2>
+                <div className="ln-edit-fields">
+                  <div>
+                    <h3>Perícias</h3>
+                    <TrainingFields
+                      char={char}
+                      value={skillTraining}
+                      onChange={setSkillTraining}
+                    />
+                  </div>
+                  <div>
+                    <h3>Testes de resistência</h3>
+                    <TrainingFields
+                      char={char}
+                      value={saveTraining}
+                      onChange={setSaveTraining}
+                      save
+                    />
+                  </div>
+                </div>
+                {["proficiencies", "languages", "features", "feats"].map(
+                  (key) => textField(key),
+                )}
+              </Card>
+              <Card>
+                <h2 id={headingId(3)}>Magias</h2>
+                {textField("spells", 5)}
+                {textField("spell_slots")}
+              </Card>
+              <Card>
+                <h2 id={headingId(4)}>Equipamento</h2>
+                {textField("equipment", 5)}
+              </Card>
+            </>
+          )}
           <Card>
-            <h2 id={headingId(2)}>Perícias e resistências</h2>
-            <div className="ln-edit-fields">
-              <div>
-                <h3>Perícias</h3>
-                <TrainingFields
-                  char={char}
-                  value={skillTraining}
-                  onChange={setSkillTraining}
-                />
-              </div>
-              <div>
-                <h3>Testes de resistência</h3>
-                <TrainingFields
-                  char={char}
-                  value={saveTraining}
-                  onChange={setSaveTraining}
-                  save
-                />
-              </div>
-            </div>
-            {["proficiencies", "languages", "features", "feats"].map((key) =>
-              textField(key),
-            )}
-          </Card>
-          <Card>
-            <h2 id={headingId(3)}>Magias</h2>
-            {textField("spells", 5)}
-            {textField("spell_slots")}
-          </Card>
-          <Card>
-            <h2 id={headingId(4)}>Equipamento</h2>
-            {textField("equipment", 5)}
-          </Card>
-          <Card>
-            <h2 id={headingId(5)}>Personalidade</h2>
+            <h2 id={headingId(guided ? 7 : 5)}>Personalidade</h2>
             {[
               "alignment",
               "appearance",
@@ -478,7 +582,7 @@ export function CharacterEditor({
             ].map((key) => textField(key))}
           </Card>
           <Card>
-            <h2 id={headingId(6)}>Anotações</h2>
+            <h2 id={headingId(guided ? 8 : 6)}>Anotações</h2>
             {identityField("sheet_notes", "Anotações de ficha", 12000, 7)}
           </Card>
         </div>

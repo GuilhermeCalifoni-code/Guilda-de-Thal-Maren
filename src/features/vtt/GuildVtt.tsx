@@ -1,4 +1,6 @@
 import {
+  lazy,
+  Suspense,
   useCallback,
   useEffect,
   useRef,
@@ -14,13 +16,15 @@ import {
   type FullSheet,
 } from "./VttCharacterSheet";
 import { VttMap, type Mark } from "./VttMap";
+import { DiceTray, RollLine, useDiceAnimation } from "./VttDice";
+import type { PlaySheet, SheetAction } from "./VttRolls";
+import type { TableEffect } from "../../lib/effects";
+import type { SheetRoll } from "../../lib/rollFormat";
 import {
-  formatRoll,
   pollDelay,
   conditionsList,
   validDiceConfig,
   type Point,
-  type Roll,
 } from "../../vtt-utils.mjs";
 type Token = {
   id: string;
@@ -35,12 +39,22 @@ type Room = {
   open: boolean;
   title: string;
   tokens: Token[];
-  rolls: Roll[];
+  rolls: SheetRoll[];
   characters?: QuickCharacter[];
   chat?: Message[];
   marks?: Mark[];
+  /** Ciclo 23: só vem com as rolagens pela ficha ligadas no servidor. */
+  effects?: TableEffect[];
+  roll_id?: string;
 };
 type Mode = "player" | "gm";
+// Só aparecem com as rolagens pela ficha ligadas: ficam fora do pacote inicial.
+const SheetRolls = lazy(() =>
+  import("./VttRolls").then((m) => ({ default: m.SheetRolls })),
+);
+const TableEffects = lazy(() =>
+  import("./VttEffects").then((m) => ({ default: m.TableEffects })),
+);
 /** Sem resposta neste prazo, a mesa avisa e segue: nada fica preso esperando. */
 const PATIENCE = 15000;
 function answered<T>(pending: PromiseLike<T>): Promise<T> {
@@ -97,6 +111,16 @@ export function GuildVtt({
   // Destino de cada token que o servidor ainda não confirmou: o mapa já o mostra lá.
   const [moving, setMoving] = useState<Record<string, Point>>({}),
     wanted = useRef(new Map<string, Point>());
+  // Ciclo 23: ficha para rolar, dado girando até a resposta e a última rolagem na bandeja.
+  const [play, setPlay] = useState<{ id: string; sheet: PlaySheet } | null>(
+      null,
+    ),
+    [pending, setPending] = useState<number | null>(null),
+    [tray, setTray] = useState<{ roll: SheetRoll; mine: boolean } | null>(null),
+    [animate, setAnimate] = useDiceAnimation(),
+    seen = useRef<Set<string> | null>(null),
+    rolling = useRef(false),
+    myRoll = useRef("");
   const showRoom = useCallback((next: Room) => {
     const text = JSON.stringify(next);
     pace.current.open = next.open;
@@ -120,8 +144,15 @@ export function GuildVtt({
         if (!alive.current || stale()) return !error;
         if (error) throw error;
         pace.current.failed = false;
-        if (action === "sheet") setFullSheet(data.sheet as FullSheet);
-        else showRoom(data as Room);
+        if (action === "sheet") {
+          // A ficha "quieta" só alimenta os botões de rolar; a outra abre a consulta.
+          if (!extra.quiet) setFullSheet(data.sheet as FullSheet);
+          else if (data.sheet?.play)
+            setPlay({ id: data.sheet.id, sheet: data.sheet.play as PlaySheet });
+        } else {
+          if (typeof data?.roll_id === "string") myRoll.current = data.roll_id;
+          showRoom(data as Room);
+        }
         if (action !== "state" || Date.now() - warnedAt.current > 5000) {
           warnedAt.current = 0;
           setError("");
@@ -240,10 +271,41 @@ export function GuildVtt({
     active = movable.find((t) => t.id === selected) || movable[0];
   const quick =
     room?.characters?.find((c) => c.id === active?.id) || room?.characters?.[0];
+  const effects = room?.effects,
+    playId = effects ? quick?.id : undefined,
+    // Efeito recebido muda a conta (CA do Escudo da Fé, uso da Orientação): lê a ficha de novo.
+    playSig = effects
+      ? JSON.stringify(
+          effects
+            .filter((e) => e.target_character === playId)
+            .map((e) => [e.id, e.uses]),
+        )
+      : "";
+  useEffect(() => {
+    if (playId) void enqueue("sheet", { character_id: playId, quiet: true });
+  }, [playId, playSig, enqueue]);
+  const playSheet = play && play.id === playId ? play.sheet : null;
+  const shownRoll = tray
+    ? (room?.rolls.find((r) => r.id === tray.roll.id) ?? tray.roll)
+    : null;
   const openSheet = (tab: string) => {
     if (!quick) return;
     setSheetTab(tab);
     void request("sheet", { character_id: quick.id });
+  };
+  /** O dado gira desde o clique; se a mesa recusar, para. */
+  const rollWith = async (
+    action: string,
+    payload: Record<string, unknown>,
+    sides: number,
+  ) => {
+    rolling.current = true;
+    setPending(sides);
+    const ok = await request(action, payload);
+    if (!ok && alive.current) {
+      rolling.current = false;
+      setPending(null);
+    }
   };
   const roll = (sides: number) => {
     const config = {
@@ -253,8 +315,31 @@ export function GuildVtt({
       roll_mode: rollMode,
     };
     if (count.trim() && modifier.trim() && validDiceConfig(config))
-      void request("roll", config);
+      void rollWith("roll", config, sides);
   };
+  const sheetRoll: SheetAction = (action, payload, sides) =>
+    void rollWith(action, payload, sides);
+  const damage = (id: string) =>
+    void rollWith("roll_damage", { attack_roll_id: id }, 8);
+  // Rolagem nova na mesa: a minha cai no dado que está girando; a dos outros aparece menor.
+  // O que já estava no registro ao entrar não anima.
+  const rolls = room?.rolls;
+  useEffect(() => {
+    if (!rolls) return;
+    if (!seen.current) {
+      seen.current = new Set(rolls.map((r) => r.id));
+      return;
+    }
+    const fresh = rolls.filter((r) => !seen.current!.has(r.id));
+    for (const r of rolls) seen.current.add(r.id);
+    if (!fresh.length) return;
+    const mine = rolling.current || fresh[0].id === myRoll.current;
+    setTray({ roll: fresh[0], mine });
+    if (mine) {
+      rolling.current = false;
+      setPending(null);
+    }
+  }, [rolls]);
   const send = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const msg = draft.trim();
@@ -263,6 +348,8 @@ export function GuildVtt({
       setDraft((old) => (old === draft ? "" : old));
   };
   const shortcuts = ["Combate", "Habilidades", "Magia", "Equipamentos"];
+  const fxCount = (id: string) =>
+    effects?.filter((e) => e.target_character === id).length ?? 0;
   const allConditions = active?.conditions || [];
   return (
     <section className="guild-vtt">
@@ -446,6 +533,24 @@ export function GuildVtt({
                   )}
                 </>
               )}
+              {effects && active && (
+                <Suspense fallback={null}>
+                  <TableEffects
+                    effects={effects}
+                    tokens={room.tokens}
+                    activeId={active.id}
+                    activeName={active.name}
+                    ready={
+                      playSheet && quick?.id === active.id
+                        ? playSheet.presets_ready
+                        : []
+                    }
+                    gm={gm}
+                    busy={busy}
+                    act={request}
+                  />
+                </Suspense>
+              )}
               <h3>Aventureiros</h3>
               {room.tokens.map((t) => (
                 <button
@@ -476,6 +581,11 @@ export function GuildVtt({
                             ? " condição"
                             : " condições")
                         : ""}
+                      {fxCount(t.id)
+                        ? " · " +
+                          fxCount(t.id) +
+                          (fxCount(t.id) === 1 ? " efeito" : " efeitos")
+                        : ""}
                     </small>
                   </span>
                 </button>
@@ -483,7 +593,7 @@ export function GuildVtt({
               {!room.tokens.length && <p>Nenhum participante reservado.</p>}
             </aside>
             <VttMap
-              tokens={tokens}
+              tokens={tokens.map((t) => ({ ...t, effects: fxCount(t.id) }))}
               gm={gm}
               activeId={active?.id || ""}
               speeds={Object.fromEntries(
@@ -516,6 +626,39 @@ export function GuildVtt({
               </nav>
               {panel === "dice" ? (
                 <>
+                  <DiceTray
+                    pending={pending}
+                    roll={shownRoll}
+                    mine={!!tray?.mine}
+                    animate={animate}
+                    busy={busy}
+                    onDamage={damage}
+                  />
+                  <label className="ln-dice-toggle">
+                    <input
+                      type="checkbox"
+                      checked={animate}
+                      onChange={(e) => setAnimate(e.target.checked)}
+                    />
+                    Animação dos dados
+                  </label>
+                  {effects && quick && (
+                    <Suspense fallback={null}>
+                      <SheetRolls
+                        key={quick.id}
+                        play={playSheet}
+                        name={quick.name}
+                        characterId={quick.id}
+                        conditions={
+                          room.tokens.find((t) => t.id === quick.id)
+                            ?.conditions ?? []
+                        }
+                        busy={busy}
+                        onRoll={sheetRoll}
+                      />
+                    </Suspense>
+                  )}
+                  {effects && quick && <h3>Dado livre</h3>}
                   <div className="vtt-roll-config">
                     <label>
                       Quantidade
@@ -580,13 +723,12 @@ export function GuildVtt({
                   {!room.rolls.length && <p>Nenhuma rolagem ainda.</p>}
                   <div className="vtt-rolls" aria-live="polite">
                     {room.rolls.map((r) => (
-                      <div key={r.id}>
-                        <span>
-                          <strong>{r.name}</strong>
-                          <small>{formatRoll(r)}</small>
-                        </span>
-                        <strong>{r.result}</strong>
-                      </div>
+                      <RollLine
+                        key={r.id}
+                        r={r}
+                        busy={busy}
+                        onDamage={damage}
+                      />
                     ))}
                   </div>
                 </>

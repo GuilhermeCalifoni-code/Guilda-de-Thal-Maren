@@ -4,6 +4,9 @@ import { PLANS } from "../lib/account.ts";
 import { messageText as visibleText } from "../lib/messages.ts";
 import { rulesProblem, slotOf } from "../lib/itemEffects.ts";
 import { srdEffects } from "../lib/srd/items.ts";
+import { SELL_PERCENT } from "../lib/market.ts";
+import { buildProblem, playProblem } from "../lib/sheetBuild.ts";
+import { createTableRolls, type TableChar } from "./mockVttRolls.ts";
 export function createMockSupabase() {
   const marker = "THAL_MAREN_DEV_FIXTURE";
   type Row = Record<string, any>;
@@ -21,6 +24,7 @@ export function createMockSupabase() {
     scenario === "c11_gm" ||
     scenario === "c16_gm" ||
     scenario === "c17_gm" ||
+    scenario === "c23_gm" ||
     ["r4_gm", "r4_gm_reward", "r4_gm_no_credits", "r4_gm_past_due"].includes(
       scenario,
     )
@@ -42,6 +46,7 @@ export function createMockSupabase() {
             "c20_admin",
             "c19_admin",
             "c19_no_migration",
+            "c21_admin",
           ].includes(scenario)
         ? "admin"
         : scenario === "super_admin" ||
@@ -1112,12 +1117,32 @@ export function createMockSupabase() {
   // Banco ainda sem a migração do ciclo 20. Nos demais c20_*, a mochila nova ligada, como a
   // migração entrega; c20_off: migração aplicada e "gear" desligado.
   const noGear = noAdjust || scenario === "c20_no_migration";
-  const gearScenario = scenario.startsWith("c20_") && !noGear;
+  const gearScenario =
+    (scenario.startsWith("c20_") ||
+      scenario.startsWith("c21_") ||
+      scenario.startsWith("c22_") ||
+      scenario.startsWith("c23_")) &&
+    !noGear;
+  // Banco ainda sem a migração do ciclo 21 (c21_no_migration, com o ciclo 20). Nos demais c21_*,
+  // a venda ligada, como a migração entrega, e a devolução também, para o balcão mostrar as duas.
+  const noTrade = noGear || scenario === "c21_no_migration";
+  const tradeScenario = scenario.startsWith("c21_") && !noTrade;
   const gearOn = (gearScenario && scenario !== "c20_off") || production;
+  // Banco ainda sem a migração do ciclo 22 (c22_no_migration, com o ciclo 21). Nos demais c22_*,
+  // a ficha automática ligada, como a migração entrega: c22_player (conjuradores) e
+  // c22_martial (guerreiro com espada, escudo e cota de malha).
+  const noSheet = noTrade || scenario === "c22_no_migration";
+  const sheetScenario = scenario.startsWith("c22_") && !noSheet;
+  // Banco ainda sem a migração do ciclo 23 (c23_no_migration, com o ciclo 22). Nos demais c23_*,
+  // as rolagens pela ficha ligadas, como a migração entrega: c23_table (o jogador com o clérigo,
+  // ao lado de uma guerreira e de um ladino de ficha antiga) e c23_gm (o mestre da mesma mesa).
+  const noRolls = noSheet || scenario === "c23_no_migration";
+  const rollsScenario = scenario.startsWith("c23_") && !noRolls;
   const features: Record<string, boolean> = {
     purchase_refund:
       scenario.startsWith("c6_refund_on") ||
       promotionsOn ||
+      tradeScenario ||
       featureOn("refund", "c8_item_use"),
     ...(noPlayer
       ? {}
@@ -1152,6 +1177,9 @@ export function createMockSupabase() {
     ...(noGear ? {} : { gear: gearOn }),
     // Só marca a entrega: o servidor não consulta.
     ...(noAdjust ? {} : { ledger_adjust: true }),
+    ...(noTrade ? {} : { sell: tradeScenario || production }),
+    ...(noSheet ? {} : { sheet_build: sheetScenario || production }),
+    ...(noRolls ? {} : { vtt_rolls: rollsScenario }),
   };
   const cancelHours = features.cancel_24h ? 24 : 48;
   // Ciclo 19: personagens de outros jogadores, para o lançamento manual da administração.
@@ -1415,6 +1443,174 @@ export function createMockSupabase() {
       purchase_id: null,
       gold_cp: 0,
       created_at: hoursAgo(30),
+    });
+  }
+  // Ciclo 21: the srd_id and sold_at columns, magic items of every rarity, and purchases that
+  // show each case of the counter (oldest first, still refundable, gift, equipped).
+  if (!noTrade) {
+    for (const item of items) (item as Row).srd_id = null;
+    for (const p of rows.guild_purchases) p.sold_at = null;
+  }
+  if (tradeScenario) {
+    const magic = (
+      [
+        ["Poção de cura", "Consumíveis", 5000, "comum", false, true, {}],
+        [
+          "Bolsa de guardar",
+          "Itens mágicos",
+          40000,
+          "incomum",
+          false,
+          false,
+          {},
+        ],
+        [
+          "Manto de proteção",
+          "Itens mágicos",
+          50000,
+          "incomum",
+          true,
+          false,
+          { v: 1, magic: { ac: 1, saves: 1 } },
+        ],
+        [
+          "Espada longa +1",
+          "Itens mágicos",
+          51500,
+          "incomum",
+          false,
+          false,
+          {
+            v: 1,
+            srd_id: "longsword",
+            weapon: {
+              group: "marciais",
+              kind: "corpo",
+              dice: "1d8",
+              type: "cortante",
+              props: ["versatil"],
+              versatile: "1d10",
+            },
+            magic: { attack: 1, damage: 1 },
+          },
+        ],
+        [
+          "Varinha de bolas de fogo",
+          "Itens mágicos",
+          450000,
+          "raro",
+          true,
+          false,
+          {},
+        ],
+        [
+          "Cajado do poder",
+          "Itens mágicos",
+          4500000,
+          "muito raro",
+          true,
+          false,
+          {
+            v: 1,
+            srd_id: "quarterstaff",
+            weapon: {
+              group: "simples",
+              kind: "corpo",
+              dice: "1d6",
+              type: "concussão",
+              props: ["versatil"],
+              versatile: "1d8",
+            },
+            magic: { attack: 2, damage: 2, ac: 2, saves: 2 },
+          },
+        ],
+        [
+          "Espada vorpal",
+          "Itens mágicos",
+          10000000,
+          "lendário",
+          true,
+          false,
+          {
+            v: 1,
+            srd_id: "longsword",
+            weapon: {
+              group: "marciais",
+              kind: "corpo",
+              dice: "1d8",
+              type: "cortante",
+              props: ["versatil"],
+              versatile: "1d10",
+            },
+            magic: { attack: 3, damage: 3 },
+          },
+        ],
+        [
+          "Coroa de Thal'Maren",
+          "Itens mágicos",
+          99000000,
+          "artefato",
+          true,
+          false,
+          {},
+        ],
+      ] as const
+    ).map(
+      (
+        [name, category, price_cp, rarity, attunement, consumable, effects],
+        i,
+      ) => ({
+        id: "mock-item-c21-" + i,
+        name,
+        category,
+        description: "Item do SRD 5.1 trazido pela administração.",
+        price_cp,
+        stock: 2,
+        discount: 0,
+        art: 4,
+        consumable,
+        rarity,
+        magic: true,
+        attunement,
+        effects: structuredClone(effects),
+        srd_id: i === 7 ? null : "mock-srd-" + i,
+      }),
+    );
+    items.push(...(magic as unknown as typeof items));
+    const hero = characters[0].id,
+      dagger = "mock-item-c20-1",
+      ring = "mock-item-c20-2",
+      purchase = (
+        id: string,
+        item: string,
+        price_cp: number,
+        hours: number,
+      ) => ({
+        id,
+        owner_id: uid,
+        character_id: hero,
+        item_id: item,
+        price_cp,
+        item_name: items.find((x) => x.id === item)!.name,
+        client_key: null,
+        created_at: hoursAgo(hours),
+        refund_until: hoursAgo(hours - 24),
+        refunded_at: null,
+        sold_at: null,
+      });
+    // Adaga: uma compra antiga (vende pela metade dela) e outra ainda no prazo.
+    // Anel: só a compra no prazo, então o balcão oferece "Devolver".
+    rows.guild_purchases.push(
+      purchase("mock-purchase-c21-1", dagger, 300, 72),
+      purchase("mock-purchase-c21-2", dagger, 200, 2),
+      purchase("mock-purchase-c21-3", ring, 350000, 1),
+    );
+    rows.guild_inventory.push({
+      character_id: hero,
+      item_id: magic[2].id,
+      quantity: 1,
+      equipped: 0,
+      attuned: 0,
     });
   }
   /** Mirrors private.guild_inventory_clamp: quantity changes never break the checks. */
@@ -1790,7 +1986,208 @@ export function createMockSupabase() {
     chat: [] as Row[],
     // Sem a migração do ciclo 18, a mesa não traz este campo.
     ...(noManage ? {} : { marks: [] as Row[] }),
+    // Sem a migração do ciclo 23 (ou com "vtt_rolls" desligado), nem este.
+    ...(rollsScenario ? { effects: [] as Row[] } : {}),
   };
+  // Ciclo 23: as fichas da mesa, com o que está equipado e a ficha montada.
+  if (rollsScenario)
+    Object.assign(characters[0], {
+      class_name: "Clérigo",
+      subclass: "Domínio da Vida",
+      level: 3,
+      abilities: [14, 10, 14, 10, 16, 12],
+    });
+  const fx = (name: string, category: string) => srdEffects(name, category);
+  const tableChars: TableChar[] = [
+    {
+      id: characters[0].id,
+      name: characters[0].name,
+      mine: true,
+      class_name: "Clérigo",
+      subclass: "Domínio da Vida",
+      level: 3,
+      abilities: [14, 10, 14, 10, 16, 12],
+      review: "approved",
+      build: {
+        saves: [4, 5],
+        skills: { Intuição: "proficient", Medicina: "proficient" },
+        half_prof: false,
+        weapon_prof: ["simples"],
+        armor_prof: ["leve", "media", "escudo"],
+        ac_formula: "armadura",
+        fighting_style: null,
+        spell_ability: 4,
+        spells_known: [
+          "sacred-flame",
+          "guidance",
+          "resistance",
+          "bless",
+          "cure-wounds",
+          "guiding-bolt",
+          "shield-of-faith",
+          "inflict-wounds",
+        ],
+        bonus: { initiative: 0, ac: 0 },
+      },
+      play: {
+        slots_used: [0, 0, 0, 0, 0, 0, 0, 0, 0],
+        prepared: ["guiding-bolt", "shield-of-faith"],
+      },
+      items: [
+        { id: "mock-c23-mace", name: "Maça", effects: fx("Maça", "Armas"), equipped: 1 },
+        { id: "mock-c23-scale", name: "Cota de escamas", effects: fx("Cota de escamas", "Armaduras"), equipped: 1 },
+        { id: "mock-c23-shield", name: "Escudo", effects: fx("Escudo", "Armaduras"), equipped: 1 },
+      ],
+    },
+    {
+      id: "mock-token-2",
+      name: "Mira",
+      mine: false,
+      class_name: "Guerreiro",
+      subclass: "",
+      level: 3,
+      abilities: [16, 14, 14, 10, 12, 8],
+      review: "approved",
+      build: {
+        saves: [0, 2],
+        skills: { Atletismo: "proficient", Percepção: "proficient" },
+        half_prof: false,
+        weapon_prof: ["simples", "marciais"],
+        armor_prof: ["leve", "media", "pesada", "escudo"],
+        ac_formula: "armadura",
+        fighting_style: "duelismo",
+        spell_ability: null,
+        spells_known: [],
+        bonus: { initiative: 0, ac: 0 },
+      },
+      play: {},
+      items: [
+        { id: "mock-c23-longsword", name: "Espada longa", effects: fx("Espada longa", "Armas"), equipped: 1 },
+        { id: "mock-c23-chain", name: "Cota de malha", effects: fx("Cota de malha", "Armaduras"), equipped: 1 },
+      ],
+    },
+    {
+      id: "mock-token-3",
+      name: "Guarda",
+      mine: false,
+      class_name: "Ladino",
+      subclass: "",
+      level: 2,
+      abilities: [10, 16, 12, 12, 10, 14],
+      review: "pending",
+      build: {},
+      play: {},
+      items: [],
+    },
+  ];
+  const tableRolls = createTableRolls(tableChars);
+  const tableQuick = (c: TableChar) => ({
+    id: c.id,
+    name: c.name,
+    level: c.level,
+    class_name: c.class_name,
+    ancestry: "Humano",
+    hp_current: "18",
+    hp_max: "22",
+    armor_class: null,
+    initiative: null,
+    speed: "9 m",
+  });
+  // Ciclo 22: colunas da ficha montada e os personagens dos cenários c22_*.
+  if (!noSheet)
+    for (const c of rows.guild_characters)
+      Object.assign(c, {
+        sheet_build: c.sheet_build ?? {},
+        sheet_play: c.sheet_play ?? {},
+      });
+  if (sheetScenario) {
+    const [hero, second] = rows.guild_characters;
+    if (scenario === "c22_martial") {
+      Object.assign(hero, {
+        class_name: "Guerreiro",
+        abilities: [16, 12, 15, 10, 13, 8],
+        sheet_build: {
+          saves: [0, 2],
+          skills: { Atletismo: "proficient", Percepção: "proficient" },
+          half_prof: false,
+          weapon_prof: ["simples", "marciais"],
+          armor_prof: ["leve", "media", "pesada", "escudo"],
+          ac_formula: "armadura",
+          fighting_style: "defesa",
+          spell_ability: null,
+          spells_known: [],
+          bonus: { initiative: 0, ac: 0 },
+        },
+      });
+    } else {
+      // Mago de nível 3 com a ficha montada; Lyra, clériga, ainda com a ficha antiga.
+      Object.assign(hero, {
+        name: "Aldric Vale",
+        level: 3,
+        peg: 14,
+        ancestry: "Alto Elfo",
+        class_name: "Mago",
+        subclass: "",
+        abilities: [8, 15, 13, 16, 12, 10],
+        sheet_build: {
+          saves: [3, 4],
+          skills: { Arcanismo: "proficient", História: "proficient" },
+          half_prof: false,
+          weapon_prof: [
+            "dagger",
+            "dart",
+            "sling",
+            "quarterstaff",
+            "light-crossbow",
+            "longsword",
+            "shortsword",
+            "shortbow",
+            "longbow",
+          ],
+          armor_prof: [],
+          ac_formula: "armadura",
+          fighting_style: null,
+          spell_ability: 3,
+          spells_known: [
+            "fire-bolt",
+            "mage-hand",
+            "light",
+            "magic-missile",
+            "shield",
+            "sleep",
+            "burning-hands",
+            "detect-magic",
+            "mage-armor",
+            "misty-step",
+            "scorching-ray",
+          ],
+          bonus: { initiative: 0, ac: 0 },
+        },
+        sheet_play: {
+          slots_used: [1, 0, 0, 0, 0, 0, 0, 0, 0],
+          prepared: ["magic-missile", "shield", "burning-hands", "misty-step"],
+        },
+      });
+      Object.assign(second, {
+        ancestry: "Anão da Colina",
+        class_name: "Clérigo",
+        subclass: "Domínio da Vida",
+        abilities: [14, 8, 15, 10, 16, 12],
+        sheet_details: {
+          ...second.sheet_details,
+          skills: "Intuição, Religião, Medicina",
+          saving_throws: "Sabedoria, Carisma",
+          spells:
+            "Chama Sagrada, Orientação, Taumaturgia, Bênção, Curar Ferimentos",
+          equipment: "Maça, cota de escamas, escudo, símbolo sagrado",
+        },
+      });
+      // O mago só leva a adaga no corpo.
+      for (const row of rows.guild_inventory)
+        if (row.character_id === hero.id)
+          row.equipped = row.item_id === "mock-item-c20-1" ? 1 : 0;
+    }
+  }
   const ok = (data: any = null) => ({ data, error: null });
   const reject = (message: string, code = "P0001") => ({
     data: null,
@@ -2302,6 +2699,8 @@ export function createMockSupabase() {
       "reward_fix",
       "item_edit",
     ];
+  if (!noTrade) actionsOf.guild_trade = ["sell", "item_import"];
+  if (!noSheet) actionsOf.guild_sheet = ["build_save", "play_save"];
   if (!noGear)
     actionsOf.guild_gear = [
       "equip",
@@ -2512,11 +2911,15 @@ export function createMockSupabase() {
     created_at: x.created_at,
     deleted_at: x.deleted_at,
   });
-  const getRoom = () => ({
+  const getRoom = (gmMode = false) => ({
     ...room,
     characters: characters
       .slice(0, 1)
-      .map((c) => ({ ...c, ...c.sheet_details })),
+      .map((c) => ({ ...c, ...c.sheet_details }))
+      .concat(
+        rollsScenario && gmMode ? tableChars.slice(1).map(tableQuick) : [],
+      ),
+    ...(rollsScenario ? tableRolls.view(room) : {}),
   });
   const session = () =>
     logged
@@ -3100,8 +3503,50 @@ export function createMockSupabase() {
           });
         const c = characters.find((x) => x.id === b.character_id),
           t = room.tokens.find((x) => x.id === b.character_id);
+        if (
+          [
+            "roll_check",
+            "roll_attack",
+            "roll_damage",
+            "effect_add",
+            "effect_remove",
+            "effect_clear",
+          ].includes(String(a))
+        ) {
+          if (!rollsScenario) return reject("Operação inválida");
+          const done = await tableRolls.act(String(a), b, b.mode === "gm", room);
+          if ("error" in done) return reject(done.error);
+          return ok({
+            ...clone(getRoom(b.mode === "gm")),
+            ...(done.rollId ? { roll_id: done.rollId } : {}),
+          });
+        }
         switch (a) {
           case "sheet":
+            if (rollsScenario) {
+              const tc = tableChars.find((x) => x.id === b.character_id);
+              if (!tc || (!tc.mine && b.mode !== "gm"))
+                return reject("Ficha não autorizada");
+              return ok({
+                sheet: {
+                  ...(c ?? tableQuick(tc)),
+                  name: tc.name,
+                  level: tc.level,
+                  class_name: tc.class_name,
+                  subclass: tc.subclass,
+                  abilities: tc.abilities,
+                  background: c?.background ?? "",
+                  bio: c?.bio ?? "",
+                  peg: c?.peg ?? 0,
+                  gold_cp: c?.gold_cp ?? 0,
+                  sheet_review: tc.review,
+                  sheet_notes: c?.sheet_notes ?? "",
+                  details: c?.sheet_details ?? {},
+                  inventory: tc.items.map((i) => ({ name: i.name, quantity: 1 })),
+                  play: await tableRolls.sheetPlay(tc.id, room),
+                },
+              });
+            }
             return ok({
               sheet: {
                 ...c,
@@ -3203,9 +3648,10 @@ export function createMockSupabase() {
           case "close":
             room.open = false;
             if (room.marks) room.marks = [];
+            if (room.effects) room.effects = [];
             break;
         }
-        return ok(clone(getRoom()));
+        return ok(clone(getRoom(b.mode === "gm")));
       }
       if (!authorized()) return reject("Acesso não autorizado");
       if (!actionsOf[name]?.includes(String(a)))
@@ -3284,6 +3730,7 @@ export function createMockSupabase() {
                   : null,
                 refunded_at: null,
               }),
+          ...(noTrade ? {} : { sold_at: null }),
         });
         return done(purchaseId);
       }
@@ -3298,6 +3745,9 @@ export function createMockSupabase() {
         const c = ownCharacter(bought.character_id)!,
           item = rows.guild_items.find((x) => x.id === bought.item_id)!;
         if (bought.refunded_at) return reject("Esta compra já foi devolvida");
+        // Ciclo 21: mirrors private.guild_purchase_sold_guard (runs after the other checks
+        // on the server, but nothing else changes before it).
+        const soldGuard = !!bought.sold_at;
         if (!bought.refund_until)
           return reject("Esta compra é anterior à regra de devolução");
         if (!future(bought.refund_until))
@@ -3341,6 +3791,10 @@ export function createMockSupabase() {
           return reject("Este item já foi usado e não pode ser devolvido");
         if (!carried)
           return reject(`O item não está mais na mochila de ${c.name}`);
+        if (soldGuard)
+          return reject(
+            "Esta compra já foi vendida ao balcão e não pode ser devolvida",
+          );
         if (--carried.quantity === 0)
           rows.guild_inventory.splice(rows.guild_inventory.indexOf(carried), 1);
         else clampGear(carried);
@@ -3455,6 +3909,7 @@ export function createMockSupabase() {
           ),
           ...(bonus ? { ability_increases: { race: clone(bonus) } } : {}),
           sheet_details: clone(sheet ?? {}),
+          ...(noSheet ? {} : { sheet_build: {}, sheet_play: {} }),
         });
         return done(id);
       }
@@ -3598,6 +4053,46 @@ export function createMockSupabase() {
         item.stock = Number(b.stock);
         item.discount = Number(b.discount);
         return done(item.id);
+      }
+      // Ciclo 22: mirrors private.guild_sheet.
+      if (name === "guild_sheet") {
+        if (!features.sheet_build)
+          return reject("A ficha automática ainda não está disponível");
+        const c = rows.guild_characters.find(
+          (x) => x.id === b.character_id && x.owner_id === uid,
+        );
+        if (!c) return reject("Personagem não encontrado");
+        const same = (x: unknown, y: unknown) =>
+          JSON.stringify(sortKeys(x)) === JSON.stringify(sortKeys(y));
+        if (a === "build_save") {
+          const problem = buildProblem(b.build);
+          if (problem) return reject(problem);
+          if ("expected" in b && !same(b.expected, c.sheet_build))
+            return reject(
+              "A ficha mudou enquanto você editava. Abra de novo para ver a versão atual.",
+            );
+          if (same(b.build, c.sheet_build))
+            return ok({ ok: true, id: c.id, unchanged: true });
+          const known: unknown[] = Array.isArray(b.build.spells_known)
+            ? b.build.spells_known
+            : [];
+          if (Array.isArray(c.sheet_play?.prepared))
+            c.sheet_play = {
+              ...c.sheet_play,
+              prepared: c.sheet_play.prepared.filter((x: unknown) =>
+                known.includes(x),
+              ),
+            };
+          c.sheet_build = clone(b.build);
+          c.sheet_review = "pending";
+          // Mirrors guild_sheet_comment: o comentário só fica enquanto pede ajustes.
+          if ("review_comment" in c) c.review_comment = null;
+          return done(c.id);
+        }
+        const problem = playProblem(b.play, c.sheet_build);
+        if (problem) return reject(problem);
+        c.sheet_play = clone(b.play);
+        return ok({ ok: true, id: c.id });
       }
       // Ciclo 20: mirrors private.guild_gear.
       if (name === "guild_gear") {
@@ -3818,6 +4313,145 @@ export function createMockSupabase() {
         );
         Object.assign(result.data, { gold_cp: c.gold_cp, peg: c.peg });
         return result;
+      }
+      // Ciclo 21: mirrors private.guild_trade.
+      if (name === "guild_trade") {
+        if (a === "item_import") {
+          if (!isAdmin()) return reject(adminOnly);
+          const sid = b.srd_id,
+            nm = String(b.name ?? "").trim(),
+            rar = b.rarity ?? "comum",
+            fx = b.effects ?? {};
+          if (
+            typeof sid !== "string" ||
+            !/^[a-z0-9][a-z0-9_-]{0,59}$/.test(sid)
+          )
+            return reject("Identificador do SRD inválido");
+          if (nm.length < 1 || nm.length > 100)
+            return reject("O nome do item vai de 1 a 100 caracteres");
+          if (!itemCategories.includes(b.category))
+            return reject("Categoria inválida");
+          if (!int(b.price_cp, 1, 100000000))
+            return reject("O preço vai de 0,01 a 1.000.000 PO");
+          if (!int(b.stock, 0, 1000000))
+            return reject("O estoque vai de 0 a 1.000.000");
+          if (
+            [b.consumable, b.magic, b.attunement].some(
+              (v) => typeof v !== "boolean",
+            )
+          )
+            return reject(
+              "Informe sim ou não em consumível, mágico e sintonia",
+            );
+          const rules = {
+            consumable: b.consumable,
+            rarity: rar,
+            magic: b.magic,
+            attunement: b.attunement,
+            effects: fx,
+          };
+          const early = rulesProblem({ ...rules, effects: {} }, b.category);
+          if (early) return reject(early);
+          if (b.category === "Itens mágicos" && !b.magic)
+            return reject("Item da categoria Itens mágicos é mágico");
+          if (b.category === "Consumíveis" && !b.consumable)
+            return reject("Item da categoria Consumíveis se gasta");
+          const problem = rulesProblem(rules, b.category);
+          if (problem) return reject(problem);
+          const taken = rows.guild_items.find((x) => x.srd_id === sid);
+          if (taken) return reject(`${taken.name} já está no catálogo`);
+          const id = "mock-item-srd-" + ++sequence;
+          const row: Row = {
+            id,
+            name: nm,
+            description: String(b.description ?? "").slice(0, 5000),
+            category: b.category,
+            price_cp: Number(b.price_cp),
+            stock: Number(b.stock),
+            discount: 0,
+            art: 6,
+            ...clone(rules),
+            srd_id: sid,
+          };
+          // Mirrors private.guild_item_defaults: empty effects get the SRD by name.
+          if (!Object.keys(row.effects).length && !row.consumable)
+            row.effects = srdEffects(row.name, row.category) ?? {};
+          rows.guild_items.push(row);
+          return done(id, `Importado do SRD 5.1: ${nm}`);
+        }
+        if (!features.sell)
+          return reject("A venda no mercado ainda não está disponível");
+        const item = rows.guild_items.find((x) => x.id === b.item_id);
+        if (!item) return reject("Item não encontrado");
+        const c = ownCharacter(b.character_id);
+        if (!c) return reject("Personagem não encontrado");
+        const row = rows.guild_inventory.find(
+          (x) => x.character_id === c.id && x.item_id === item.id,
+        );
+        if (!row) return reject(`Este item não está na mochila de ${c.name}`);
+        if (row.quantity - (row.equipped ?? 0) < 1)
+          return reject(
+            `Desequipe antes de vender: ${item.name} está no corpo de ${c.name}`,
+          );
+        const refundOn = !!features.purchase_refund,
+          inWindow = (p: Row) =>
+            refundOn && !!p.refund_until && future(p.refund_until);
+        const open = rows.guild_purchases
+          .filter(
+            (p) =>
+              p.character_id === c.id &&
+              p.item_id === item.id &&
+              !p.refunded_at &&
+              !p.sold_at,
+          )
+          .sort(
+            (x, y) =>
+              Date.parse(x.created_at) - Date.parse(y.created_at) ||
+              (x.id < y.id ? -1 : x.id > y.id ? 1 : 0),
+          );
+        const bought = open.find((p) => !inWindow(p));
+        if (!bought && open.length && refundOn)
+          return reject(
+            "Esta compra ainda pode ser devolvida pelo valor cheio — use Devolver",
+          );
+        const price = Math.floor(
+          ((bought ? bought.price_cp : item.price_cp) * SELL_PERCENT) / 100,
+        );
+        if (b.expected_gold_cp !== price)
+          return reject(
+            `O valor de venda mudou: o balcão agora paga ${goldText(price)}. Confira e tente de novo.`,
+          );
+        const exitId = "mock-exit-" + ++sequence;
+        changeBalance(c, "venda", price, 0, exitId);
+        item.stock = Math.min(item.stock + 1, 1000000);
+        if (bought) bought.sold_at = new Date().toISOString();
+        if (row.quantity === 1)
+          rows.guild_inventory.splice(rows.guild_inventory.indexOf(row), 1);
+        else {
+          row.quantity--;
+          clampGear(row);
+        }
+        rows.guild_item_exits.push({
+          id: exitId,
+          character_id: c.id,
+          owner_id: uid,
+          item_id: item.id,
+          kind: "venda",
+          purchase_id: bought?.id ?? null,
+          gold_cp: price,
+          created_at: new Date().toISOString(),
+        });
+        notify(
+          uid,
+          "purchase",
+          `O comerciante comprou ${item.name} de ${c.name} por ${goldText(price)}.`,
+          c.id,
+        );
+        const reply = done(
+          item.id,
+          `${c.name} vendeu ${item.name} por ${goldText(price)}`,
+        );
+        return ok({ ...reply.data, id: exitId, gold_cp: price });
       }
       if (name === "guild_manage") {
         const feature = (

@@ -27,7 +27,7 @@ export function vectorsSql(cases) {
     )
     .join("\n");
   return `-- Gerado por scripts/vectors-sql.mjs a partir de tests/vectors/stats.json. Não edite à mão.
--- Confere private.guild_stats_compute (ciclo 20) com os mesmos casos de computeStats.
+-- Confere private.guild_stats_compute (ciclo 20, versão 2 do ciclo 22, versão 3 do ciclo 23) com os mesmos casos de computeStats.
 -- Executar em banco local/de teste com a migração aplicada (psql -v ON_ERROR_STOP=1 -f ...).
 -- Só calcula: não lê nem grava tabela. Mesmo assim, tudo é revertido no fim.
 begin;

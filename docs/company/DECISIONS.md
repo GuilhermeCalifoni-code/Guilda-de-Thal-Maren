@@ -1,5 +1,44 @@
 # Decisões técnicas
 
+## 28/12/2026 — Dados na mesa: rolagem pela ficha, efeitos e animação (ciclo 23)
+
+O Guilherme pediu rolagem automática pela habilidade, magia ou ataque, com a pergunta "normal, vantagem ou desvantagem", os bônus da ficha (inclusive poderes de outros personagens) e animação dos dados. Aprovado entregar ligado (`vtt_rolls`).
+
+- **Exceção à regra 3 (VTT intocado), só neste ciclo:** o próprio pedido é na mesa. Mudaram `GuildVtt.tsx` e `VttMap.tsx` (marca de efeito no boneco), com peças novas em `VttRolls.tsx`, `VttEffects.tsx` e `VttDice.tsx`. `vtt.css` e `vtt-utils.mjs` não mudaram. O checklist do VTT (`check-stage-a`, `check-ciclo-18-mapa`, `check-vtt-movimento`) passou inteiro. Terminado o ciclo, a regra volta a valer.
+- **Os dados e os bônus saem do servidor.** O cliente diz o que rola (atributo, perícia, arma, magia) e a escolha; `private.guild_vtt_play` lê a ficha, a mochila e os efeitos e monta a conta. A escolha vai em `choice`, porque `mode` já é o modo da mesa (jogador ou mestre).
+- **`public.guild_vtt` passa a chamar `private.guild_vtt_play`,** que repassa tudo o que não conhece para `private.guild_vtt_marks` e chama "state" antes de cada ação nova: as regras de acesso são as de sempre, sem recopiar a função da mesa. A migração confere antes se a pública ainda é a do ciclo 18.
+- **O mestre rola por qualquer personagem da mesa** (sai como "Nome (pelo Mestre)"), como já mexe na vida e na ficha rápida de todos.
+- **Vantagem e desvantagem automáticas só onde a regra é clara:** Envenenado e Amedrontado (testes e ataques), Cego, Caído e Impedido (ataques), Impedido (resistência de Destreza), Invisível (vantagem no ataque), armadura ou escudo sem proficiência (Força e Destreza; e não conjura) e armadura que atrapalha a Furtividade. O resto o mestre decide.
+- **Efeitos de uma lista fechada** (Bênção, Orientação, Escudo da Fé, Resistência) e um efeito livre do mestre (até 1d6 e ±5). Com ficha montada, a magia precisa estar pronta; ficha antiga aplica sem conferir, e o mestre vê quem aplicou. Duas vezes a mesma magia no mesmo alvo não somam; a nova concentração de quem conjura encerra a anterior.
+- **Espaço de magia não é gasto sozinho:** a rolagem confere o círculo (até o que o nível alcança), e o jogador marca o espaço na ficha, como hoje. Rajada Mística rola um raio por vez.
+- **Crítico dobra só os dados,** e o dano de um ataque se rola uma vez, por quem rolou o ataque, enquanto ele estiver nas 20 últimas rolagens.
+- **Uma rolagem pela ficha por segundo por pessoa.** O dado livre segue sem limite, como antes.
+- **Animação só no navegador, com interruptor** ("Animação dos dados", lembrado no aparelho). Com movimento reduzido, nada gira: o número só esmaece.
+
+## 28/12/2026 — Ficha automática com as listas do SRD (ciclo 22)
+
+O Guilherme pediu a ficha mais automática, com listas suspensas e opções que mudam conforme as escolhas, como no D&D Beyond. Aprovado entregar ligado (`sheet_build`).
+
+- **Duas colunas novas, sem tocar no texto antigo:** `sheet_build` (regras, revisado pelo mestre) e `sheet_play` (espaços gastos e preparadas, sem revisão). `sheet_details` e `guild_sheet_check` continuam, e a mesa virtual segue lendo o texto; o editor refaz o texto de perícias e resistências a partir da ficha montada.
+- **Conferência por `expected` (a ficha montada que a tela leu), e não por hash:** o jsonb compara sem a ordem das chaves, e o front não precisaria reproduzir o texto do Postgres para calcular um hash. Mesmo padrão do `item_rules_edit` do ciclo 20.
+- **Quem prepara da lista inteira (Clérigo, Druida, Paladino) guarda a lista da classe até o círculo alcançado** em `spells_known`, mais as magias sempre preparadas da subclasse. Assim as preparadas do dia ficam em `sheet_play`, dentro do limite de "preparadas entre as da ficha", sem mandar a ficha para revisão a cada descanso.
+- **Modo "automatico" além dos quatro previstos** em `guild_srd_spells`, para Mísseis Mágicos e Esquentar Metal, que não pedem ataque nem resistência. A escala do truque é "dados" ou "raios" (Rajada Mística).
+- **`guild_stats_compute` versão 2 com a mesma assinatura:** sem ficha montada, a conta é a do ciclo 20 (todo ataque com proficiência); a resposta só ganha chaves.
+- **A ficha montada nasce no assistente com um `build_save` logo depois de `character_create`,** em vez de mudar a criação: a criação continua igual em produção, e uma falha no `build_save` não desfaz o personagem (o jogador organiza depois, no editor).
+- **Resumos das magias são nossos,** uma frase, com o nome original ao lado. A atribuição do SRD passou a ter o texto em português, com o original em inglês recolhido logo abaixo.
+
+## 28/12/2026 — Mercado: venda, raridade e itens mágicos (ciclo 21)
+
+O Guilherme pediu área de venda com pelo menos 45% de desconto sobre o preço de compra, várias raridades e separação dos itens mágicos, com o D&D Beyond como referência. Aprovado entregar ligado (`sell`).
+
+- **O balcão paga 50%** do valor de base: o que foi pago na compra mais antiga em aberto, ou o catálogo sem promoção quando não há compra (presente). Uma constante só (`private.guild_sell_percent()` e `SELL_PERCENT`), conferida por teste.
+- **Compra no prazo de devolução não se vende:** devolver paga mais. A tela mostra "Devolver por X" no lugar.
+- **Vendida não volta:** um gatilho em `guild_purchases` recusa a devolução, sem recopiar `guild_action`.
+- **Só unidade guardada vai ao balcão;** a equipada pede "Desequipe antes de vender".
+- **Abas por item mágico (marca do ciclo 20), não por categoria:** poção de cura é mágica e fica na aba de itens mágicos, como no D&D Beyond.
+- **Catálogo do SRD no próprio site, carregado sob demanda;** o servidor revalida o que a tela monta e `srd_id` não se repete. O catálogo ficou em `src/lib/srd/catalog.ts` (e não em `items.ts`), para não mexer na lista espelhada de `private.guild_item_srd`.
+- **Descrições são resumos nossos,** com o nome original ao lado; a atribuição CC-BY-4.0 fica na Biblioteca.
+
 ## 28/12/2026 — Mochila: equipado, consumível e descarte (ciclo 20)
 
 O Guilherme pediu uso infinito para armadura e espada, só consumível com um uso, separar usados de equipados (com bônus) e poder tirar itens comprados. Aprovou entregar ligado (`gear`).

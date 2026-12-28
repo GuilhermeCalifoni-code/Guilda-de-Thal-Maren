@@ -23,6 +23,7 @@ import { field, n } from "../../lib/format";
 import { matchesText, loreLinks } from "../../lib/lanternaRecords";
 import { useLanternaAction } from "../../lib/lanternaActions";
 import type { Lore } from "../../lib/types";
+import { SrdCredits } from "../credits/SrdCredits";
 const arts = [
   "Cidade",
   "Fortaleza",
@@ -299,6 +300,10 @@ export function LibraryScreen({
           )
         )}
       </div>
+      {/* Ciclo 21: o mercado traz itens do SRD 5.1; a atribuição da licença fica aqui, uma vez. */}
+      <footer className="ln-library-credits">
+        <SrdCredits />
+      </footer>
     </section>
   );
 }

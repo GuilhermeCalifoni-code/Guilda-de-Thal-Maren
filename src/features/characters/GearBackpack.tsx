@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { Button, ConfirmDialog } from "../../components/ui";
-import { formatPastDate } from "../../lib/format";
+import { formatPastDate, money } from "../../lib/format";
 import {
   ATTUNE_LIMIT,
   attackText,
@@ -378,7 +378,8 @@ function History({
     ...(exits.data ?? []).map((x) => ({
       key: "x" + x.id,
       text: nameOf(x.item_id),
-      note: x.kind === "venda" ? "vendido" : "descartado",
+      note:
+        x.kind === "venda" ? "vendido por " + money(x.gold_cp) : "descartado",
       at: x.created_at,
     })),
   ].sort((a, b) => b.at.localeCompare(a.at));

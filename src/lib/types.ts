@@ -19,6 +19,10 @@ export type Char = {
   ability_increases?: Record<string, number[]>;
   /** Comentário do revisor enquanto a ficha espera ajustes. */
   review_comment?: string | null;
+  /** Ficha montada (ciclo 22). Ausente no banco sem a migração. */
+  sheet_build?: Record<string, unknown>;
+  /** Espaços gastos e magias preparadas (ciclo 22). */
+  sheet_play?: Record<string, unknown>;
 };
 export type Mission = {
   id: string;
@@ -73,6 +77,8 @@ export type Item = {
   magic?: boolean;
   attunement?: boolean;
   effects?: Effects;
+  /** Ciclo 21: item trazido do SRD 5.1. */
+  srd_id?: string | null;
 };
 export type Lore = {
   id: string;
@@ -136,6 +142,8 @@ export type Purchase = {
   /** Ausentes sem a migração do ciclo 6; prazo nulo na compra anterior à regra. */
   refund_until?: string | null;
   refunded_at?: string | null;
+  /** Ciclo 21: quando foi vendida ao balcão. Ausente sem a migração. */
+  sold_at?: string | null;
 };
 export type LedgerRow = {
   id: number;

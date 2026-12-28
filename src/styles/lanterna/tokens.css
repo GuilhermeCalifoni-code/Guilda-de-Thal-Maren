@@ -16,6 +16,14 @@
   --ln-category-gear: #c7b088;
   --ln-category-magic: #c5a9df;
   --ln-category-materials: #d1be83;
+  /* Raridade dos itens (ciclo 21), sempre com o nome escrito ao lado. Contraste de pelo
+     menos 5,9:1 sobre --ln-bg, --ln-surface, --ln-surface-2 e --ln-line. */
+  --ln-rarity-comum: #cfc6b8;
+  --ln-rarity-incomum: #7fd17a;
+  --ln-rarity-raro: #84b4f0;
+  --ln-rarity-muito-raro: #c79af0;
+  --ln-rarity-lendario: #f0b45a;
+  --ln-rarity-artefato: #e8998a;
   --ln-ok-text: #9fd4a8;
   --ln-ok: #2f6b45;
   --ln-warn: #e79a6b;
