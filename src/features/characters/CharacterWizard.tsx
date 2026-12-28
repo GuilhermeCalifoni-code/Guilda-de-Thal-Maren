@@ -830,7 +830,7 @@ export function CharacterWizard({
               )}
               <p>
                 Depois de registrar, complete na ficha
-                {c.spellcasting?.level === 1
+                {c.spellcasting?.level === 1 && !spellStep
                   ? " as magias, os espaços de magia e"
                   : ""}{" "}
                 o equipamento. O mestre confere a ficha, e você já pode reservar

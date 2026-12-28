@@ -126,6 +126,37 @@ try {
     );
 
   await section(
+    "ficha rápida: a CA e a iniciativa são as das rolagens; o foco volta ao botão",
+    async () => {
+      const page = await open(1440);
+      const stats = page.locator(".vtt-sheet-stats");
+      await expect(stats).toContainText("CA16");
+      await expect(stats).toContainText("Iniciativa+0");
+      await page.getByRole("button", { name: "Aplicar efeito" }).click();
+      await page.getByLabel(/Escudo da Fé/).check();
+      await page
+        .locator("form, .ln-effect-form")
+        .getByLabel(/Aldric/)
+        .check();
+      await page
+        .getByRole("button", { name: /^Aplicar/ })
+        .last()
+        .click();
+      await expect(stats).toContainText("CA18");
+      const button = page.getByRole("button", { name: /Sabedoria/ }).first();
+      await button.focus();
+      await page.keyboard.press("Enter");
+      await page.keyboard.press("Escape");
+      await expect(button).toBeFocused();
+      await page.keyboard.press("Enter");
+      await page.keyboard.press("Enter");
+      await expect(lastLine(page)).toContainText("Teste de Sabedoria");
+      await expect(button).toBeFocused();
+      await page.context().close();
+    },
+  );
+
+  await section(
     "teclado: aba, perícia, escolha com foco em Normal, Esc cancela, conta na linha",
     async () => {
       const page = await open(1440);

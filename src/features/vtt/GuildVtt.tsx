@@ -19,6 +19,7 @@ import { VttMap, type Mark } from "./VttMap";
 import { DiceTray, RollLine, useDiceAnimation } from "./VttDice";
 import type { PlaySheet, SheetAction } from "./VttRolls";
 import type { TableEffect } from "../../lib/effects";
+import { tableCombat } from "../../lib/tableCombat";
 import type { SheetRoll } from "../../lib/rollFormat";
 import {
   pollDelay,
@@ -285,6 +286,9 @@ export function GuildVtt({
     if (playId) void enqueue("sheet", { character_id: playId, quiet: true });
   }, [playId, playSig, enqueue]);
   const playSheet = play && play.id === playId ? play.sheet : null;
+  // A mesa mostra a CA e a iniciativa que as rolagens usam, com equipamento e efeitos.
+  const shown = (c: QuickCharacter) =>
+    c.id === playId ? tableCombat(c, playSheet) : c;
   const shownRoll = tray
     ? (room?.rolls.find((r) => r.id === tray.roll.id) ?? tray.roll)
     : null;
@@ -458,7 +462,7 @@ export function GuildVtt({
                 <>
                   <QuickSheet
                     key={quick.id}
-                    character={quick}
+                    character={shown(quick)}
                     busy={busy}
                     act={(a, b) => {
                       if (a === "sheet") setSheetTab("Combate");
@@ -786,7 +790,10 @@ export function GuildVtt({
             key={fullSheet.id + sheetTab}
             sheet={fullSheet}
             initialTab={sheetTab}
-            quick={room.characters.find((c) => c.id === fullSheet.id)}
+            quick={room.characters
+              .filter((c) => c.id === fullSheet.id)
+              .map(shown)
+              .at(0)}
             onClose={() => setFullSheet(null)}
           />
         )}

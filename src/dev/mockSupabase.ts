@@ -3959,6 +3959,12 @@ export function createMockSupabase() {
       if (a === "sheet_save") {
         if (scenario === "r2_sheet_failure")
           return reject("Falha de salvamento simulada.");
+        // `window.__guildMockSheetFail = 1`: recusa só o próximo envio.
+        const w = window as { __guildMockSheetFail?: number };
+        if (w.__guildMockSheetFail) {
+          w.__guildMockSheetFail = 0;
+          return reject("Falha de salvamento simulada.");
+        }
         const c = ownCharacter(b.id);
         if (!c) return reject("Personagem não encontrado");
         const wrong = sheetError(b.details);

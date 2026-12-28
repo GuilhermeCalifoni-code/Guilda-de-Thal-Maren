@@ -163,7 +163,9 @@ export function CharacterEditor({
     );
   const [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
-    [pendingReview, setPendingReview] = useState(false);
+    [pendingReview, setPendingReview] = useState(false),
+    // A ficha montada entrou e o resto não: falta reenviar, mesmo sem outra alteração.
+    [pendingSheet, setPendingSheet] = useState(false);
   const bypass = useRef(false),
     busyRef = useRef(false),
     dirtyRef = useRef(false);
@@ -195,7 +197,7 @@ export function CharacterEditor({
         : serializeSavingThrows(saveTraining),
   };
   // A mesa virtual lê o texto: ele acompanha a ficha montada, guardando as anotações soltas.
-  if (buildChanged && build) {
+  if ((buildChanged || pendingSheet) && build) {
     outgoing.skills = serializeSkills({
       trained: { ...(build.skills ?? {}) },
       other: parseSkills(baseDetails.skills).other,
@@ -212,6 +214,7 @@ export function CharacterEditor({
     onlyHp =
       hpFree &&
       !pendingReview &&
+      !pendingSheet &&
       !buildChanged &&
       identityKeys.every((key) => identity[key] === baseIdentity[key]) &&
       !!hpOnlyDetails({ ...char, sheet_details: baseDetails }, outgoing);
@@ -224,9 +227,12 @@ export function CharacterEditor({
     Object.keys(outgoing).filter(
       (key) =>
         outgoing[key] !== baseDetails[key] &&
-        !(buildChanged && (key === "skills" || key === "saving_throws")),
+        !(
+          (buildChanged || pendingSheet) &&
+          (key === "skills" || key === "saving_throws")
+        ),
     ).length +
-    (buildChanged ? 1 : 0) +
+    (buildChanged || pendingSheet ? 1 : 0) +
     (pendingReview ? 1 : 0);
   dirtyRef.current = changes > 0;
   busyRef.current = busy;
@@ -347,6 +353,7 @@ export function CharacterEditor({
           expected: baseBuild,
         });
         buildSaved = true;
+        setPendingSheet(true);
         setBaseBuild(build);
       }
       if (

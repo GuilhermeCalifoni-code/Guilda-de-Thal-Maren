@@ -8,6 +8,7 @@ import {
   effectSummary,
   effectsOn,
 } from "../src/lib/effects.ts";
+import { tableCombat } from "../src/lib/tableCombat.ts";
 import {
   autoFail,
   autoHint,
@@ -508,4 +509,45 @@ test("condição que faz falhar: só Força e Destreza", () => {
   assert.equal(autoFail(1, ["inconsciente"]), true);
   assert.equal(autoFail(2, ["paralisado"]), false);
   assert.equal(autoFail(1, ["impedido"]), false);
+});
+
+test("ficha rápida: conta com equipamento, digitado com efeito, digitado sem a conta", () => {
+  const c = { armor_class: "15", initiative: "+2" };
+  const play = (parts, more = {}) => ({
+    stats: {
+      ac: { total: parts.reduce((s, p) => s + p.value, 0), parts },
+      initiative: -1,
+    },
+    weapons: [],
+    shield: false,
+    effects: [],
+    ...more,
+  });
+  const none = [
+      { label: "Sem armadura", value: 10 },
+      { label: "Destreza", value: 1 },
+    ],
+    faith = { label: "Escudo da Fé", mods: { ac: 2 } };
+  assert.deepEqual(tableCombat(c, null), c);
+  assert.deepEqual(
+    tableCombat(c, play([{ label: "Cota de malha", value: 16 }])),
+    {
+      armor_class: "16",
+      initiative: "−1",
+    },
+  );
+  assert.equal(tableCombat(c, play(none)).armor_class, "15");
+  assert.equal(
+    tableCombat(
+      c,
+      play([...none, { label: "Escudo da Fé", value: 2 }], {
+        effects: [faith],
+      }),
+    ).armor_class,
+    "17",
+  );
+  assert.equal(
+    tableCombat({ ...c, armor_class: null }, play(none)).armor_class,
+    "11",
+  );
 });

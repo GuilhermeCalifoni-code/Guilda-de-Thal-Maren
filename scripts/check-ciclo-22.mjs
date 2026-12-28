@@ -173,6 +173,20 @@ try {
     await context.close();
   });
 
+  await section("ficha montada salva e o resto recusado: dá para enviar de novo", async () => {
+    const { page, context } = await open(hero + "/editar?mock=c22_player", 1440);
+    await page.evaluate(() => (window.__guildMockSheetFail = 1));
+    await page.locator(".ln-sb-picker").getByRole("checkbox", { name: /Teia/ }).check();
+    const save = page.getByRole("button", { name: "Salvar e enviar para revisão" });
+    await save.click();
+    await expect(page.getByText(/A ficha montada foi salva, mas o resto não/)).toBeVisible();
+    await expect(page.getByText("1 alteração não salva")).toBeVisible();
+    await save.click();
+    await expect(page).toHaveURL(/\/personagens\/mock-char-1$/);
+    expect((await actions(page, "build_save")).length).toBe(1);
+    await context.close();
+  });
+
   await section("clériga com a ficha antiga: primeira abertura organiza sozinha", async () => {
     const { page, context } = await open(lyra + "/editar?mock=c22_player", 390);
     await expect(page.getByText("Primeira vez na ficha automática")).toBeVisible();

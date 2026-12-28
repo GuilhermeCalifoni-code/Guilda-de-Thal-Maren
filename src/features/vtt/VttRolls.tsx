@@ -160,7 +160,20 @@ export function SheetRolls({
   const [tab, setTab] = useState<Tab>("Testes"),
     [ask, setAsk] = useState<Ask | null>(null),
     [twoHanded, setTwoHanded] = useState<Record<string, boolean>>({}),
-    [slots, setSlots] = useState<Record<string, number>>({});
+    [slots, setSlots] = useState<Record<string, number>>({}),
+    opener = useRef<HTMLElement | null>(null);
+  // Quem rola pelo teclado volta ao mesmo botão: a escolha fecha e, enquanto a mesa responde,
+  // os botões ficam desligados e perdem o foco.
+  useEffect(() => {
+    if (ask || busy || !opener.current) return;
+    const lost =
+      !document.activeElement || document.activeElement === document.body;
+    if (lost && opener.current.isConnected) opener.current.focus();
+    opener.current = null;
+  }, [ask, busy]);
+  const remember = () => {
+    opener.current = document.activeElement as HTMLElement | null;
+  };
   if (!play)
     return (
       <p className="ln-rolls-empty" role="status">
@@ -168,7 +181,12 @@ export function SheetRolls({
       </p>
     );
   const st = play.stats;
-  const question = (title: string, mode: ModeInput, run: (c: Choice) => void) =>
+  const question = (
+    title: string,
+    mode: ModeInput,
+    run: (c: Choice) => void,
+  ) => {
+    remember();
     setAsk({
       title,
       hint:
@@ -184,6 +202,7 @@ export function SheetRolls({
             ),
       run,
     });
+  };
   const check = (
     kind: "ability" | "skill" | "save" | "initiative",
     key: string,
@@ -263,12 +282,14 @@ export function SheetRolls({
               question("Ataque — " + s.name, { kind: "attack" }, (choice) =>
                 onRoll("roll_attack", { ...base, choice }, 20),
               );
-            else
+            else {
+              remember();
               onRoll(
                 "roll_damage",
                 base,
                 Number(/d(\d+)/.exec(s.dice)?.[1] ?? 6),
               );
+            }
           }}
         >
           {what}
