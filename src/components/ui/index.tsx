@@ -123,11 +123,14 @@ export function Tabs({
   value,
   onChange,
   label,
+  panel = "ln-sheet-tabpanel",
 }: {
   items: readonly string[];
   value: string;
   onChange: (v: string) => void;
   label: string;
+  /** id do painel que as abas controlam. */
+  panel?: string;
 }) {
   return (
     <div className="ln-ui-chips ln-ui-tabs" role="tablist" aria-label={label}>
@@ -137,7 +140,7 @@ export function Tabs({
           type="button"
           role="tab"
           aria-selected={item === value}
-          aria-controls="ln-sheet-tabpanel"
+          aria-controls={panel}
           tabIndex={item === value ? 0 : -1}
           onClick={() => onChange(item)}
           onKeyDown={(e) => {

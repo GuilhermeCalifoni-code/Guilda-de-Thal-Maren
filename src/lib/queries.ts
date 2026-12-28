@@ -223,6 +223,14 @@ export function useManageDelivered(scope: Scope, ask = true) {
   const { data } = useFeatures(scope, ask);
   return data === undefined ? undefined : "item_edit" in (data as object);
 }
+/**
+ * A migração do ciclo 21 chegou ao servidor: a importação do SRD vale mesmo com a venda
+ * desligada, então basta a chave "sell" existir.
+ */
+export function useTradeDelivered(scope: Scope, ask = true) {
+  const { data } = useFeatures(scope, ask);
+  return data !== undefined && "sell" in (data as object);
+}
 /** Horas antes da sessão em que termina o prazo de cancelamento. */
 export const useCancelHours = (scope: Scope) =>
   cancelHoursOf(useFeatures(scope).data);

@@ -19,7 +19,8 @@ export type Feature =
   | "reward_fix"
   | "gm_no_overlap"
   | "item_edit"
-  | "gear";
+  | "gear"
+  | "sell";
 type Result = { data?: unknown; error: unknown };
 
 /** Só `true` liga. Banco sem a função, erro ou resposta estranha: desligada. */

@@ -1,5 +1,15 @@
 import { useEffect, useRef, useState } from "react";
 import { effectText, itemTags } from "../../lib/gear";
+import { rarities, rarityLabel } from "../../lib/itemEffects";
+import {
+  equipmentCategories,
+  isMagic,
+  magicType,
+  magicTypes,
+  type MarketTab,
+} from "../../lib/market";
+import { RarityLabel } from "./RarityLabel";
+import { SellCounter } from "./SellCounter";
 import { useNavigate, Link } from "react-router";
 import type { Profile } from "../../app/roles";
 import { useActiveCharacter } from "../../lib/activeCharacter";
@@ -11,6 +21,7 @@ import {
   FilterChips,
   SideNav,
   Sheet,
+  Tabs,
   guildEmptyStates,
 } from "../../components/ui";
 import {
@@ -27,7 +38,6 @@ import {
 } from "../../lib/queries";
 import { RecentPurchases } from "./RecentPurchases";
 import { useLanternaAction } from "../../lib/lanternaActions";
-import { categories } from "../../lib/rules";
 import { formatContractDate, money } from "../../lib/format";
 import { useMarketPrices } from "../../lib/usePromotions";
 import {
@@ -96,8 +106,28 @@ export function MarketScreen({
   const canRefund = useFeature(scope, "purchase_refund"),
     // Ciclo 20: raridade e efeito só com as regras de uso ligadas.
     gear = useFeature(scope, "gear"),
-    tagsOf = (i: Item) => (gear ? itemTags(i) : []),
+    // Ciclo 21: a raridade sai das marcas e vira um rótulo colorido.
+    tagsOf = (i: Item) =>
+      gear
+        ? itemTags(i).filter(
+            // O rótulo colorido já diz a raridade e que o item é mágico.
+            (t) =>
+              !(isMagic(i) && (t === rarityLabel(i.rarity) || t === "mágico")),
+          )
+        : [],
+    sellOn = useFeature(scope, "sell"),
     prices = useMarketPrices(scope);
+  const [tab, setTab] = useState<MarketTab>("Equipamento"),
+    [kind, setKind] = useState("Todos"),
+    [rarity, setRarity] = useState("Todas"),
+    [attuneOnly, setAttuneOnly] = useState(false);
+  const tabs: MarketTab[] = [
+      "Equipamento",
+      "Itens mágicos",
+      ...(sellOn ? (["Vender"] as const) : []),
+    ],
+    shown = tabs.includes(tab) ? tab : "Equipamento",
+    magicTab = shown === "Itens mágicos";
   const [category, setCategory] = useState("Todos"),
     [search, setSearch] = useState(""),
     [affordable, setAffordable] = useState(false),
@@ -120,18 +150,51 @@ export function MarketScreen({
   const all = (iq.data || []) as Item[];
   const matching = all.filter(
     (i) =>
+      isMagic(i) === magicTab &&
+      (!magicTab || rarity === "Todas" || (i.rarity ?? "comum") === rarity) &&
+      (!magicTab || !attuneOnly || !!i.attunement) &&
       matchesText(i.name + " " + i.description, search) &&
       (!affordable || !char || prices.offer(i).price <= char.gold_cp) &&
       (!saleOnly || !!prices.offer(i).until),
   );
-  const options = ["Todos", ...categories].map((id) => ({
+  // Equipamento: por categoria. Itens mágicos: pelo que o item faz.
+  const groupOf = (i: Item) => (magicTab ? magicType(i) : i.category),
+    group = magicTab ? kind : category,
+    setGroup = magicTab ? setKind : setCategory;
+  const options = [
+    "Todos",
+    ...(magicTab ? magicTypes : equipmentCategories),
+  ].map((id) => ({
     id,
     label: id,
-    count: matching.filter((i) => id === "Todos" || i.category === id).length,
+    count: matching.filter((i) => id === "Todos" || groupOf(i) === id).length,
   }));
   const list = matching.filter(
-    (i) => category === "Todos" || i.category === category,
+    (i) => group === "Todos" || groupOf(i) === group,
   );
+  // Raridades à venda nesta aba, com a busca e as marcas aplicadas (menos a própria raridade).
+  const rarityOptions = [
+    "Todas",
+    ...rarities.filter(
+      (r) =>
+        r === rarity ||
+        all.some(
+          (i) =>
+            isMagic(i) &&
+            (i.rarity ?? "comum") === r &&
+            (!attuneOnly || i.attunement),
+        ),
+    ),
+  ].map((id) => ({
+    id,
+    label: id === "Todas" ? "Todas" : rarityLabel(id),
+    count: all.filter(
+      (i) =>
+        isMagic(i) &&
+        (!attuneOnly || !!i.attunement) &&
+        (id === "Todas" || (i.rarity ?? "comum") === id),
+    ).length,
+  }));
   const item = all.find((i) => i.id === selected),
     offer = item && prices.offer(item);
   const quantity = (i: Item) =>
@@ -225,39 +288,92 @@ export function MarketScreen({
           />
         }
       />
-      <div className="ln-r3-market-grid">
+      <Tabs
+        items={tabs}
+        value={shown}
+        onChange={(t) => {
+          setTab(t as MarketTab);
+          setSelected("");
+        }}
+        label="Seções do mercado"
+        panel="ln-market-tabpanel"
+      />
+      <div
+        className={
+          "ln-r3-market-grid" + (shown === "Vender" ? " ln-market-selling" : "")
+        }
+        id="ln-market-tabpanel"
+        role="tabpanel"
+        aria-label={shown}
+      >
         <aside className="ln-r3-market-nav">
           <input
-            aria-label="Buscar equipamento"
-            placeholder="Buscar equipamento…"
+            aria-label={
+              shown === "Vender" ? "Buscar na mochila" : "Buscar no mercado"
+            }
+            placeholder={
+              shown === "Vender"
+                ? "Buscar na mochila…"
+                : magicTab
+                  ? "Buscar item mágico…"
+                  : "Buscar equipamento…"
+            }
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
-          {desktop ? (
-            <SideNav
-              items={options}
-              label="Categorias do mercado"
-              value={category}
-              onChange={setCategory}
-            />
-          ) : (
-            <FilterChips
-              items={options}
-              label="Categorias do mercado"
-              value={category}
-              onChange={setCategory}
-            />
+          {shown !== "Vender" &&
+            (desktop ? (
+              <SideNav
+                items={options}
+                label={
+                  magicTab ? "Tipos de item mágico" : "Categorias do mercado"
+                }
+                value={group}
+                onChange={setGroup}
+              />
+            ) : (
+              <FilterChips
+                items={options}
+                label={
+                  magicTab ? "Tipos de item mágico" : "Categorias do mercado"
+                }
+                value={group}
+                onChange={setGroup}
+              />
+            ))}
+          {magicTab && (
+            <div className="ln-market-rarity">
+              <span className="ln-market-filter-label" aria-hidden="true">
+                Raridade
+              </span>
+              <FilterChips
+                items={rarityOptions}
+                label="Raridade"
+                value={rarity}
+                onChange={setRarity}
+              />
+              <label className="ln-r3-check">
+                <input
+                  type="checkbox"
+                  checked={attuneOnly}
+                  onChange={(e) => setAttuneOnly(e.target.checked)}
+                />
+                Só o que pede sintonia
+              </label>
+            </div>
           )}
-          <label className="ln-r3-check">
-            <input
-              type="checkbox"
-              checked={affordable}
-              onChange={(e) => setAffordable(e.target.checked)}
-              disabled={!char}
-            />
-            Só o que cabe na bolsa
-          </label>
-          {prices.on && (
+          {shown !== "Vender" && (
+            <label className="ln-r3-check">
+              <input
+                type="checkbox"
+                checked={affordable}
+                onChange={(e) => setAffordable(e.target.checked)}
+                disabled={!char}
+              />
+              Só o que cabe na bolsa
+            </label>
+          )}
+          {prices.on && shown !== "Vender" && (
             <label className="ln-r3-check">
               <input
                 type="checkbox"
@@ -269,106 +385,152 @@ export function MarketScreen({
           )}
         </aside>
         <div className="ln-r3-market-main">
-          <div className="ln-r3-section-label">
-            <h2>{category === "Todos" ? "Mercadorias" : category}</h2>
-            {!error && !loading && prices.known && (
-              <small>
-                {list.length} {list.length === 1 ? "item" : "itens"}
-              </small>
-            )}
-          </div>
-          {!error && !loading && prices.failed && (
-            <RecordError
-              error={
-                prices.known
-                  ? "Não foi possível conferir as promoções agora. Os preços podem ter mudado, e as compras esperam a próxima leitura."
-                  : "Não foi possível consultar as promoções. Sem elas o preço poderia sair errado, então as compras esperam."
-              }
-              retry={() => void prices.retry()}
-            />
-          )}
-          {error ? (
-            <RecordError
-              error={error}
-              retry={() => {
-                void cq.refetch();
-                void iq.refetch();
-                void vq.refetch();
-              }}
-            />
-          ) : loading ? (
-            <RecordLoading />
-          ) : !prices.known ? null : saleOnly && !list.length ? (
-            <RecordEmpty
-              title="Nenhuma promoção por aqui."
-              description="Desmarque “Em promoção” para ver as outras mercadorias."
-            />
-          ) : !list.length ? (
-            <RecordEmpty {...guildEmptyStates.market} />
+          {shown === "Vender" ? (
+            vq.isError ? (
+              <RecordError
+                error={
+                  vq.error?.message ?? "Não foi possível consultar a mochila."
+                }
+                retry={() => void vq.refetch()}
+              />
+            ) : !char || vq.isPending ? (
+              cq.isPending || vq.isPending ? (
+                <RecordLoading />
+              ) : (
+                <RecordEmpty
+                  title="Nenhum personagem para vender."
+                  description="Crie um personagem: o que ele comprar ou ganhar pode voltar ao balcão."
+                />
+              )
+            ) : (
+              <SellCounter
+                key={char.id}
+                uid={uid}
+                role={profile.role}
+                char={char}
+                items={all}
+                inventory={(vq.data || []) as Inventory[]}
+                search={search}
+                refundOn={canRefund}
+              />
+            )
           ) : (
-            <div className="ln-r3-item-grid">
-              {list.map((i) => {
-                const deal = prices.offer(i),
-                  state = marketState(i, char?.gold_cp, deal.price);
-                return (
-                  <button
-                    type="button"
-                    key={i.id}
-                    className={"ln-r3-item ln-r3-item-" + state.kind}
-                    aria-pressed={selected === i.id}
-                    onClick={() => setSelected(i.id)}
-                  >
-                    <ItemMark item={i} />
-                    <div className="ln-r3-item-content">
-                      <h3>{i.name}</h3>
-                      <p>
-                        {gear && i.magic && <span aria-hidden="true">✦ </span>}
-                        {[i.category, ...tagsOf(i)].join(" · ")}
-                        {i.description
-                          ? " · " + shortDescription(i.description)
-                          : ""}
-                      </p>
-                      <div className="ln-r3-item-price">
-                        {deal.discount > 0 && (
-                          <>
-                            <del>{money(deal.full)}</del>
-                            <span className="ln-r3-discount">
-                              −{deal.discount}%
-                            </span>
-                          </>
-                        )}
-                        <strong>{money(deal.price)}</strong>
-                        {deal.until && (
-                          <small className="ln-promo-until">
-                            até {formatContractDate(deal.until)}
-                          </small>
-                        )}
-                      </div>
-                      <div
-                        className={"ln-r3-item-state ln-r3-state-" + state.kind}
+            <>
+              <div className="ln-r3-section-label">
+                <h2>
+                  {group !== "Todos"
+                    ? group
+                    : magicTab
+                      ? "Itens mágicos"
+                      : "Mercadorias"}
+                </h2>
+                {!error && !loading && prices.known && (
+                  <small>
+                    {list.length} {list.length === 1 ? "item" : "itens"}
+                  </small>
+                )}
+              </div>
+              {!error && !loading && prices.failed && (
+                <RecordError
+                  error={
+                    prices.known
+                      ? "Não foi possível conferir as promoções agora. Os preços podem ter mudado, e as compras esperam a próxima leitura."
+                      : "Não foi possível consultar as promoções. Sem elas o preço poderia sair errado, então as compras esperam."
+                  }
+                  retry={() => void prices.retry()}
+                />
+              )}
+              {error ? (
+                <RecordError
+                  error={error}
+                  retry={() => {
+                    void cq.refetch();
+                    void iq.refetch();
+                    void vq.refetch();
+                  }}
+                />
+              ) : loading ? (
+                <RecordLoading />
+              ) : !prices.known ? null : saleOnly && !list.length ? (
+                <RecordEmpty
+                  title="Nenhuma promoção por aqui."
+                  description="Desmarque “Em promoção” para ver as outras mercadorias."
+                />
+              ) : !list.length ? (
+                <RecordEmpty {...guildEmptyStates.market} />
+              ) : (
+                <div className="ln-r3-item-grid">
+                  {list.map((i) => {
+                    const deal = prices.offer(i),
+                      state = marketState(i, char?.gold_cp, deal.price);
+                    return (
+                      <button
+                        type="button"
+                        key={i.id}
+                        className={"ln-r3-item ln-r3-item-" + state.kind}
+                        aria-pressed={selected === i.id}
+                        onClick={() => setSelected(i.id)}
                       >
-                        {state.label}
-                      </div>
-                      {quantity(i) > 0 && (
-                        <span className="ln-r3-owned">
-                          Você tem {quantity(i)}
-                        </span>
-                      )}
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-          )}
-          {char && (
-            <RecentPurchases
-              key={char.id}
-              uid={uid}
-              role={profile.role}
-              char={char}
-              items={all}
-              heading="h2"
-            />
+                        <ItemMark item={i} />
+                        <div className="ln-r3-item-content">
+                          <h3>{i.name}</h3>
+                          {gear && isMagic(i) && (
+                            <RarityLabel rarity={i.rarity} />
+                          )}
+                          <p>
+                            {gear && i.magic && (
+                              <span aria-hidden="true">✦ </span>
+                            )}
+                            {[i.category, ...tagsOf(i)].join(" · ")}
+                            {i.description
+                              ? " · " + shortDescription(i.description)
+                              : ""}
+                          </p>
+                          <div className="ln-r3-item-price">
+                            {deal.discount > 0 && (
+                              <>
+                                <del>{money(deal.full)}</del>
+                                <span className="ln-r3-discount">
+                                  −{deal.discount}%
+                                </span>
+                              </>
+                            )}
+                            <strong>{money(deal.price)}</strong>
+                            {deal.until && (
+                              <small className="ln-promo-until">
+                                até {formatContractDate(deal.until)}
+                              </small>
+                            )}
+                          </div>
+                          <div
+                            className={
+                              "ln-r3-item-state ln-r3-state-" + state.kind
+                            }
+                          >
+                            {state.label}
+                          </div>
+                          {quantity(i) > 0 && (
+                            <span className="ln-r3-owned">
+                              Você tem {quantity(i)}
+                            </span>
+                          )}
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+              {char && (
+                <RecentPurchases
+                  key={char.id}
+                  uid={uid}
+                  role={profile.role}
+                  char={char}
+                  items={all}
+                  heading="h2"
+                />
+              )}
+            </>
           )}
         </div>
         {item && offer ? (
@@ -378,6 +540,7 @@ export function MarketScreen({
             returnFocusTo=".ln-market input"
           >
             <ItemMark item={item} />
+            {gear && isMagic(item) && <RarityLabel rarity={item.rarity} />}
             <p>
               {[item.category, ...tagsOf(item)].join(" · ")} ·{" "}
               {item.stock < 1 ? "Esgotado" : item.stock + " em estoque"}
@@ -467,7 +630,8 @@ export function MarketScreen({
             )}
           </Sheet>
         ) : (
-          desktop && (
+          desktop &&
+          shown !== "Vender" && (
             <div className="ln-r3-detail-placeholder">
               <h3>Detalhes da mercadoria</h3>
               <p>
