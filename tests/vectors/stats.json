@@ -23,10 +23,6 @@
     0,
     0
    ],
-   "saves": 0,
-   "skills": {},
-   "warnings": [],
-   "attacks": [],
    "ac": {
     "total": 10,
     "parts": [
@@ -35,7 +31,44 @@
       "value": 10
      }
     ]
-   }
+   },
+   "attacks": [],
+   "saves": 0,
+   "skills": {},
+   "warnings": [],
+   "save_bonus": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "skill_bonus": {
+    "Acrobacia": 0,
+    "Adestrar Animais": 0,
+    "Arcanismo": 0,
+    "Atletismo": 0,
+    "Atuação": 0,
+    "Enganação": 0,
+    "Furtividade": 0,
+    "História": 0,
+    "Intimidação": 0,
+    "Intuição": 0,
+    "Investigação": 0,
+    "Medicina": 0,
+    "Natureza": 0,
+    "Percepção": 0,
+    "Persuasão": 0,
+    "Prestidigitação": 0,
+    "Religião": 0,
+    "Sobrevivência": 0
+   },
+   "initiative": 0,
+   "spell": null,
+   "spell_attacks": [],
+   "disadvantage": false,
+   "slowed": false
   }
  },
  {
@@ -62,10 +95,6 @@
     0,
     0
    ],
-   "saves": 0,
-   "skills": {},
-   "warnings": [],
-   "attacks": [],
    "ac": {
     "total": 13,
     "parts": [
@@ -78,7 +107,44 @@
       "value": 3
      }
     ]
-   }
+   },
+   "attacks": [],
+   "saves": 0,
+   "skills": {},
+   "warnings": [],
+   "save_bonus": [
+    -1,
+    3,
+    1,
+    0,
+    0,
+    0
+   ],
+   "skill_bonus": {
+    "Acrobacia": 3,
+    "Adestrar Animais": 0,
+    "Arcanismo": 0,
+    "Atletismo": -1,
+    "Atuação": 0,
+    "Enganação": 0,
+    "Furtividade": 3,
+    "História": 0,
+    "Intimidação": 0,
+    "Intuição": 0,
+    "Investigação": 0,
+    "Medicina": 0,
+    "Natureza": 0,
+    "Percepção": 0,
+    "Persuasão": 0,
+    "Prestidigitação": 3,
+    "Religião": 0,
+    "Sobrevivência": 0
+   },
+   "initiative": 3,
+   "spell": null,
+   "spell_attacks": [],
+   "disadvantage": false,
+   "slowed": false
   }
  },
  {
@@ -147,21 +213,6 @@
     0,
     -1
    ],
-   "saves": 0,
-   "skills": {},
-   "warnings": [
-    "Cota de malha: desvantagem em Furtividade."
-   ],
-   "attacks": [
-    {
-     "name": "Espada longa",
-     "to_hit": 5,
-     "damage": "1d8+3",
-     "type": "cortante",
-     "range": null,
-     "versatile": "1d10+3"
-    }
-   ],
    "ac": {
     "total": 18,
     "parts": [
@@ -174,7 +225,56 @@
       "value": 2
      }
     ]
-   }
+   },
+   "attacks": [
+    {
+     "name": "Espada longa",
+     "to_hit": 5,
+     "damage": "1d8+3",
+     "type": "cortante",
+     "range": null,
+     "versatile": "1d10+3",
+     "proficient": true
+    }
+   ],
+   "saves": 0,
+   "skills": {},
+   "warnings": [
+    "Cota de malha: desvantagem em Furtividade."
+   ],
+   "save_bonus": [
+    3,
+    1,
+    2,
+    0,
+    0,
+    -1
+   ],
+   "skill_bonus": {
+    "Acrobacia": 1,
+    "Adestrar Animais": 0,
+    "Arcanismo": 0,
+    "Atletismo": 3,
+    "Atuação": -1,
+    "Enganação": -1,
+    "Furtividade": 1,
+    "História": 0,
+    "Intimidação": -1,
+    "Intuição": 0,
+    "Investigação": 0,
+    "Medicina": 0,
+    "Natureza": 0,
+    "Percepção": 0,
+    "Persuasão": -1,
+    "Prestidigitação": 1,
+    "Religião": 0,
+    "Sobrevivência": 0
+   },
+   "initiative": 1,
+   "spell": null,
+   "spell_attacks": [],
+   "disadvantage": false,
+   "slowed": false
   }
  },
  {
@@ -216,13 +316,6 @@
     0,
     0
    ],
-   "saves": 0,
-   "skills": {},
-   "warnings": [
-    "Cota de malha: desvantagem em Furtividade.",
-    "Cota de malha pede Força 13: o deslocamento cai 3 m."
-   ],
-   "attacks": [],
    "ac": {
     "total": 16,
     "parts": [
@@ -231,7 +324,47 @@
       "value": 16
      }
     ]
-   }
+   },
+   "attacks": [],
+   "saves": 0,
+   "skills": {},
+   "warnings": [
+    "Cota de malha: desvantagem em Furtividade.",
+    "Cota de malha pede Força 13: o deslocamento cai 3 m."
+   ],
+   "save_bonus": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "skill_bonus": {
+    "Acrobacia": 0,
+    "Adestrar Animais": 0,
+    "Arcanismo": 0,
+    "Atletismo": 1,
+    "Atuação": 0,
+    "Enganação": 0,
+    "Furtividade": 0,
+    "História": 0,
+    "Intimidação": 0,
+    "Intuição": 0,
+    "Investigação": 0,
+    "Medicina": 0,
+    "Natureza": 0,
+    "Percepção": 0,
+    "Persuasão": 0,
+    "Prestidigitação": 0,
+    "Religião": 0,
+    "Sobrevivência": 0
+   },
+   "initiative": 0,
+   "spell": null,
+   "spell_attacks": [],
+   "disadvantage": false,
+   "slowed": true
   }
  },
  {
@@ -271,10 +404,6 @@
     0,
     0
    ],
-   "saves": 0,
-   "skills": {},
-   "warnings": [],
-   "attacks": [],
    "ac": {
     "total": 15,
     "parts": [
@@ -287,7 +416,44 @@
       "value": 2
      }
     ]
-   }
+   },
+   "attacks": [],
+   "saves": 0,
+   "skills": {},
+   "warnings": [],
+   "save_bonus": [
+    0,
+    4,
+    0,
+    0,
+    0,
+    0
+   ],
+   "skill_bonus": {
+    "Acrobacia": 4,
+    "Adestrar Animais": 0,
+    "Arcanismo": 0,
+    "Atletismo": 0,
+    "Atuação": 0,
+    "Enganação": 0,
+    "Furtividade": 4,
+    "História": 0,
+    "Intimidação": 0,
+    "Intuição": 0,
+    "Investigação": 0,
+    "Medicina": 0,
+    "Natureza": 0,
+    "Percepção": 0,
+    "Persuasão": 0,
+    "Prestidigitação": 4,
+    "Religião": 0,
+    "Sobrevivência": 0
+   },
+   "initiative": 4,
+   "spell": null,
+   "spell_attacks": [],
+   "disadvantage": false,
+   "slowed": false
   }
  },
  {
@@ -329,10 +495,6 @@
     0,
     0
    ],
-   "saves": 0,
-   "skills": {},
-   "warnings": [],
-   "attacks": [],
    "ac": {
     "total": 10,
     "parts": [
@@ -345,7 +507,44 @@
       "value": -1
      }
     ]
-   }
+   },
+   "attacks": [],
+   "saves": 0,
+   "skills": {},
+   "warnings": [],
+   "save_bonus": [
+    0,
+    -1,
+    0,
+    0,
+    0,
+    0
+   ],
+   "skill_bonus": {
+    "Acrobacia": -1,
+    "Adestrar Animais": 0,
+    "Arcanismo": 0,
+    "Atletismo": 0,
+    "Atuação": 0,
+    "Enganação": 0,
+    "Furtividade": -1,
+    "História": 0,
+    "Intimidação": 0,
+    "Intuição": 0,
+    "Investigação": 0,
+    "Medicina": 0,
+    "Natureza": 0,
+    "Percepção": 0,
+    "Persuasão": 0,
+    "Prestidigitação": -1,
+    "Religião": 0,
+    "Sobrevivência": 0
+   },
+   "initiative": -1,
+   "spell": null,
+   "spell_attacks": [],
+   "disadvantage": false,
+   "slowed": false
   }
  },
  {
@@ -404,10 +603,6 @@
     0,
     0
    ],
-   "saves": 0,
-   "skills": {},
-   "warnings": [],
-   "attacks": [],
    "ac": {
     "total": 10,
     "parts": [
@@ -416,7 +611,44 @@
       "value": 10
      }
     ]
-   }
+   },
+   "attacks": [],
+   "saves": 0,
+   "skills": {},
+   "warnings": [],
+   "save_bonus": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "skill_bonus": {
+    "Acrobacia": 0,
+    "Adestrar Animais": 0,
+    "Arcanismo": 0,
+    "Atletismo": 0,
+    "Atuação": 0,
+    "Enganação": 0,
+    "Furtividade": 0,
+    "História": 0,
+    "Intimidação": 0,
+    "Intuição": 0,
+    "Investigação": 0,
+    "Medicina": 0,
+    "Natureza": 0,
+    "Percepção": 0,
+    "Persuasão": 0,
+    "Prestidigitação": 0,
+    "Religião": 0,
+    "Sobrevivência": 0
+   },
+   "initiative": 0,
+   "spell": null,
+   "spell_attacks": [],
+   "disadvantage": false,
+   "slowed": false
   }
  },
  {
@@ -482,30 +714,6 @@
     0,
     0
    ],
-   "saves": 0,
-   "skills": {},
-   "warnings": [],
-   "attacks": [
-    {
-     "name": "Rapieira",
-     "to_hit": 7,
-     "damage": "1d8+3",
-     "type": "perfurante",
-     "range": null,
-     "versatile": null
-    },
-    {
-     "name": "Adaga",
-     "to_hit": 7,
-     "damage": "1d4+3",
-     "type": "perfurante",
-     "range": [
-      20,
-      60
-     ],
-     "versatile": null
-    }
-   ],
    "ac": {
     "total": 13,
     "parts": [
@@ -518,7 +726,66 @@
       "value": 3
      }
     ]
-   }
+   },
+   "attacks": [
+    {
+     "name": "Rapieira",
+     "to_hit": 7,
+     "damage": "1d8+3",
+     "type": "perfurante",
+     "range": null,
+     "versatile": null,
+     "proficient": true
+    },
+    {
+     "name": "Adaga",
+     "to_hit": 7,
+     "damage": "1d4+3",
+     "type": "perfurante",
+     "range": [
+      20,
+      60
+     ],
+     "versatile": null,
+     "proficient": true
+    }
+   ],
+   "saves": 0,
+   "skills": {},
+   "warnings": [],
+   "save_bonus": [
+    2,
+    3,
+    0,
+    0,
+    0,
+    0
+   ],
+   "skill_bonus": {
+    "Acrobacia": 3,
+    "Adestrar Animais": 0,
+    "Arcanismo": 0,
+    "Atletismo": 2,
+    "Atuação": 0,
+    "Enganação": 0,
+    "Furtividade": 3,
+    "História": 0,
+    "Intimidação": 0,
+    "Intuição": 0,
+    "Investigação": 0,
+    "Medicina": 0,
+    "Natureza": 0,
+    "Percepção": 0,
+    "Persuasão": 0,
+    "Prestidigitação": 3,
+    "Religião": 0,
+    "Sobrevivência": 0
+   },
+   "initiative": 3,
+   "spell": null,
+   "spell_attacks": [],
+   "disadvantage": false,
+   "slowed": false
   }
  },
  {
@@ -578,24 +845,6 @@
     0,
     0
    ],
-   "saves": 0,
-   "skills": {},
-   "warnings": [
-    "Arco longo pede as duas mãos: com escudo, não dá para usar os dois."
-   ],
-   "attacks": [
-    {
-     "name": "Arco longo",
-     "to_hit": 1,
-     "damage": "1d8-1",
-     "type": "perfurante",
-     "range": [
-      150,
-      600
-     ],
-     "versatile": null
-    }
-   ],
    "ac": {
     "total": 11,
     "parts": [
@@ -612,7 +861,59 @@
       "value": 2
      }
     ]
-   }
+   },
+   "attacks": [
+    {
+     "name": "Arco longo",
+     "to_hit": 1,
+     "damage": "1d8-1",
+     "type": "perfurante",
+     "range": [
+      150,
+      600
+     ],
+     "versatile": null,
+     "proficient": true
+    }
+   ],
+   "saves": 0,
+   "skills": {},
+   "warnings": [
+    "Arco longo pede as duas mãos: com escudo, não dá para usar os dois."
+   ],
+   "save_bonus": [
+    3,
+    -1,
+    0,
+    0,
+    0,
+    0
+   ],
+   "skill_bonus": {
+    "Acrobacia": -1,
+    "Adestrar Animais": 0,
+    "Arcanismo": 0,
+    "Atletismo": 3,
+    "Atuação": 0,
+    "Enganação": 0,
+    "Furtividade": -1,
+    "História": 0,
+    "Intimidação": 0,
+    "Intuição": 0,
+    "Investigação": 0,
+    "Medicina": 0,
+    "Natureza": 0,
+    "Percepção": 0,
+    "Persuasão": 0,
+    "Prestidigitação": -1,
+    "Religião": 0,
+    "Sobrevivência": 0
+   },
+   "initiative": -1,
+   "spell": null,
+   "spell_attacks": [],
+   "disadvantage": false,
+   "slowed": false
   }
  },
  {
@@ -661,22 +962,6 @@
     0,
     0
    ],
-   "saves": 0,
-   "skills": {},
-   "warnings": [],
-   "attacks": [
-    {
-     "name": "Zarabatana",
-     "to_hit": 3,
-     "damage": "2",
-     "type": "perfurante",
-     "range": [
-      25,
-      100
-     ],
-     "versatile": null
-    }
-   ],
    "ac": {
     "total": 11,
     "parts": [
@@ -689,7 +974,57 @@
       "value": 1
      }
     ]
-   }
+   },
+   "attacks": [
+    {
+     "name": "Zarabatana",
+     "to_hit": 3,
+     "damage": "2",
+     "type": "perfurante",
+     "range": [
+      25,
+      100
+     ],
+     "versatile": null,
+     "proficient": true
+    }
+   ],
+   "saves": 0,
+   "skills": {},
+   "warnings": [],
+   "save_bonus": [
+    0,
+    1,
+    0,
+    0,
+    0,
+    0
+   ],
+   "skill_bonus": {
+    "Acrobacia": 1,
+    "Adestrar Animais": 0,
+    "Arcanismo": 0,
+    "Atletismo": 0,
+    "Atuação": 0,
+    "Enganação": 0,
+    "Furtividade": 1,
+    "História": 0,
+    "Intimidação": 0,
+    "Intuição": 0,
+    "Investigação": 0,
+    "Medicina": 0,
+    "Natureza": 0,
+    "Percepção": 0,
+    "Persuasão": 0,
+    "Prestidigitação": 1,
+    "Religião": 0,
+    "Sobrevivência": 0
+   },
+   "initiative": 1,
+   "spell": null,
+   "spell_attacks": [],
+   "disadvantage": false,
+   "slowed": false
   }
  },
  {
@@ -751,21 +1086,6 @@
     0,
     0
    ],
-   "saves": 0,
-   "skills": {},
-   "warnings": [
-    "Anel de proteção precisa de sintonia para dar o bônus mágico."
-   ],
-   "attacks": [
-    {
-     "name": "Espada longa +1",
-     "to_hit": 5,
-     "damage": "1d8+3",
-     "type": "cortante",
-     "range": null,
-     "versatile": "1d10+3"
-    }
-   ],
    "ac": {
     "total": 10,
     "parts": [
@@ -774,7 +1094,56 @@
       "value": 10
      }
     ]
-   }
+   },
+   "attacks": [
+    {
+     "name": "Espada longa +1",
+     "to_hit": 5,
+     "damage": "1d8+3",
+     "type": "cortante",
+     "range": null,
+     "versatile": "1d10+3",
+     "proficient": true
+    }
+   ],
+   "saves": 0,
+   "skills": {},
+   "warnings": [
+    "Anel de proteção precisa de sintonia para dar o bônus mágico."
+   ],
+   "save_bonus": [
+    2,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "skill_bonus": {
+    "Acrobacia": 0,
+    "Adestrar Animais": 0,
+    "Arcanismo": 0,
+    "Atletismo": 2,
+    "Atuação": 0,
+    "Enganação": 0,
+    "Furtividade": 0,
+    "História": 0,
+    "Intimidação": 0,
+    "Intuição": 0,
+    "Investigação": 0,
+    "Medicina": 0,
+    "Natureza": 0,
+    "Percepção": 0,
+    "Persuasão": 0,
+    "Prestidigitação": 0,
+    "Religião": 0,
+    "Sobrevivência": 0
+   },
+   "initiative": 0,
+   "spell": null,
+   "spell_attacks": [],
+   "disadvantage": false,
+   "slowed": false
   }
  },
  {
@@ -853,12 +1222,6 @@
     0,
     0
    ],
-   "saves": 1,
-   "skills": {
-    "Furtividade": 2
-   },
-   "warnings": [],
-   "attacks": [],
    "ac": {
     "total": 17,
     "parts": [
@@ -879,7 +1242,46 @@
       "value": 1
      }
     ]
-   }
+   },
+   "attacks": [],
+   "saves": 1,
+   "skills": {
+    "Furtividade": 2
+   },
+   "warnings": [],
+   "save_bonus": [
+    1,
+    3,
+    1,
+    1,
+    1,
+    1
+   ],
+   "skill_bonus": {
+    "Acrobacia": 2,
+    "Adestrar Animais": 0,
+    "Arcanismo": 0,
+    "Atletismo": 0,
+    "Atuação": 0,
+    "Enganação": 0,
+    "Furtividade": 4,
+    "História": 0,
+    "Intimidação": 0,
+    "Intuição": 0,
+    "Investigação": 0,
+    "Medicina": 0,
+    "Natureza": 0,
+    "Percepção": 0,
+    "Persuasão": 0,
+    "Prestidigitação": 2,
+    "Religião": 0,
+    "Sobrevivência": 0
+   },
+   "initiative": 2,
+   "spell": null,
+   "spell_attacks": [],
+   "disadvantage": false,
+   "slowed": false
   }
  },
  {
@@ -955,13 +1357,6 @@
     0,
     0
    ],
-   "saves": 0,
-   "skills": {},
-   "warnings": [
-    "Só uma armadura vale: Cota de malha ficou de fora.",
-    "Só um escudo vale: Escudo de carvalho ficou de fora."
-   ],
-   "attacks": [],
    "ac": {
     "total": 14,
     "parts": [
@@ -978,7 +1373,47 @@
       "value": 2
      }
     ]
-   }
+   },
+   "attacks": [],
+   "saves": 0,
+   "skills": {},
+   "warnings": [
+    "Só uma armadura vale: Cota de malha ficou de fora.",
+    "Só um escudo vale: Escudo de carvalho ficou de fora."
+   ],
+   "save_bonus": [
+    3,
+    1,
+    0,
+    0,
+    0,
+    0
+   ],
+   "skill_bonus": {
+    "Acrobacia": 1,
+    "Adestrar Animais": 0,
+    "Arcanismo": 0,
+    "Atletismo": 3,
+    "Atuação": 0,
+    "Enganação": 0,
+    "Furtividade": 1,
+    "História": 0,
+    "Intimidação": 0,
+    "Intuição": 0,
+    "Investigação": 0,
+    "Medicina": 0,
+    "Natureza": 0,
+    "Percepção": 0,
+    "Persuasão": 0,
+    "Prestidigitação": 1,
+    "Religião": 0,
+    "Sobrevivência": 0
+   },
+   "initiative": 1,
+   "spell": null,
+   "spell_attacks": [],
+   "disadvantage": false,
+   "slowed": false
   }
  },
  {
@@ -1040,27 +1475,6 @@
     0,
     0
    ],
-   "saves": 0,
-   "skills": {},
-   "warnings": [],
-   "attacks": [
-    {
-     "name": "Espada longa",
-     "to_hit": 6,
-     "damage": "1d8",
-     "type": "cortante",
-     "range": null,
-     "versatile": "1d10"
-    },
-    {
-     "name": "Espada grande",
-     "to_hit": 6,
-     "damage": "2d6",
-     "type": "cortante",
-     "range": null,
-     "versatile": null
-    }
-   ],
    "ac": {
     "total": 10,
     "parts": [
@@ -1069,7 +1483,2772 @@
       "value": 10
      }
     ]
-   }
+   },
+   "attacks": [
+    {
+     "name": "Espada longa",
+     "to_hit": 6,
+     "damage": "1d8",
+     "type": "cortante",
+     "range": null,
+     "versatile": "1d10",
+     "proficient": true
+    },
+    {
+     "name": "Espada grande",
+     "to_hit": 6,
+     "damage": "2d6",
+     "type": "cortante",
+     "range": null,
+     "versatile": null,
+     "proficient": true
+    }
+   ],
+   "saves": 0,
+   "skills": {},
+   "warnings": [],
+   "save_bonus": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "skill_bonus": {
+    "Acrobacia": 0,
+    "Adestrar Animais": 0,
+    "Arcanismo": 0,
+    "Atletismo": 0,
+    "Atuação": 0,
+    "Enganação": 0,
+    "Furtividade": 0,
+    "História": 0,
+    "Intimidação": 0,
+    "Intuição": 0,
+    "Investigação": 0,
+    "Medicina": 0,
+    "Natureza": 0,
+    "Percepção": 0,
+    "Persuasão": 0,
+    "Prestidigitação": 0,
+    "Religião": 0,
+    "Sobrevivência": 0
+   },
+   "initiative": 0,
+   "spell": null,
+   "spell_attacks": [],
+   "disadvantage": false,
+   "slowed": false
+  }
+ },
+ {
+  "name": "ficha montada: espada longa sem proficiência",
+  "c22": true,
+  "input": {
+   "abilities": [
+    16,
+    12,
+    14,
+    10,
+    10,
+    8
+   ],
+   "level": 1,
+   "build": {
+    "weapon_prof": [
+     "simples"
+    ]
+   },
+   "items": [
+    {
+     "name": "Espada longa",
+     "effects": {
+      "v": 1,
+      "srd_id": "longsword",
+      "weapon": {
+       "group": "marciais",
+       "kind": "corpo",
+       "dice": "1d8",
+       "type": "cortante",
+       "props": [
+        "versatil"
+       ],
+       "versatile": "1d10"
+      }
+     },
+     "equipped": 1
+    }
+   ]
+  },
+  "expected": {
+   "pb": 2,
+   "mods": [
+    3,
+    1,
+    2,
+    0,
+    0,
+    -1
+   ],
+   "ac": {
+    "total": 11,
+    "parts": [
+     {
+      "label": "Sem armadura",
+      "value": 10
+     },
+     {
+      "label": "Destreza",
+      "value": 1
+     }
+    ]
+   },
+   "attacks": [
+    {
+     "name": "Espada longa",
+     "to_hit": 3,
+     "damage": "1d8+3",
+     "type": "cortante",
+     "range": null,
+     "versatile": "1d10+3",
+     "proficient": false
+    }
+   ],
+   "saves": 0,
+   "skills": {},
+   "warnings": [],
+   "save_bonus": [
+    3,
+    1,
+    2,
+    0,
+    0,
+    -1
+   ],
+   "skill_bonus": {
+    "Acrobacia": 1,
+    "Adestrar Animais": 0,
+    "Arcanismo": 0,
+    "Atletismo": 3,
+    "Atuação": -1,
+    "Enganação": -1,
+    "Furtividade": 1,
+    "História": 0,
+    "Intimidação": -1,
+    "Intuição": 0,
+    "Investigação": 0,
+    "Medicina": 0,
+    "Natureza": 0,
+    "Percepção": 0,
+    "Persuasão": -1,
+    "Prestidigitação": 1,
+    "Religião": 0,
+    "Sobrevivência": 0
+   },
+   "initiative": 1,
+   "spell": null,
+   "spell_attacks": [],
+   "disadvantage": false,
+   "slowed": false
+  }
+ },
+ {
+  "name": "proficiência pela arma do SRD",
+  "c22": true,
+  "input": {
+   "abilities": [
+    10,
+    14,
+    12,
+    10,
+    10,
+    16
+   ],
+   "level": 1,
+   "build": {
+    "weapon_prof": [
+     "simples",
+     "longsword",
+     "rapier"
+    ]
+   },
+   "items": [
+    {
+     "name": "Espada longa",
+     "effects": {
+      "v": 1,
+      "srd_id": "longsword",
+      "weapon": {
+       "group": "marciais",
+       "kind": "corpo",
+       "dice": "1d8",
+       "type": "cortante",
+       "props": [
+        "versatil"
+       ],
+       "versatile": "1d10"
+      }
+     },
+     "equipped": 1
+    }
+   ]
+  },
+  "expected": {
+   "pb": 2,
+   "mods": [
+    0,
+    2,
+    1,
+    0,
+    0,
+    3
+   ],
+   "ac": {
+    "total": 12,
+    "parts": [
+     {
+      "label": "Sem armadura",
+      "value": 10
+     },
+     {
+      "label": "Destreza",
+      "value": 2
+     }
+    ]
+   },
+   "attacks": [
+    {
+     "name": "Espada longa",
+     "to_hit": 2,
+     "damage": "1d8",
+     "type": "cortante",
+     "range": null,
+     "versatile": "1d10",
+     "proficient": true
+    }
+   ],
+   "saves": 0,
+   "skills": {},
+   "warnings": [],
+   "save_bonus": [
+    0,
+    2,
+    1,
+    0,
+    0,
+    3
+   ],
+   "skill_bonus": {
+    "Acrobacia": 2,
+    "Adestrar Animais": 0,
+    "Arcanismo": 0,
+    "Atletismo": 0,
+    "Atuação": 3,
+    "Enganação": 3,
+    "Furtividade": 2,
+    "História": 0,
+    "Intimidação": 3,
+    "Intuição": 0,
+    "Investigação": 0,
+    "Medicina": 0,
+    "Natureza": 0,
+    "Percepção": 0,
+    "Persuasão": 3,
+    "Prestidigitação": 2,
+    "Religião": 0,
+    "Sobrevivência": 0
+   },
+   "initiative": 2,
+   "spell": null,
+   "spell_attacks": [],
+   "disadvantage": false,
+   "slowed": false
+  }
+ },
+ {
+  "name": "espada longa +1 conta a base",
+  "c22": true,
+  "input": {
+   "abilities": [
+    16,
+    12,
+    14,
+    10,
+    10,
+    8
+   ],
+   "level": 5,
+   "build": {
+    "weapon_prof": [
+     "longsword"
+    ]
+   },
+   "items": [
+    {
+     "name": "Espada longa +1",
+     "effects": {
+      "v": 1,
+      "srd_id": "longsword",
+      "weapon": {
+       "group": "marciais",
+       "kind": "corpo",
+       "dice": "1d8",
+       "type": "cortante",
+       "props": [
+        "versatil"
+       ],
+       "versatile": "1d10"
+      },
+      "magic": {
+       "attack": 1,
+       "damage": 1
+      }
+     },
+     "equipped": 1
+    }
+   ]
+  },
+  "expected": {
+   "pb": 3,
+   "mods": [
+    3,
+    1,
+    2,
+    0,
+    0,
+    -1
+   ],
+   "ac": {
+    "total": 11,
+    "parts": [
+     {
+      "label": "Sem armadura",
+      "value": 10
+     },
+     {
+      "label": "Destreza",
+      "value": 1
+     }
+    ]
+   },
+   "attacks": [
+    {
+     "name": "Espada longa +1",
+     "to_hit": 7,
+     "damage": "1d8+4",
+     "type": "cortante",
+     "range": null,
+     "versatile": "1d10+4",
+     "proficient": true
+    }
+   ],
+   "saves": 0,
+   "skills": {},
+   "warnings": [],
+   "save_bonus": [
+    3,
+    1,
+    2,
+    0,
+    0,
+    -1
+   ],
+   "skill_bonus": {
+    "Acrobacia": 1,
+    "Adestrar Animais": 0,
+    "Arcanismo": 0,
+    "Atletismo": 3,
+    "Atuação": -1,
+    "Enganação": -1,
+    "Furtividade": 1,
+    "História": 0,
+    "Intimidação": -1,
+    "Intuição": 0,
+    "Investigação": 0,
+    "Medicina": 0,
+    "Natureza": 0,
+    "Percepção": 0,
+    "Persuasão": -1,
+    "Prestidigitação": 1,
+    "Religião": 0,
+    "Sobrevivência": 0
+   },
+   "initiative": 1,
+   "spell": null,
+   "spell_attacks": [],
+   "disadvantage": false,
+   "slowed": false
+  }
+ },
+ {
+  "name": "resistências e perícias treinadas",
+  "c22": true,
+  "input": {
+   "abilities": [
+    16,
+    12,
+    14,
+    10,
+    13,
+    8
+   ],
+   "level": 5,
+   "build": {
+    "saves": [
+     0,
+     2
+    ],
+    "skills": {
+     "Atletismo": "proficient",
+     "Percepção": "expert"
+    }
+   },
+   "items": []
+  },
+  "expected": {
+   "pb": 3,
+   "mods": [
+    3,
+    1,
+    2,
+    0,
+    1,
+    -1
+   ],
+   "ac": {
+    "total": 11,
+    "parts": [
+     {
+      "label": "Sem armadura",
+      "value": 10
+     },
+     {
+      "label": "Destreza",
+      "value": 1
+     }
+    ]
+   },
+   "attacks": [],
+   "saves": 0,
+   "skills": {},
+   "warnings": [],
+   "save_bonus": [
+    6,
+    1,
+    5,
+    0,
+    1,
+    -1
+   ],
+   "skill_bonus": {
+    "Acrobacia": 1,
+    "Adestrar Animais": 1,
+    "Arcanismo": 0,
+    "Atletismo": 6,
+    "Atuação": -1,
+    "Enganação": -1,
+    "Furtividade": 1,
+    "História": 0,
+    "Intimidação": -1,
+    "Intuição": 1,
+    "Investigação": 0,
+    "Medicina": 1,
+    "Natureza": 0,
+    "Percepção": 7,
+    "Persuasão": -1,
+    "Prestidigitação": 1,
+    "Religião": 0,
+    "Sobrevivência": 1
+   },
+   "initiative": 1,
+   "spell": null,
+   "spell_attacks": [],
+   "disadvantage": false,
+   "slowed": false
+  }
+ },
+ {
+  "name": "Faz-Tudo do bardo",
+  "c22": true,
+  "input": {
+   "abilities": [
+    8,
+    14,
+    12,
+    10,
+    10,
+    16
+   ],
+   "level": 5,
+   "build": {
+    "half_prof": true,
+    "skills": {
+     "Atuação": "expert",
+     "Persuasão": "proficient"
+    },
+    "saves": [
+     1,
+     5
+    ]
+   },
+   "items": []
+  },
+  "expected": {
+   "pb": 3,
+   "mods": [
+    -1,
+    2,
+    1,
+    0,
+    0,
+    3
+   ],
+   "ac": {
+    "total": 12,
+    "parts": [
+     {
+      "label": "Sem armadura",
+      "value": 10
+     },
+     {
+      "label": "Destreza",
+      "value": 2
+     }
+    ]
+   },
+   "attacks": [],
+   "saves": 0,
+   "skills": {},
+   "warnings": [],
+   "save_bonus": [
+    -1,
+    5,
+    1,
+    0,
+    0,
+    6
+   ],
+   "skill_bonus": {
+    "Acrobacia": 3,
+    "Adestrar Animais": 1,
+    "Arcanismo": 1,
+    "Atletismo": 0,
+    "Atuação": 9,
+    "Enganação": 4,
+    "Furtividade": 3,
+    "História": 1,
+    "Intimidação": 4,
+    "Intuição": 1,
+    "Investigação": 1,
+    "Medicina": 1,
+    "Natureza": 1,
+    "Percepção": 1,
+    "Persuasão": 6,
+    "Prestidigitação": 3,
+    "Religião": 1,
+    "Sobrevivência": 1
+   },
+   "initiative": 3,
+   "spell": null,
+   "spell_attacks": [],
+   "disadvantage": false,
+   "slowed": false
+  }
+ },
+ {
+  "name": "bônus de iniciativa e de CA",
+  "c22": true,
+  "input": {
+   "abilities": [
+    10,
+    14,
+    10,
+    10,
+    10,
+    10
+   ],
+   "level": 1,
+   "build": {
+    "bonus": {
+     "initiative": 2,
+     "ac": 1
+    }
+   },
+   "items": []
+  },
+  "expected": {
+   "pb": 2,
+   "mods": [
+    0,
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "ac": {
+    "total": 13,
+    "parts": [
+     {
+      "label": "Sem armadura",
+      "value": 10
+     },
+     {
+      "label": "Destreza",
+      "value": 2
+     },
+     {
+      "label": "Outros bônus",
+      "value": 1
+     }
+    ]
+   },
+   "attacks": [],
+   "saves": 0,
+   "skills": {},
+   "warnings": [],
+   "save_bonus": [
+    0,
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "skill_bonus": {
+    "Acrobacia": 2,
+    "Adestrar Animais": 0,
+    "Arcanismo": 0,
+    "Atletismo": 0,
+    "Atuação": 0,
+    "Enganação": 0,
+    "Furtividade": 2,
+    "História": 0,
+    "Intimidação": 0,
+    "Intuição": 0,
+    "Investigação": 0,
+    "Medicina": 0,
+    "Natureza": 0,
+    "Percepção": 0,
+    "Persuasão": 0,
+    "Prestidigitação": 2,
+    "Religião": 0,
+    "Sobrevivência": 0
+   },
+   "initiative": 4,
+   "spell": null,
+   "spell_attacks": [],
+   "disadvantage": false,
+   "slowed": false
+  }
+ },
+ {
+  "name": "bárbaro sem armadura",
+  "c22": true,
+  "input": {
+   "abilities": [
+    16,
+    14,
+    16,
+    8,
+    12,
+    10
+   ],
+   "level": 1,
+   "build": {
+    "ac_formula": "barbaro",
+    "armor_prof": [
+     "leve",
+     "media",
+     "escudo"
+    ]
+   },
+   "items": []
+  },
+  "expected": {
+   "pb": 2,
+   "mods": [
+    3,
+    2,
+    3,
+    -1,
+    1,
+    0
+   ],
+   "ac": {
+    "total": 15,
+    "parts": [
+     {
+      "label": "Defesa sem Armadura",
+      "value": 10
+     },
+     {
+      "label": "Destreza",
+      "value": 2
+     },
+     {
+      "label": "Constituição",
+      "value": 3
+     }
+    ]
+   },
+   "attacks": [],
+   "saves": 0,
+   "skills": {},
+   "warnings": [],
+   "save_bonus": [
+    3,
+    2,
+    3,
+    -1,
+    1,
+    0
+   ],
+   "skill_bonus": {
+    "Acrobacia": 2,
+    "Adestrar Animais": 1,
+    "Arcanismo": -1,
+    "Atletismo": 3,
+    "Atuação": 0,
+    "Enganação": 0,
+    "Furtividade": 2,
+    "História": -1,
+    "Intimidação": 0,
+    "Intuição": 1,
+    "Investigação": -1,
+    "Medicina": 1,
+    "Natureza": -1,
+    "Percepção": 1,
+    "Persuasão": 0,
+    "Prestidigitação": 2,
+    "Religião": -1,
+    "Sobrevivência": 1
+   },
+   "initiative": 2,
+   "spell": null,
+   "spell_attacks": [],
+   "disadvantage": false,
+   "slowed": false
+  }
+ },
+ {
+  "name": "bárbaro com escudo",
+  "c22": true,
+  "input": {
+   "abilities": [
+    16,
+    14,
+    16,
+    8,
+    12,
+    10
+   ],
+   "level": 1,
+   "build": {
+    "ac_formula": "barbaro",
+    "armor_prof": [
+     "leve",
+     "media",
+     "escudo"
+    ]
+   },
+   "items": [
+    {
+     "name": "Escudo",
+     "effects": {
+      "v": 1,
+      "srd_id": "shield",
+      "shield": {
+       "ac": 2
+      }
+     },
+     "equipped": 1
+    }
+   ]
+  },
+  "expected": {
+   "pb": 2,
+   "mods": [
+    3,
+    2,
+    3,
+    -1,
+    1,
+    0
+   ],
+   "ac": {
+    "total": 17,
+    "parts": [
+     {
+      "label": "Defesa sem Armadura",
+      "value": 10
+     },
+     {
+      "label": "Destreza",
+      "value": 2
+     },
+     {
+      "label": "Constituição",
+      "value": 3
+     },
+     {
+      "label": "Escudo",
+      "value": 2
+     }
+    ]
+   },
+   "attacks": [],
+   "saves": 0,
+   "skills": {},
+   "warnings": [],
+   "save_bonus": [
+    3,
+    2,
+    3,
+    -1,
+    1,
+    0
+   ],
+   "skill_bonus": {
+    "Acrobacia": 2,
+    "Adestrar Animais": 1,
+    "Arcanismo": -1,
+    "Atletismo": 3,
+    "Atuação": 0,
+    "Enganação": 0,
+    "Furtividade": 2,
+    "História": -1,
+    "Intimidação": 0,
+    "Intuição": 1,
+    "Investigação": -1,
+    "Medicina": 1,
+    "Natureza": -1,
+    "Percepção": 1,
+    "Persuasão": 0,
+    "Prestidigitação": 2,
+    "Religião": -1,
+    "Sobrevivência": 1
+   },
+   "initiative": 2,
+   "spell": null,
+   "spell_attacks": [],
+   "disadvantage": false,
+   "slowed": false
+  }
+ },
+ {
+  "name": "monge sem armadura",
+  "c22": true,
+  "input": {
+   "abilities": [
+    10,
+    16,
+    12,
+    10,
+    14,
+    8
+   ],
+   "level": 1,
+   "build": {
+    "ac_formula": "monge",
+    "weapon_prof": [
+     "simples",
+     "shortsword"
+    ]
+   },
+   "items": [
+    {
+     "name": "Espada curta",
+     "effects": {
+      "v": 1,
+      "srd_id": "shortsword",
+      "weapon": {
+       "group": "marciais",
+       "kind": "corpo",
+       "dice": "1d6",
+       "type": "perfurante",
+       "props": [
+        "acuidade",
+        "leve"
+       ]
+      }
+     },
+     "equipped": 1
+    }
+   ]
+  },
+  "expected": {
+   "pb": 2,
+   "mods": [
+    0,
+    3,
+    1,
+    0,
+    2,
+    -1
+   ],
+   "ac": {
+    "total": 15,
+    "parts": [
+     {
+      "label": "Defesa sem Armadura",
+      "value": 10
+     },
+     {
+      "label": "Destreza",
+      "value": 3
+     },
+     {
+      "label": "Sabedoria",
+      "value": 2
+     }
+    ]
+   },
+   "attacks": [
+    {
+     "name": "Espada curta",
+     "to_hit": 5,
+     "damage": "1d6+3",
+     "type": "perfurante",
+     "range": null,
+     "versatile": null,
+     "proficient": true
+    }
+   ],
+   "saves": 0,
+   "skills": {},
+   "warnings": [],
+   "save_bonus": [
+    0,
+    3,
+    1,
+    0,
+    2,
+    -1
+   ],
+   "skill_bonus": {
+    "Acrobacia": 3,
+    "Adestrar Animais": 2,
+    "Arcanismo": 0,
+    "Atletismo": 0,
+    "Atuação": -1,
+    "Enganação": -1,
+    "Furtividade": 3,
+    "História": 0,
+    "Intimidação": -1,
+    "Intuição": 2,
+    "Investigação": 0,
+    "Medicina": 2,
+    "Natureza": 0,
+    "Percepção": 2,
+    "Persuasão": -1,
+    "Prestidigitação": 3,
+    "Religião": 0,
+    "Sobrevivência": 2
+   },
+   "initiative": 3,
+   "spell": null,
+   "spell_attacks": [],
+   "disadvantage": false,
+   "slowed": false
+  }
+ },
+ {
+  "name": "monge com escudo perde a defesa",
+  "c22": true,
+  "input": {
+   "abilities": [
+    10,
+    16,
+    12,
+    10,
+    14,
+    8
+   ],
+   "level": 1,
+   "build": {
+    "ac_formula": "monge",
+    "armor_prof": []
+   },
+   "items": [
+    {
+     "name": "Escudo",
+     "effects": {
+      "v": 1,
+      "srd_id": "shield",
+      "shield": {
+       "ac": 2
+      }
+     },
+     "equipped": 1
+    }
+   ]
+  },
+  "expected": {
+   "pb": 2,
+   "mods": [
+    0,
+    3,
+    1,
+    0,
+    2,
+    -1
+   ],
+   "ac": {
+    "total": 15,
+    "parts": [
+     {
+      "label": "Sem armadura",
+      "value": 10
+     },
+     {
+      "label": "Destreza",
+      "value": 3
+     },
+     {
+      "label": "Escudo",
+      "value": 2
+     }
+    ]
+   },
+   "attacks": [],
+   "saves": 0,
+   "skills": {},
+   "warnings": [
+    "Escudo: sem proficiência, desvantagem em Força e Destreza e não dá para conjurar."
+   ],
+   "save_bonus": [
+    0,
+    3,
+    1,
+    0,
+    2,
+    -1
+   ],
+   "skill_bonus": {
+    "Acrobacia": 3,
+    "Adestrar Animais": 2,
+    "Arcanismo": 0,
+    "Atletismo": 0,
+    "Atuação": -1,
+    "Enganação": -1,
+    "Furtividade": 3,
+    "História": 0,
+    "Intimidação": -1,
+    "Intuição": 2,
+    "Investigação": 0,
+    "Medicina": 2,
+    "Natureza": 0,
+    "Percepção": 2,
+    "Persuasão": -1,
+    "Prestidigitação": 3,
+    "Religião": 0,
+    "Sobrevivência": 2
+   },
+   "initiative": 3,
+   "spell": null,
+   "spell_attacks": [],
+   "disadvantage": true,
+   "slowed": false
+  }
+ },
+ {
+  "name": "Resiliência Dracônica",
+  "c22": true,
+  "input": {
+   "abilities": [
+    8,
+    14,
+    14,
+    10,
+    12,
+    16
+   ],
+   "level": 1,
+   "build": {
+    "ac_formula": "draconico"
+   },
+   "items": []
+  },
+  "expected": {
+   "pb": 2,
+   "mods": [
+    -1,
+    2,
+    2,
+    0,
+    1,
+    3
+   ],
+   "ac": {
+    "total": 15,
+    "parts": [
+     {
+      "label": "Resiliência Dracônica",
+      "value": 13
+     },
+     {
+      "label": "Destreza",
+      "value": 2
+     }
+    ]
+   },
+   "attacks": [],
+   "saves": 0,
+   "skills": {},
+   "warnings": [],
+   "save_bonus": [
+    -1,
+    2,
+    2,
+    0,
+    1,
+    3
+   ],
+   "skill_bonus": {
+    "Acrobacia": 2,
+    "Adestrar Animais": 1,
+    "Arcanismo": 0,
+    "Atletismo": -1,
+    "Atuação": 3,
+    "Enganação": 3,
+    "Furtividade": 2,
+    "História": 0,
+    "Intimidação": 3,
+    "Intuição": 1,
+    "Investigação": 0,
+    "Medicina": 1,
+    "Natureza": 0,
+    "Percepção": 1,
+    "Persuasão": 3,
+    "Prestidigitação": 2,
+    "Religião": 0,
+    "Sobrevivência": 1
+   },
+   "initiative": 2,
+   "spell": null,
+   "spell_attacks": [],
+   "disadvantage": false,
+   "slowed": false
+  }
+ },
+ {
+  "name": "bárbaro de armadura vale a armadura",
+  "c22": true,
+  "input": {
+   "abilities": [
+    16,
+    14,
+    16,
+    8,
+    12,
+    10
+   ],
+   "level": 1,
+   "build": {
+    "ac_formula": "barbaro",
+    "armor_prof": [
+     "leve",
+     "media",
+     "escudo"
+    ]
+   },
+   "items": [
+    {
+     "name": "Gibão de peles",
+     "effects": {
+      "v": 1,
+      "srd_id": "hide",
+      "armor": {
+       "type": "media",
+       "base": 12,
+       "dex_cap": 2,
+       "stealth_dis": false,
+       "str_req": null
+      }
+     },
+     "equipped": 1
+    }
+   ]
+  },
+  "expected": {
+   "pb": 2,
+   "mods": [
+    3,
+    2,
+    3,
+    -1,
+    1,
+    0
+   ],
+   "ac": {
+    "total": 14,
+    "parts": [
+     {
+      "label": "Gibão de peles",
+      "value": 12
+     },
+     {
+      "label": "Destreza",
+      "value": 2
+     }
+    ]
+   },
+   "attacks": [],
+   "saves": 0,
+   "skills": {},
+   "warnings": [],
+   "save_bonus": [
+    3,
+    2,
+    3,
+    -1,
+    1,
+    0
+   ],
+   "skill_bonus": {
+    "Acrobacia": 2,
+    "Adestrar Animais": 1,
+    "Arcanismo": -1,
+    "Atletismo": 3,
+    "Atuação": 0,
+    "Enganação": 0,
+    "Furtividade": 2,
+    "História": -1,
+    "Intimidação": 0,
+    "Intuição": 1,
+    "Investigação": -1,
+    "Medicina": 1,
+    "Natureza": -1,
+    "Percepção": 1,
+    "Persuasão": 0,
+    "Prestidigitação": 2,
+    "Religião": -1,
+    "Sobrevivência": 1
+   },
+   "initiative": 2,
+   "spell": null,
+   "spell_attacks": [],
+   "disadvantage": false,
+   "slowed": false
+  }
+ },
+ {
+  "name": "armadura pesada sem proficiência",
+  "c22": true,
+  "input": {
+   "abilities": [
+    15,
+    10,
+    14,
+    10,
+    12,
+    8
+   ],
+   "level": 1,
+   "build": {
+    "armor_prof": [
+     "leve"
+    ]
+   },
+   "items": [
+    {
+     "name": "Cota de malha",
+     "effects": {
+      "v": 1,
+      "srd_id": "chain-mail",
+      "armor": {
+       "type": "pesada",
+       "base": 16,
+       "dex_cap": 0,
+       "stealth_dis": true,
+       "str_req": 13
+      }
+     },
+     "equipped": 1
+    }
+   ]
+  },
+  "expected": {
+   "pb": 2,
+   "mods": [
+    2,
+    0,
+    2,
+    0,
+    1,
+    -1
+   ],
+   "ac": {
+    "total": 16,
+    "parts": [
+     {
+      "label": "Cota de malha",
+      "value": 16
+     }
+    ]
+   },
+   "attacks": [],
+   "saves": 0,
+   "skills": {},
+   "warnings": [
+    "Cota de malha: desvantagem em Furtividade.",
+    "Cota de malha: sem proficiência, desvantagem em Força e Destreza e não dá para conjurar."
+   ],
+   "save_bonus": [
+    2,
+    0,
+    2,
+    0,
+    1,
+    -1
+   ],
+   "skill_bonus": {
+    "Acrobacia": 0,
+    "Adestrar Animais": 1,
+    "Arcanismo": 0,
+    "Atletismo": 2,
+    "Atuação": -1,
+    "Enganação": -1,
+    "Furtividade": 0,
+    "História": 0,
+    "Intimidação": -1,
+    "Intuição": 1,
+    "Investigação": 0,
+    "Medicina": 1,
+    "Natureza": 0,
+    "Percepção": 1,
+    "Persuasão": -1,
+    "Prestidigitação": 0,
+    "Religião": 0,
+    "Sobrevivência": 1
+   },
+   "initiative": 0,
+   "spell": null,
+   "spell_attacks": [],
+   "disadvantage": true,
+   "slowed": false
+  }
+ },
+ {
+  "name": "escudo sem proficiência",
+  "c22": true,
+  "input": {
+   "abilities": [
+    10,
+    12,
+    12,
+    16,
+    10,
+    8
+   ],
+   "level": 1,
+   "build": {
+    "armor_prof": []
+   },
+   "items": [
+    {
+     "name": "Escudo",
+     "effects": {
+      "v": 1,
+      "srd_id": "shield",
+      "shield": {
+       "ac": 2
+      }
+     },
+     "equipped": 1
+    }
+   ]
+  },
+  "expected": {
+   "pb": 2,
+   "mods": [
+    0,
+    1,
+    1,
+    3,
+    0,
+    -1
+   ],
+   "ac": {
+    "total": 13,
+    "parts": [
+     {
+      "label": "Sem armadura",
+      "value": 10
+     },
+     {
+      "label": "Destreza",
+      "value": 1
+     },
+     {
+      "label": "Escudo",
+      "value": 2
+     }
+    ]
+   },
+   "attacks": [],
+   "saves": 0,
+   "skills": {},
+   "warnings": [
+    "Escudo: sem proficiência, desvantagem em Força e Destreza e não dá para conjurar."
+   ],
+   "save_bonus": [
+    0,
+    1,
+    1,
+    3,
+    0,
+    -1
+   ],
+   "skill_bonus": {
+    "Acrobacia": 1,
+    "Adestrar Animais": 0,
+    "Arcanismo": 3,
+    "Atletismo": 0,
+    "Atuação": -1,
+    "Enganação": -1,
+    "Furtividade": 1,
+    "História": 3,
+    "Intimidação": -1,
+    "Intuição": 0,
+    "Investigação": 3,
+    "Medicina": 0,
+    "Natureza": 3,
+    "Percepção": 0,
+    "Persuasão": -1,
+    "Prestidigitação": 1,
+    "Religião": 3,
+    "Sobrevivência": 0
+   },
+   "initiative": 1,
+   "spell": null,
+   "spell_attacks": [],
+   "disadvantage": true,
+   "slowed": false
+  }
+ },
+ {
+  "name": "Força abaixo da exigida",
+  "c22": true,
+  "input": {
+   "abilities": [
+    12,
+    10,
+    14,
+    10,
+    12,
+    8
+   ],
+   "level": 1,
+   "build": {
+    "armor_prof": [
+     "leve",
+     "media",
+     "pesada",
+     "escudo"
+    ]
+   },
+   "items": [
+    {
+     "name": "Placas",
+     "effects": {
+      "v": 1,
+      "srd_id": "plate",
+      "armor": {
+       "type": "pesada",
+       "base": 18,
+       "dex_cap": 0,
+       "stealth_dis": true,
+       "str_req": 15
+      }
+     },
+     "equipped": 1
+    }
+   ]
+  },
+  "expected": {
+   "pb": 2,
+   "mods": [
+    1,
+    0,
+    2,
+    0,
+    1,
+    -1
+   ],
+   "ac": {
+    "total": 18,
+    "parts": [
+     {
+      "label": "Placas",
+      "value": 18
+     }
+    ]
+   },
+   "attacks": [],
+   "saves": 0,
+   "skills": {},
+   "warnings": [
+    "Placas: desvantagem em Furtividade.",
+    "Placas pede Força 15: o deslocamento cai 3 m."
+   ],
+   "save_bonus": [
+    1,
+    0,
+    2,
+    0,
+    1,
+    -1
+   ],
+   "skill_bonus": {
+    "Acrobacia": 0,
+    "Adestrar Animais": 1,
+    "Arcanismo": 0,
+    "Atletismo": 1,
+    "Atuação": -1,
+    "Enganação": -1,
+    "Furtividade": 0,
+    "História": 0,
+    "Intimidação": -1,
+    "Intuição": 1,
+    "Investigação": 0,
+    "Medicina": 1,
+    "Natureza": 0,
+    "Percepção": 1,
+    "Persuasão": -1,
+    "Prestidigitação": 0,
+    "Religião": 0,
+    "Sobrevivência": 1
+   },
+   "initiative": 0,
+   "spell": null,
+   "spell_attacks": [],
+   "disadvantage": false,
+   "slowed": true
+  }
+ },
+ {
+  "name": "estilo Arquearia",
+  "c22": true,
+  "input": {
+   "abilities": [
+    12,
+    16,
+    14,
+    10,
+    12,
+    8
+   ],
+   "level": 1,
+   "build": {
+    "fighting_style": "arquearia",
+    "weapon_prof": [
+     "simples",
+     "marciais"
+    ]
+   },
+   "items": [
+    {
+     "name": "Arco longo",
+     "effects": {
+      "v": 1,
+      "srd_id": "longbow",
+      "weapon": {
+       "group": "marciais",
+       "kind": "distancia",
+       "dice": "1d8",
+       "type": "perfurante",
+       "props": [
+        "municao",
+        "pesada",
+        "duas_maos"
+       ],
+       "range": [
+        150,
+        600
+       ]
+      }
+     },
+     "equipped": 1
+    }
+   ]
+  },
+  "expected": {
+   "pb": 2,
+   "mods": [
+    1,
+    3,
+    2,
+    0,
+    1,
+    -1
+   ],
+   "ac": {
+    "total": 13,
+    "parts": [
+     {
+      "label": "Sem armadura",
+      "value": 10
+     },
+     {
+      "label": "Destreza",
+      "value": 3
+     }
+    ]
+   },
+   "attacks": [
+    {
+     "name": "Arco longo",
+     "to_hit": 7,
+     "damage": "1d8+3",
+     "type": "perfurante",
+     "range": [
+      150,
+      600
+     ],
+     "versatile": null,
+     "proficient": true
+    }
+   ],
+   "saves": 0,
+   "skills": {},
+   "warnings": [],
+   "save_bonus": [
+    1,
+    3,
+    2,
+    0,
+    1,
+    -1
+   ],
+   "skill_bonus": {
+    "Acrobacia": 3,
+    "Adestrar Animais": 1,
+    "Arcanismo": 0,
+    "Atletismo": 1,
+    "Atuação": -1,
+    "Enganação": -1,
+    "Furtividade": 3,
+    "História": 0,
+    "Intimidação": -1,
+    "Intuição": 1,
+    "Investigação": 0,
+    "Medicina": 1,
+    "Natureza": 0,
+    "Percepção": 1,
+    "Persuasão": -1,
+    "Prestidigitação": 3,
+    "Religião": 0,
+    "Sobrevivência": 1
+   },
+   "initiative": 3,
+   "spell": null,
+   "spell_attacks": [],
+   "disadvantage": false,
+   "slowed": false
+  }
+ },
+ {
+  "name": "estilo Defesa com armadura",
+  "c22": true,
+  "input": {
+   "abilities": [
+    16,
+    12,
+    14,
+    10,
+    10,
+    8
+   ],
+   "level": 1,
+   "build": {
+    "fighting_style": "defesa",
+    "armor_prof": [
+     "leve",
+     "media",
+     "pesada",
+     "escudo"
+    ]
+   },
+   "items": [
+    {
+     "name": "Cota de malha",
+     "effects": {
+      "v": 1,
+      "srd_id": "chain-mail",
+      "armor": {
+       "type": "pesada",
+       "base": 16,
+       "dex_cap": 0,
+       "stealth_dis": true,
+       "str_req": 13
+      }
+     },
+     "equipped": 1
+    },
+    {
+     "name": "Escudo",
+     "effects": {
+      "v": 1,
+      "srd_id": "shield",
+      "shield": {
+       "ac": 2
+      }
+     },
+     "equipped": 1
+    }
+   ]
+  },
+  "expected": {
+   "pb": 2,
+   "mods": [
+    3,
+    1,
+    2,
+    0,
+    0,
+    -1
+   ],
+   "ac": {
+    "total": 19,
+    "parts": [
+     {
+      "label": "Cota de malha",
+      "value": 16
+     },
+     {
+      "label": "Escudo",
+      "value": 2
+     },
+     {
+      "label": "Estilo Defesa",
+      "value": 1
+     }
+    ]
+   },
+   "attacks": [],
+   "saves": 0,
+   "skills": {},
+   "warnings": [
+    "Cota de malha: desvantagem em Furtividade."
+   ],
+   "save_bonus": [
+    3,
+    1,
+    2,
+    0,
+    0,
+    -1
+   ],
+   "skill_bonus": {
+    "Acrobacia": 1,
+    "Adestrar Animais": 0,
+    "Arcanismo": 0,
+    "Atletismo": 3,
+    "Atuação": -1,
+    "Enganação": -1,
+    "Furtividade": 1,
+    "História": 0,
+    "Intimidação": -1,
+    "Intuição": 0,
+    "Investigação": 0,
+    "Medicina": 0,
+    "Natureza": 0,
+    "Percepção": 0,
+    "Persuasão": -1,
+    "Prestidigitação": 1,
+    "Religião": 0,
+    "Sobrevivência": 0
+   },
+   "initiative": 1,
+   "spell": null,
+   "spell_attacks": [],
+   "disadvantage": false,
+   "slowed": false
+  }
+ },
+ {
+  "name": "estilo Defesa sem armadura não soma",
+  "c22": true,
+  "input": {
+   "abilities": [
+    16,
+    12,
+    14,
+    10,
+    10,
+    8
+   ],
+   "level": 1,
+   "build": {
+    "fighting_style": "defesa"
+   },
+   "items": []
+  },
+  "expected": {
+   "pb": 2,
+   "mods": [
+    3,
+    1,
+    2,
+    0,
+    0,
+    -1
+   ],
+   "ac": {
+    "total": 11,
+    "parts": [
+     {
+      "label": "Sem armadura",
+      "value": 10
+     },
+     {
+      "label": "Destreza",
+      "value": 1
+     }
+    ]
+   },
+   "attacks": [],
+   "saves": 0,
+   "skills": {},
+   "warnings": [],
+   "save_bonus": [
+    3,
+    1,
+    2,
+    0,
+    0,
+    -1
+   ],
+   "skill_bonus": {
+    "Acrobacia": 1,
+    "Adestrar Animais": 0,
+    "Arcanismo": 0,
+    "Atletismo": 3,
+    "Atuação": -1,
+    "Enganação": -1,
+    "Furtividade": 1,
+    "História": 0,
+    "Intimidação": -1,
+    "Intuição": 0,
+    "Investigação": 0,
+    "Medicina": 0,
+    "Natureza": 0,
+    "Percepção": 0,
+    "Persuasão": -1,
+    "Prestidigitação": 1,
+    "Religião": 0,
+    "Sobrevivência": 0
+   },
+   "initiative": 1,
+   "spell": null,
+   "spell_attacks": [],
+   "disadvantage": false,
+   "slowed": false
+  }
+ },
+ {
+  "name": "Duelismo com uma arma e escudo",
+  "c22": true,
+  "input": {
+   "abilities": [
+    16,
+    12,
+    14,
+    10,
+    10,
+    8
+   ],
+   "level": 1,
+   "build": {
+    "fighting_style": "duelismo",
+    "weapon_prof": [
+     "marciais"
+    ],
+    "armor_prof": [
+     "escudo"
+    ]
+   },
+   "items": [
+    {
+     "name": "Espada longa",
+     "effects": {
+      "v": 1,
+      "srd_id": "longsword",
+      "weapon": {
+       "group": "marciais",
+       "kind": "corpo",
+       "dice": "1d8",
+       "type": "cortante",
+       "props": [
+        "versatil"
+       ],
+       "versatile": "1d10"
+      }
+     },
+     "equipped": 1
+    },
+    {
+     "name": "Escudo",
+     "effects": {
+      "v": 1,
+      "srd_id": "shield",
+      "shield": {
+       "ac": 2
+      }
+     },
+     "equipped": 1
+    }
+   ]
+  },
+  "expected": {
+   "pb": 2,
+   "mods": [
+    3,
+    1,
+    2,
+    0,
+    0,
+    -1
+   ],
+   "ac": {
+    "total": 13,
+    "parts": [
+     {
+      "label": "Sem armadura",
+      "value": 10
+     },
+     {
+      "label": "Destreza",
+      "value": 1
+     },
+     {
+      "label": "Escudo",
+      "value": 2
+     }
+    ]
+   },
+   "attacks": [
+    {
+     "name": "Espada longa",
+     "to_hit": 5,
+     "damage": "1d8+5",
+     "type": "cortante",
+     "range": null,
+     "versatile": "1d10+3",
+     "proficient": true
+    }
+   ],
+   "saves": 0,
+   "skills": {},
+   "warnings": [],
+   "save_bonus": [
+    3,
+    1,
+    2,
+    0,
+    0,
+    -1
+   ],
+   "skill_bonus": {
+    "Acrobacia": 1,
+    "Adestrar Animais": 0,
+    "Arcanismo": 0,
+    "Atletismo": 3,
+    "Atuação": -1,
+    "Enganação": -1,
+    "Furtividade": 1,
+    "História": 0,
+    "Intimidação": -1,
+    "Intuição": 0,
+    "Investigação": 0,
+    "Medicina": 0,
+    "Natureza": 0,
+    "Percepção": 0,
+    "Persuasão": -1,
+    "Prestidigitação": 1,
+    "Religião": 0,
+    "Sobrevivência": 0
+   },
+   "initiative": 1,
+   "spell": null,
+   "spell_attacks": [],
+   "disadvantage": false,
+   "slowed": false
+  }
+ },
+ {
+  "name": "Duelismo com duas armas não soma",
+  "c22": true,
+  "input": {
+   "abilities": [
+    12,
+    16,
+    14,
+    10,
+    10,
+    8
+   ],
+   "level": 1,
+   "build": {
+    "fighting_style": "duelismo",
+    "weapon_prof": [
+     "marciais"
+    ]
+   },
+   "items": [
+    {
+     "name": "Espada curta",
+     "effects": {
+      "v": 1,
+      "srd_id": "shortsword",
+      "weapon": {
+       "group": "marciais",
+       "kind": "corpo",
+       "dice": "1d6",
+       "type": "perfurante",
+       "props": [
+        "acuidade",
+        "leve"
+       ]
+      }
+     },
+     "equipped": 1
+    },
+    {
+     "name": "Espada curta da outra mão",
+     "effects": {
+      "v": 1,
+      "srd_id": "shortsword",
+      "weapon": {
+       "group": "marciais",
+       "kind": "corpo",
+       "dice": "1d6",
+       "type": "perfurante",
+       "props": [
+        "acuidade",
+        "leve"
+       ]
+      }
+     },
+     "equipped": 1
+    }
+   ]
+  },
+  "expected": {
+   "pb": 2,
+   "mods": [
+    1,
+    3,
+    2,
+    0,
+    0,
+    -1
+   ],
+   "ac": {
+    "total": 13,
+    "parts": [
+     {
+      "label": "Sem armadura",
+      "value": 10
+     },
+     {
+      "label": "Destreza",
+      "value": 3
+     }
+    ]
+   },
+   "attacks": [
+    {
+     "name": "Espada curta",
+     "to_hit": 5,
+     "damage": "1d6+3",
+     "type": "perfurante",
+     "range": null,
+     "versatile": null,
+     "proficient": true
+    },
+    {
+     "name": "Espada curta da outra mão",
+     "to_hit": 5,
+     "damage": "1d6+3",
+     "type": "perfurante",
+     "range": null,
+     "versatile": null,
+     "proficient": true
+    }
+   ],
+   "saves": 0,
+   "skills": {},
+   "warnings": [],
+   "save_bonus": [
+    1,
+    3,
+    2,
+    0,
+    0,
+    -1
+   ],
+   "skill_bonus": {
+    "Acrobacia": 3,
+    "Adestrar Animais": 0,
+    "Arcanismo": 0,
+    "Atletismo": 1,
+    "Atuação": -1,
+    "Enganação": -1,
+    "Furtividade": 3,
+    "História": 0,
+    "Intimidação": -1,
+    "Intuição": 0,
+    "Investigação": 0,
+    "Medicina": 0,
+    "Natureza": 0,
+    "Percepção": 0,
+    "Persuasão": -1,
+    "Prestidigitação": 3,
+    "Religião": 0,
+    "Sobrevivência": 0
+   },
+   "initiative": 3,
+   "spell": null,
+   "spell_attacks": [],
+   "disadvantage": false,
+   "slowed": false
+  }
+ },
+ {
+  "name": "Duelismo não vale em arma de duas mãos",
+  "c22": true,
+  "input": {
+   "abilities": [
+    16,
+    12,
+    14,
+    10,
+    10,
+    8
+   ],
+   "level": 1,
+   "build": {
+    "fighting_style": "duelismo",
+    "weapon_prof": [
+     "marciais"
+    ]
+   },
+   "items": [
+    {
+     "name": "Espadão",
+     "effects": {
+      "v": 1,
+      "srd_id": "greatsword",
+      "weapon": {
+       "group": "marciais",
+       "kind": "corpo",
+       "dice": "2d6",
+       "type": "cortante",
+       "props": [
+        "pesada",
+        "duas_maos"
+       ]
+      }
+     },
+     "equipped": 1
+    }
+   ]
+  },
+  "expected": {
+   "pb": 2,
+   "mods": [
+    3,
+    1,
+    2,
+    0,
+    0,
+    -1
+   ],
+   "ac": {
+    "total": 11,
+    "parts": [
+     {
+      "label": "Sem armadura",
+      "value": 10
+     },
+     {
+      "label": "Destreza",
+      "value": 1
+     }
+    ]
+   },
+   "attacks": [
+    {
+     "name": "Espadão",
+     "to_hit": 5,
+     "damage": "2d6+3",
+     "type": "cortante",
+     "range": null,
+     "versatile": null,
+     "proficient": true
+    }
+   ],
+   "saves": 0,
+   "skills": {},
+   "warnings": [],
+   "save_bonus": [
+    3,
+    1,
+    2,
+    0,
+    0,
+    -1
+   ],
+   "skill_bonus": {
+    "Acrobacia": 1,
+    "Adestrar Animais": 0,
+    "Arcanismo": 0,
+    "Atletismo": 3,
+    "Atuação": -1,
+    "Enganação": -1,
+    "Furtividade": 1,
+    "História": 0,
+    "Intimidação": -1,
+    "Intuição": 0,
+    "Investigação": 0,
+    "Medicina": 0,
+    "Natureza": 0,
+    "Percepção": 0,
+    "Persuasão": -1,
+    "Prestidigitação": 1,
+    "Religião": 0,
+    "Sobrevivência": 0
+   },
+   "initiative": 1,
+   "spell": null,
+   "spell_attacks": [],
+   "disadvantage": false,
+   "slowed": false
+  }
+ },
+ {
+  "name": "conjuração: ataque, CD e magias",
+  "c22": true,
+  "input": {
+   "abilities": [
+    8,
+    14,
+    12,
+    10,
+    13,
+    16
+   ],
+   "level": 1,
+   "build": {
+    "spell_ability": 5
+   },
+   "items": [],
+   "spells": [
+    {
+     "name": "Raio de Fogo",
+     "level": 0,
+     "mode": "ataque_distancia",
+     "save": null,
+     "dice": "1d10",
+     "damage_type": "fogo",
+     "add_mod": false,
+     "cantrip_scale": "dados"
+    },
+    {
+     "name": "Chama Sagrada",
+     "level": 0,
+     "mode": "resistencia",
+     "save": 1,
+     "dice": "1d8",
+     "damage_type": "radiante",
+     "add_mod": false,
+     "cantrip_scale": "dados"
+    },
+    {
+     "name": "Curar Ferimentos",
+     "level": 1,
+     "mode": "cura",
+     "save": null,
+     "dice": "1d8",
+     "damage_type": null,
+     "add_mod": true,
+     "cantrip_scale": null
+    },
+    {
+     "name": "Mísseis Mágicos",
+     "level": 1,
+     "mode": "automatico",
+     "save": null,
+     "dice": "3d4+3",
+     "damage_type": "força",
+     "add_mod": false,
+     "cantrip_scale": null
+    }
+   ]
+  },
+  "expected": {
+   "pb": 2,
+   "mods": [
+    -1,
+    2,
+    1,
+    0,
+    1,
+    3
+   ],
+   "ac": {
+    "total": 12,
+    "parts": [
+     {
+      "label": "Sem armadura",
+      "value": 10
+     },
+     {
+      "label": "Destreza",
+      "value": 2
+     }
+    ]
+   },
+   "attacks": [],
+   "saves": 0,
+   "skills": {},
+   "warnings": [],
+   "save_bonus": [
+    -1,
+    2,
+    1,
+    0,
+    1,
+    3
+   ],
+   "skill_bonus": {
+    "Acrobacia": 2,
+    "Adestrar Animais": 1,
+    "Arcanismo": 0,
+    "Atletismo": -1,
+    "Atuação": 3,
+    "Enganação": 3,
+    "Furtividade": 2,
+    "História": 0,
+    "Intimidação": 3,
+    "Intuição": 1,
+    "Investigação": 0,
+    "Medicina": 1,
+    "Natureza": 0,
+    "Percepção": 1,
+    "Persuasão": 3,
+    "Prestidigitação": 2,
+    "Religião": 0,
+    "Sobrevivência": 1
+   },
+   "initiative": 2,
+   "spell": {
+    "ability": 5,
+    "attack": 5,
+    "dc": 13
+   },
+   "spell_attacks": [
+    {
+     "name": "Raio de Fogo",
+     "level": 0,
+     "mode": "ataque_distancia",
+     "to_hit": 5,
+     "dc": null,
+     "save": null,
+     "damage": "1d10",
+     "type": "fogo",
+     "beams": 1
+    },
+    {
+     "name": "Chama Sagrada",
+     "level": 0,
+     "mode": "resistencia",
+     "to_hit": null,
+     "dc": 13,
+     "save": 1,
+     "damage": "1d8",
+     "type": "radiante",
+     "beams": 1
+    },
+    {
+     "name": "Curar Ferimentos",
+     "level": 1,
+     "mode": "cura",
+     "to_hit": null,
+     "dc": null,
+     "save": null,
+     "damage": "1d8+3",
+     "type": null,
+     "beams": 1
+    },
+    {
+     "name": "Mísseis Mágicos",
+     "level": 1,
+     "mode": "automatico",
+     "to_hit": null,
+     "dc": null,
+     "save": null,
+     "damage": "3d4+3",
+     "type": "força",
+     "beams": 1
+    }
+   ],
+   "disadvantage": false,
+   "slowed": false
+  }
+ },
+ {
+  "name": "truques no nível 11",
+  "c22": true,
+  "input": {
+   "abilities": [
+    8,
+    14,
+    12,
+    10,
+    13,
+    18
+   ],
+   "level": 11,
+   "build": {
+    "spell_ability": 5
+   },
+   "items": [],
+   "spells": [
+    {
+     "name": "Raio de Fogo",
+     "level": 0,
+     "mode": "ataque_distancia",
+     "save": null,
+     "dice": "1d10",
+     "damage_type": "fogo",
+     "add_mod": false,
+     "cantrip_scale": "dados"
+    },
+    {
+     "name": "Rajada Mística",
+     "level": 0,
+     "mode": "ataque_distancia",
+     "save": null,
+     "dice": "1d10",
+     "damage_type": "força",
+     "add_mod": false,
+     "cantrip_scale": "raios"
+    },
+    {
+     "name": "Mãos Flamejantes",
+     "level": 1,
+     "mode": "resistencia",
+     "save": 1,
+     "dice": "3d6",
+     "damage_type": "fogo",
+     "add_mod": false,
+     "cantrip_scale": null
+    }
+   ]
+  },
+  "expected": {
+   "pb": 4,
+   "mods": [
+    -1,
+    2,
+    1,
+    0,
+    1,
+    4
+   ],
+   "ac": {
+    "total": 12,
+    "parts": [
+     {
+      "label": "Sem armadura",
+      "value": 10
+     },
+     {
+      "label": "Destreza",
+      "value": 2
+     }
+    ]
+   },
+   "attacks": [],
+   "saves": 0,
+   "skills": {},
+   "warnings": [],
+   "save_bonus": [
+    -1,
+    2,
+    1,
+    0,
+    1,
+    4
+   ],
+   "skill_bonus": {
+    "Acrobacia": 2,
+    "Adestrar Animais": 1,
+    "Arcanismo": 0,
+    "Atletismo": -1,
+    "Atuação": 4,
+    "Enganação": 4,
+    "Furtividade": 2,
+    "História": 0,
+    "Intimidação": 4,
+    "Intuição": 1,
+    "Investigação": 0,
+    "Medicina": 1,
+    "Natureza": 0,
+    "Percepção": 1,
+    "Persuasão": 4,
+    "Prestidigitação": 2,
+    "Religião": 0,
+    "Sobrevivência": 1
+   },
+   "initiative": 2,
+   "spell": {
+    "ability": 5,
+    "attack": 8,
+    "dc": 16
+   },
+   "spell_attacks": [
+    {
+     "name": "Raio de Fogo",
+     "level": 0,
+     "mode": "ataque_distancia",
+     "to_hit": 8,
+     "dc": null,
+     "save": null,
+     "damage": "3d10",
+     "type": "fogo",
+     "beams": 1
+    },
+    {
+     "name": "Rajada Mística",
+     "level": 0,
+     "mode": "ataque_distancia",
+     "to_hit": 8,
+     "dc": null,
+     "save": null,
+     "damage": "1d10",
+     "type": "força",
+     "beams": 3
+    },
+    {
+     "name": "Mãos Flamejantes",
+     "level": 1,
+     "mode": "resistencia",
+     "to_hit": null,
+     "dc": 16,
+     "save": 1,
+     "damage": "3d6",
+     "type": "fogo",
+     "beams": 1
+    }
+   ],
+   "disadvantage": false,
+   "slowed": false
+  }
+ },
+ {
+  "name": "sem atributo de conjuração, sem magias",
+  "c22": true,
+  "input": {
+   "abilities": [
+    8,
+    14,
+    12,
+    10,
+    13,
+    16
+   ],
+   "level": 3,
+   "build": {
+    "spell_ability": null,
+    "saves": []
+   },
+   "items": [],
+   "spells": [
+    {
+     "name": "Raio de Fogo",
+     "level": 0,
+     "mode": "ataque_distancia",
+     "save": null,
+     "dice": "1d10",
+     "damage_type": "fogo",
+     "add_mod": false,
+     "cantrip_scale": "dados"
+    }
+   ]
+  },
+  "expected": {
+   "pb": 2,
+   "mods": [
+    -1,
+    2,
+    1,
+    0,
+    1,
+    3
+   ],
+   "ac": {
+    "total": 12,
+    "parts": [
+     {
+      "label": "Sem armadura",
+      "value": 10
+     },
+     {
+      "label": "Destreza",
+      "value": 2
+     }
+    ]
+   },
+   "attacks": [],
+   "saves": 0,
+   "skills": {},
+   "warnings": [],
+   "save_bonus": [
+    -1,
+    2,
+    1,
+    0,
+    1,
+    3
+   ],
+   "skill_bonus": {
+    "Acrobacia": 2,
+    "Adestrar Animais": 1,
+    "Arcanismo": 0,
+    "Atletismo": -1,
+    "Atuação": 3,
+    "Enganação": 3,
+    "Furtividade": 2,
+    "História": 0,
+    "Intimidação": 3,
+    "Intuição": 1,
+    "Investigação": 0,
+    "Medicina": 1,
+    "Natureza": 0,
+    "Percepção": 1,
+    "Persuasão": 3,
+    "Prestidigitação": 2,
+    "Religião": 0,
+    "Sobrevivência": 1
+   },
+   "initiative": 2,
+   "spell": null,
+   "spell_attacks": [],
+   "disadvantage": false,
+   "slowed": false
+  }
+ },
+ {
+  "name": "ficha vazia vale como no ciclo 20",
+  "c22": true,
+  "input": {
+   "abilities": [
+    16,
+    12,
+    14,
+    10,
+    10,
+    8
+   ],
+   "level": 1,
+   "build": {},
+   "items": [
+    {
+     "name": "Espada longa",
+     "effects": {
+      "v": 1,
+      "srd_id": "longsword",
+      "weapon": {
+       "group": "marciais",
+       "kind": "corpo",
+       "dice": "1d8",
+       "type": "cortante",
+       "props": [
+        "versatil"
+       ],
+       "versatile": "1d10"
+      }
+     },
+     "equipped": 1
+    }
+   ]
+  },
+  "expected": {
+   "pb": 2,
+   "mods": [
+    3,
+    1,
+    2,
+    0,
+    0,
+    -1
+   ],
+   "ac": {
+    "total": 11,
+    "parts": [
+     {
+      "label": "Sem armadura",
+      "value": 10
+     },
+     {
+      "label": "Destreza",
+      "value": 1
+     }
+    ]
+   },
+   "attacks": [
+    {
+     "name": "Espada longa",
+     "to_hit": 5,
+     "damage": "1d8+3",
+     "type": "cortante",
+     "range": null,
+     "versatile": "1d10+3",
+     "proficient": true
+    }
+   ],
+   "saves": 0,
+   "skills": {},
+   "warnings": [],
+   "save_bonus": [
+    3,
+    1,
+    2,
+    0,
+    0,
+    -1
+   ],
+   "skill_bonus": {
+    "Acrobacia": 1,
+    "Adestrar Animais": 0,
+    "Arcanismo": 0,
+    "Atletismo": 3,
+    "Atuação": -1,
+    "Enganação": -1,
+    "Furtividade": 1,
+    "História": 0,
+    "Intimidação": -1,
+    "Intuição": 0,
+    "Investigação": 0,
+    "Medicina": 0,
+    "Natureza": 0,
+    "Percepção": 0,
+    "Persuasão": -1,
+    "Prestidigitação": 1,
+    "Religião": 0,
+    "Sobrevivência": 0
+   },
+   "initiative": 1,
+   "spell": null,
+   "spell_attacks": [],
+   "disadvantage": false,
+   "slowed": false
   }
  }
 ]

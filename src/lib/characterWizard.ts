@@ -17,6 +17,13 @@ import {
   type Build,
 } from "./srd/index.ts";
 import { abilities as abilityNames, signed } from "./sheet.ts";
+import { spells } from "./srd/spells.ts";
+import {
+  availableSpells,
+  casters,
+  isCaster,
+  spellCounts,
+} from "./srd/spellRules.ts";
 /** Matriz padrão da Guilda, que o servidor exige. */
 export const matrix = [15, 14, 13, 12, 10, 8];
 export const steps = [
@@ -25,6 +32,7 @@ export const steps = [
   { id: "abilities", label: "Atributos", title: "Onde está a sua força?" },
   { id: "origin", label: "Origem", title: "Quem você foi antes da Guilda?" },
   { id: "skills", label: "Perícias", title: "O que a estrada ensinou?" },
+  { id: "spells", label: "Magias", title: "Que magias você leva?" },
   { id: "review", label: "Revisão", title: "Assine o livro da Guilda" },
 ] as const;
 export type StepId = (typeof steps)[number]["id"];
@@ -47,6 +55,8 @@ export type Draft = {
   bio: string;
   /** Valores que o jogador trocou no lugar dos calculados. */
   stats: Partial<Record<StatKey, string>>;
+  /** Truques e magias de 1º círculo escolhidos (ciclo 22). */
+  spells?: string[];
   /** Já criado no servidor, faltando só o antecedente: não crie de novo. */
   createdId?: string;
   /**
@@ -201,9 +211,64 @@ const statRules: Record<StatKey, [RegExp, string]> = {
   initiative: [/^[+-]?\d{1,2}$/, "Iniciativa: use um número, como +2."],
   speed: [/^.{1,20}$/, "Deslocamento: escreva algo como 9 m."],
 };
+/** A classe já conjura no 1º nível: o passo "Magias" aparece. */
+export const castsAtCreation = (classId: string) =>
+  isCaster(classId) && casters[classId].from <= 1;
+/** Opções e contadores do passo "Magias", no nível 1. */
+export function wizardSpells(draft: Draft) {
+  const b = draft.build,
+    chosen = draft.spells ?? [],
+    mod = Math.floor(
+      ((b.abilities[isCaster(b.classId) ? casters[b.classId].ability : 0] ??
+        10) -
+        10) /
+        2,
+    );
+  if (!castsAtCreation(b.classId)) return null;
+  const avail = availableSpells(spells, b.classId, b.level, b.subclassId),
+    ids = new Set([...avail.cantrips, ...avail.leveled].map((s) => s.id)),
+    valid = chosen.filter((x) => ids.has(x));
+  return {
+    avail,
+    chosen: valid,
+    counts: spellCounts(
+      spells,
+      b.classId,
+      b.level,
+      mod,
+      valid,
+      [],
+      b.subclassId,
+    ),
+    prepares: casters[b.classId as keyof typeof casters].learns === "prepared",
+  };
+}
+const missing = (n: number, one: string, many: string) =>
+  "Magias: escolha mais " + n + " " + (n === 1 ? one : many) + ".";
+const extra = (n: number, one: string, many: string) =>
+  "Magias: tire " + n + " " + (n === 1 ? one : many) + ".";
 /** O que falta para seguir deste passo. */
 export function stepIssues(id: StepId, draft: Draft): string[] {
   const b = draft.build;
+  if (id === "spells") {
+    const w = b.classId ? wizardSpells(draft) : null;
+    if (!w) return [];
+    const out: string[] = [],
+      { cantrips, known } = w.counts;
+    if (cantrips.chosen < cantrips.allowed)
+      out.push(
+        missing(cantrips.allowed - cantrips.chosen, "truque", "truques"),
+      );
+    if (cantrips.chosen > cantrips.allowed)
+      out.push(extra(cantrips.chosen - cantrips.allowed, "truque", "truques"));
+    if (!w.prepares && known.allowed !== null) {
+      if (known.chosen < known.allowed)
+        out.push(missing(known.allowed - known.chosen, "magia", "magias"));
+      if (known.chosen > known.allowed)
+        out.push(extra(known.chosen - known.allowed, "magia", "magias"));
+    }
+    return out;
+  }
   if (id === "race" && !b.raceId) return ["Escolha uma raça para seguir."];
   if (id === "class" && !b.classId) return ["Escolha uma classe para seguir."];
   if (id === "race")

@@ -1,5 +1,17 @@
 # Decisões técnicas
 
+## 28/12/2026 — Ficha automática com as listas do SRD (ciclo 22)
+
+O Guilherme pediu a ficha mais automática, com listas suspensas e opções que mudam conforme as escolhas, como no D&D Beyond. Aprovado entregar ligado (`sheet_build`).
+
+- **Duas colunas novas, sem tocar no texto antigo:** `sheet_build` (regras, revisado pelo mestre) e `sheet_play` (espaços gastos e preparadas, sem revisão). `sheet_details` e `guild_sheet_check` continuam, e a mesa virtual segue lendo o texto; o editor refaz o texto de perícias e resistências a partir da ficha montada.
+- **Conferência por `expected` (a ficha montada que a tela leu), e não por hash:** o jsonb compara sem a ordem das chaves, e o front não precisaria reproduzir o texto do Postgres para calcular um hash. Mesmo padrão do `item_rules_edit` do ciclo 20.
+- **Quem prepara da lista inteira (Clérigo, Druida, Paladino) guarda a lista da classe até o círculo alcançado** em `spells_known`, mais as magias sempre preparadas da subclasse. Assim as preparadas do dia ficam em `sheet_play`, dentro do limite de "preparadas entre as da ficha", sem mandar a ficha para revisão a cada descanso.
+- **Modo "automatico" além dos quatro previstos** em `guild_srd_spells`, para Mísseis Mágicos e Esquentar Metal, que não pedem ataque nem resistência. A escala do truque é "dados" ou "raios" (Rajada Mística).
+- **`guild_stats_compute` versão 2 com a mesma assinatura:** sem ficha montada, a conta é a do ciclo 20 (todo ataque com proficiência); a resposta só ganha chaves.
+- **A ficha montada nasce no assistente com um `build_save` logo depois de `character_create`,** em vez de mudar a criação: a criação continua igual em produção, e uma falha no `build_save` não desfaz o personagem (o jogador organiza depois, no editor).
+- **Resumos das magias são nossos,** uma frase, com o nome original ao lado. A atribuição do SRD passou a ter o texto em português, com o original em inglês recolhido logo abaixo.
+
 ## 28/12/2026 — Mercado: venda, raridade e itens mágicos (ciclo 21)
 
 O Guilherme pediu área de venda com pelo menos 45% de desconto sobre o preço de compra, várias raridades e separação dos itens mágicos, com o D&D Beyond como referência. Aprovado entregar ligado (`sell`).

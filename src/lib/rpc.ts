@@ -41,6 +41,8 @@ const gearActions = [
 ];
 /** Ações do ciclo 21, do balcão do mercado e da importação do SRD. */
 const tradeActions = ["sell", "item_import"];
+/** Ações do ciclo 22, da ficha automática. */
+const sheetActions = ["build_save", "play_save"];
 export async function guildRpc(
   action: string,
   body: Record<string, unknown>,
@@ -82,7 +84,9 @@ export async function guildRpc(
                   ? "guild_gear"
                   : tradeActions.includes(action)
                     ? "guild_trade"
-                    : "guild_action",
+                    : sheetActions.includes(action)
+                      ? "guild_sheet"
+                      : "guild_action",
     { a: action, b: body },
   );
   if (error)
@@ -179,6 +183,8 @@ const affected: Record<string, (keyof Data | "ledger")[]> = {
     "ledger",
   ],
   item_import: ["items"],
+  build_save: ["characters"],
+  play_save: ["characters"],
 };
 /** Leituras fora de `Data` que a ação muda, ou cuja recusa mostra que mudaram. */
 const alsoRead: Record<string, string[]> = {
@@ -224,7 +230,8 @@ export async function invalidateAction(
     promotionActions.includes(action) ||
     manageActions.includes(action) ||
     gearActions.includes(action) ||
-    tradeActions.includes(action)
+    tradeActions.includes(action) ||
+    sheetActions.includes(action)
   ) {
     const reading = client.invalidateQueries({
       queryKey: ["guild-features", uid, role],

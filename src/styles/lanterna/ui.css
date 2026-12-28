@@ -885,3 +885,18 @@
 .ln-subscription-notice > .ln-support-link {
   margin-left: 16px;
 }
+
+/* Atribuição do SRD (ciclo 22): o texto original fica recolhido. */
+.ln-srd-credits summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  width: max-content;
+  max-width: 100%;
+  cursor: pointer;
+  color: var(--ln-brass-hi);
+}
+.ln-srd-credits summary:focus-visible {
+  outline: 2px solid var(--ln-brass-hi);
+  outline-offset: 2px;
+}

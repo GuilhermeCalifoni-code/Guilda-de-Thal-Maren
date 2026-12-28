@@ -2,6 +2,17 @@
 
 Versões anteriores estão no `README.md` e nos relatórios em `docs/`.
 
+## V0.30.0 — Ficha automática com as listas do SRD
+
+- **Ficha guiada:** perícias e resistências com contadores pela classe, proficiências em listas já preenchidas, conta da CA sem armadura, estilo de luta e atributo de conjuração.
+- **Magias:** só a lista da classe e os círculos ao alcance, com busca, filtros e contadores ("Truques 3/3", "Conhecidas", "No grimório", "Preparadas").
+- **Ataques prontos:** das armas equipadas e das magias que rolam, com acerto, CD e dano calculados.
+- **Espaços de magia e preparadas na ficha,** gravados na hora, sem revisão. "Descanso longo" zera os espaços.
+- **Assistente:** passo "Magias" para quem conjura no 1º nível. **Subir de nível:** "Magias novas".
+- O texto antigo fica em "Anotações da versão anterior", recolhido.
+- Atribuição do SRD 5.1 em português, com o original em inglês.
+- Interruptor `sheet_build`, ligado na migração do ciclo 22.
+
 ## V0.28.0 — Mercado: venda, raridade e itens mágicos
 
 - **Abas no Mercado:** Equipamento, Itens mágicos (por tipo, raridade e sintonia) e Vender.

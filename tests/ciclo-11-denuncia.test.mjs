@@ -63,6 +63,8 @@ test("prod e prod_admin: só os interruptores ligados em produção", async () =
         // Ciclo 21: a migração entrega a venda ligada.
         "sell",
         "session_info",
+        // Ciclo 22: a migração entrega a ficha automática ligada.
+        "sheet_build",
         "support",
       ],
       s,

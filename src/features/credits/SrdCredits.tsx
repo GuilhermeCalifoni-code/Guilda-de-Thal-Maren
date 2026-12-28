@@ -1,13 +1,19 @@
 import {
-  srdAdaptationNote,
   srdAttribution,
+  srdAttributionPt,
 } from "../../lib/srd/attribution.ts";
-/** Atribuição exigida pela licença (literal, em inglês) e o aviso da Guilda. */
+/**
+ * Atribuição da licença CC-BY 4.0: em português, com o texto original (literal, em
+ * inglês) logo abaixo, recolhido para não pesar na página.
+ */
 export function SrdCredits() {
   return (
     <div className="ln-srd-credits">
-      <p lang="en">{srdAttribution}</p>
-      <p>{srdAdaptationNote}</p>
+      <p>{srdAttributionPt}</p>
+      <details>
+        <summary>Texto original da licença, em inglês</summary>
+        <p lang="en">{srdAttribution}</p>
+      </details>
     </div>
   );
 }

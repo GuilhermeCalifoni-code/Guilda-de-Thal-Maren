@@ -28,6 +28,9 @@ import {
 } from "../../lib/characterEvolution";
 import { bonusText } from "../../lib/characterWizard";
 import { getClass, getRace } from "../../lib/srd";
+import { useFeature } from "../../lib/queries";
+import { hasBuild } from "../../lib/sheetBuild";
+import { EvolutionSpells } from "./SheetBuilder";
 /** Dois pontos: o mesmo atributo duas vezes dá +2. */
 function Points({
   legend,
@@ -112,7 +115,10 @@ export function CharacterEvolution({
     [error, setError] = useState(""),
     [closed, setClosed] = useState(false),
     [done, setDone] = useState<string[] | null>(null);
-  const leveled = !!basis && basis.level < char.level;
+  const leveled = !!basis && basis.level < char.level,
+    // Ciclo 22: magias novas do nível, com a ficha montada.
+    spellsOn =
+      useFeature({ uid, role }, "sheet_build") && hasBuild(char.sheet_build);
   // Quem acabou de subir de nível cai direto no que mudou.
   useEffect(() => {
     if (!leveled) return;
@@ -533,6 +539,9 @@ export function CharacterEvolution({
             ))}
           </ul>
         </div>
+      )}
+      {leveled && spellsOn && (
+        <EvolutionSpells char={char} uid={uid} role={role} />
       )}
       {error && <Notice alert>{error}</Notice>}
       <div className="ln-wz-nav">
