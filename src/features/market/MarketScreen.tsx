@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { effectText, itemTags } from "../../lib/gear";
 import { useNavigate, Link } from "react-router";
 import type { Profile } from "../../app/roles";
 import { useActiveCharacter } from "../../lib/activeCharacter";
@@ -93,6 +94,9 @@ export function MarketScreen({
   const chars = ((cq.data || []) as Char[]).filter((c) => c.owner_id === uid);
   const { char, select } = useActiveCharacter(uid, chars);
   const canRefund = useFeature(scope, "purchase_refund"),
+    // Ciclo 20: raridade e efeito só com as regras de uso ligadas.
+    gear = useFeature(scope, "gear"),
+    tagsOf = (i: Item) => (gear ? itemTags(i) : []),
     prices = useMarketPrices(scope);
   const [category, setCategory] = useState("Todos"),
     [search, setSearch] = useState(""),
@@ -318,7 +322,8 @@ export function MarketScreen({
                     <div className="ln-r3-item-content">
                       <h3>{i.name}</h3>
                       <p>
-                        {i.category}
+                        {gear && i.magic && <span aria-hidden="true">✦ </span>}
+                        {[i.category, ...tagsOf(i)].join(" · ")}
                         {i.description
                           ? " · " + shortDescription(i.description)
                           : ""}
@@ -374,9 +379,14 @@ export function MarketScreen({
           >
             <ItemMark item={item} />
             <p>
-              {item.category} ·{" "}
+              {[item.category, ...tagsOf(item)].join(" · ")} ·{" "}
               {item.stock < 1 ? "Esgotado" : item.stock + " em estoque"}
             </p>
+            {(gear ? effectText(item.effects) : []).map((line) => (
+              <p key={line} className="ln-r3-item-effect">
+                {line}
+              </p>
+            ))}
             <p className="ln-r3-preserve">
               {item.description || "Sem descrição registrada."}
             </p>

@@ -2,6 +2,16 @@
 
 Versões anteriores estão no `README.md` e nos relatórios em `docs/`.
 
+## V0.31.0 — Mochila: equipado, consumível e descarte
+
+- **Equipado, Na mochila e Usados,** separados por linha. O que está no corpo mostra o bônus, e a CA vem com a conta ("CA 18 = Cota de malha 16 + Escudo 2").
+- **Uso infinito:** só consumível tem "Usar". Armas, armaduras e itens mágicos se equipam.
+- **Uma armadura e um escudo por vez,** e até 3 itens sintonizados.
+- **Descartar:** o item some da mochila e o ouro não volta.
+- **Mercado:** raridade, marca de item mágico e o efeito do item.
+- **Administração:** regras de uso de cada item, com listas e caixas de marcar.
+- Interruptor `gear`, ligado na migração do ciclo 20.
+
 ## V0.30.0 — Ouro do mestre, Biblioteca do Super ADM e Mural de Boatos
 
 - **Encerrar contrato:** PEG e ouro sempre à mostra. Preencher a recompensa de quem ainda não foi marcado já marca Presente; de quem está Ausente, a tela avisa que ausente não recebe nada. Antes do início, o aviso diz a data em que o encerramento destrava.

@@ -3,9 +3,30 @@ import { Button, ConfirmDialog } from "../../components/ui";
 import { formatPastDate } from "../../lib/format";
 import { useLanternaAction } from "../../lib/lanternaActions";
 import { useItemUses } from "../../lib/queries";
+import type { Stats } from "../../lib/stats";
 import type { Char, Inventory, Item } from "../../lib/types";
-/** Mochila com "Usar" e o histórico do que já foi usado. */
-export function Backpack({
+import { GearBackpack } from "./GearBackpack";
+/**
+ * Mochila. Com "gear" ligado (ciclo 20): Equipado, Na mochila e Usados. Sem ele, a do
+ * ciclo 8, em que tudo se usa.
+ */
+export function Backpack(props: {
+  uid: string;
+  role: string;
+  char: Char;
+  inventory: Inventory[];
+  items: Item[];
+  gear: boolean;
+  canUse: boolean;
+  stats: Stats | null;
+}) {
+  return props.gear ? (
+    <GearBackpack {...props} />
+  ) : (
+    <UseOnlyBackpack {...props} />
+  );
+}
+function UseOnlyBackpack({
   uid,
   role,
   char,

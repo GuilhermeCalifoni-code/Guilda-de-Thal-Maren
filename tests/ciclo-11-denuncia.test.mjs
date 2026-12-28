@@ -53,6 +53,7 @@ test("prod e prod_admin: só os interruptores ligados em produção", async () =
         "cancel_24h",
         "chat_complaints",
         "contract_chat",
+        "gear",
         "hp_no_review",
         "item_use",
         // Ciclo 19: só marca a entrega; vem ligada na migração.

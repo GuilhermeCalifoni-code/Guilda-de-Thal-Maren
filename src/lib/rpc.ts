@@ -30,6 +30,15 @@ const manageActions = [
   "reward_fix",
   "item_edit",
 ];
+/** Ações do ciclo 20, da mochila e das regras de uso dos itens. */
+const gearActions = [
+  "equip",
+  "unequip",
+  "attune",
+  "unattune",
+  "discard",
+  "item_rules_edit",
+];
 /** Ação do ciclo 19: lançamento manual de ouro e PEG pela administração. */
 const adjustActions = ["ledger_adjust"];
 export async function guildRpc(
@@ -69,9 +78,11 @@ export async function guildRpc(
               ? "guild_promotion"
               : manageActions.includes(action)
                 ? "guild_manage"
-                : adjustActions.includes(action)
-                  ? "guild_adjust"
-                  : "guild_action",
+                : gearActions.includes(action)
+                  ? "guild_gear"
+                  : adjustActions.includes(action)
+                    ? "guild_adjust"
+                    : "guild_action",
     { a: action, b: body },
   );
   if (error)
@@ -154,6 +165,12 @@ const affected: Record<string, (keyof Data | "ledger")[]> = {
   reward_fix: ["reservations", "characters", "notifications", "ledger"],
   ledger_adjust: ["characters", "notifications", "ledger", "events"],
   item_edit: ["items"],
+  equip: ["inventory"],
+  unequip: ["inventory"],
+  attune: ["inventory"],
+  unattune: ["inventory"],
+  discard: ["inventory"],
+  item_rules_edit: ["items", "inventory"],
 };
 /** Leituras fora de `Data` que a ação muda, ou cuja recusa mostra que mudaram. */
 const alsoRead: Record<string, string[]> = {
@@ -171,6 +188,7 @@ const alsoRead: Record<string, string[]> = {
   promotion_end: ["guild-promotions"],
   reschedule_cancel: ["guild-party", "guild-session-info"],
   item_edit: ["guild-promotions"],
+  discard: ["guild-item-exits"],
   rumor_create: ["guild-rumor-authors"],
 };
 export async function invalidateAction(
@@ -196,7 +214,8 @@ export async function invalidateAction(
     ["purchase_refund", "reserve", "wait_join", "buy"].includes(action) ||
     playerActions.includes(action) ||
     promotionActions.includes(action) ||
-    manageActions.includes(action)
+    manageActions.includes(action) ||
+    gearActions.includes(action)
   ) {
     const reading = client.invalidateQueries({
       queryKey: ["guild-features", uid, role],

@@ -45,6 +45,7 @@ import {
 import { fmt, money, field, n, localDate, plural } from "../../lib/format";
 import { isOverdue } from "../../lib/overdueMission";
 import { ItemEdit } from "./ItemEdit";
+import { ItemRulesEdit } from "./ItemRules";
 import { MemberPlan } from "./MemberPlan";
 import { LedgerAdjust } from "./LedgerAdjust";
 import type {
@@ -98,6 +99,7 @@ export function AdminScreen({
   const support = useFeature({ uid, role: profile.role }, "support", admin),
     promotions = useFeature({ uid, role: profile.role }, "promotions", admin),
     itemEdit = useFeature({ uid, role: profile.role }, "item_edit", admin),
+    gear = useFeature({ uid, role: profile.role }, "gear", admin),
     adjust = useAdjustDelivered({ uid, role: profile.role }, admin),
     // O Super ADM cria contas na Gestão de acessos.
     newPlayer =
@@ -478,6 +480,9 @@ export function AdminScreen({
           {itemEdit && (
             <ItemEdit uid={uid} role={profile.role} items={data.items} />
           )}
+          {gear && (
+            <ItemRulesEdit uid={uid} role={profile.role} items={data.items} />
+          )}
           <section className="dash-card">
             <h3>Atividades recentes</h3>
             {data.events.map((e) => (
@@ -496,6 +501,12 @@ export function AdminScreen({
                       reward_fix: "Recompensa corrigida",
                       ledger_adjust: "Lançamento manual de ouro e PEG",
                       item_edit: "Nome ou preço alterado",
+                      item_rules_edit: "Regras de item alteradas",
+                      equip: "Item equipado",
+                      unequip: "Item guardado",
+                      attune: "Sintonia",
+                      unattune: "Sintonia desfeita",
+                      discard: "Item descartado",
                       level_up: "Evolução",
                       buy: "Compra",
                       purchase_refund: "Compra devolvida",

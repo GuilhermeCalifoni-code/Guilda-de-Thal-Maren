@@ -1,11 +1,23 @@
 # Decisões técnicas
 
+## 28/12/2026 — Mochila: equipado, consumível e descarte (ciclo 20)
+
+O Guilherme pediu uso infinito para armadura e espada, só consumível com um uso, separar usados de equipados (com bônus) e poder tirar itens comprados. Aprovou entregar ligado (`gear`).
+
+- **Regras no item, não na tela:** `consumable`, `rarity`, `magic`, `attunement` e `effects` (formato v1, validado no servidor). A categoria só dá o começo; a administração ajusta.
+- **Uma armadura e um escudo equipados; armas sem limite; até 3 sintonias.** O personagem travado protege os limites contra dois cliques ao mesmo tempo.
+- **Descartar não devolve ouro** e não mexe na compra. Sai primeiro uma unidade guardada.
+- **Desligar `gear` devolve o "Usar" de antes**, para nada ficar preso na mochila.
+- **Uma conta só, em dois lugares:** `private.guild_stats_compute` e `src/lib/stats.ts`, conferidas pelos mesmos vetores. Por enquanto todo ataque conta proficiência; as listas por classe vêm no ciclo 22.
+- **Sem recopiar funções grandes:** `public.guild_player` passa por um porteiro que confere o texto atual antes de entrar, como no ciclo 18.
+
 ## 28/12/2026 — Ciclo 19: ouro do mestre, Biblioteca e Mural
 
 - **Recompensa no encerramento:** preencher PEG ou ouro de quem não foi marcado marca Presente. De quem está Ausente, o valor fica guardado e a tela avisa; ausente continua sem receber nada.
 - **Lançamento manual:** aprovado pelo Guilherme, sem interruptor. Só ADM e Super ADM; o mestre não lança. Motivo de 3 a 500 caracteres, nunca negativo, o nível não desce e ninguém lança no próprio personagem. A linha `ledger_adjust` em `guild_features` só avisa a tela que a migração chegou.
 - **Biblioteca só do Super ADM** por gatilho na tabela, como no ciclo 17, em vez de recopiar `guild_action` e `guild_edit`. Vale para qualquer caminho com conta.
 - **Autor no Mural:** todo membro passa a ler o nome de quem contou cada boato, já que os boatos são públicos para os membros.
+
 ## 28/12/2026 — Música da taverna (ciclo 24)
 
 - **Música gerada no navegador, sem arquivo e sem licença; faixas enviadas pelo Guilherme podem entrar depois em `public/assets/audio`.** A Web Audio API compõe tudo na hora (`src/lib/tavernAudio.ts`): nada de rede, e a política de segurança do site não muda.

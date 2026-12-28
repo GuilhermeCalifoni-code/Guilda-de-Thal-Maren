@@ -2,6 +2,8 @@
 import { currentCycle, peg as pegByLevel } from "../lib/rules.ts";
 import { PLANS } from "../lib/account.ts";
 import { messageText as visibleText } from "../lib/messages.ts";
+import { rulesProblem, slotOf } from "../lib/itemEffects.ts";
+import { srdEffects } from "../lib/srd/items.ts";
 export function createMockSupabase() {
   const marker = "THAL_MAREN_DEV_FIXTURE";
   type Row = Record<string, any>;
@@ -37,6 +39,7 @@ export function createMockSupabase() {
             "c11_admin_party",
             "prod_admin",
             "c17_admin",
+            "c20_admin",
             "c19_admin",
             "c19_no_migration",
           ].includes(scenario)
@@ -1106,6 +1109,11 @@ export function createMockSupabase() {
   // Banco ainda sem a migração do ciclo 19: sem lançamento manual nem autores do mural, e a
   // Biblioteca aceita a ADM como antes.
   const noAdjust = noManage || scenario === "c19_no_migration";
+  // Banco ainda sem a migração do ciclo 20. Nos demais c20_*, a mochila nova ligada, como a
+  // migração entrega; c20_off: migração aplicada e "gear" desligado.
+  const noGear = noAdjust || scenario === "c20_no_migration";
+  const gearScenario = scenario.startsWith("c20_") && !noGear;
+  const gearOn = (gearScenario && scenario !== "c20_off") || production;
   const features: Record<string, boolean> = {
     purchase_refund:
       scenario.startsWith("c6_refund_on") ||
@@ -1119,7 +1127,7 @@ export function createMockSupabase() {
           session_info: featureOn("session_info", "c8_gm"),
           no_overlap: featureOn("no_overlap", "c8_gm"),
           party: featureOn("party"),
-          item_use: featureOn("item_use"),
+          item_use: featureOn("item_use") || gearScenario,
           hp_no_review: featureOn("hp_no_review"),
           terms: featureOn("terms", "c8_super_admin"),
         }),
@@ -1141,6 +1149,7 @@ export function createMockSupabase() {
           gm_no_overlap: manageOn,
           item_edit: manageOn,
         }),
+    ...(noGear ? {} : { gear: gearOn }),
     // Só marca a entrega: o servidor não consulta.
     ...(noAdjust ? {} : { ledger_adjust: true }),
   };
@@ -1324,6 +1333,95 @@ export function createMockSupabase() {
       guild_terms: [],
       guild_terms_acceptances: [],
     });
+  // Ciclo 20: mirrors the columns, the backfill and private.guild_item_defaults.
+  const itemDefaults = (item: Row) => {
+    const magic = item.category === "Itens mágicos",
+      consumable = item.category === "Consumíveis";
+    return {
+      consumable,
+      rarity: magic ? "incomum" : "comum",
+      magic,
+      attunement: false,
+      effects: consumable ? {} : (srdEffects(item.name, item.category) ?? {}),
+    };
+  };
+  if (!noGear) {
+    for (const item of items) Object.assign(item, itemDefaults(item));
+    // O amuleto da vitrine: mágico, raro, pede sintonia e dá +1 na CA.
+    Object.assign(items[4], {
+      rarity: "raro",
+      attunement: true,
+      effects: { v: 1, magic: { ac: 1 } },
+    });
+    for (const row of rows.guild_inventory)
+      Object.assign(row, { equipped: 0, attuned: 0 });
+    rows.guild_item_exits = [];
+  }
+  if (gearScenario) {
+    const more = [
+      ["Cota de malha", "Armaduras", 7500],
+      ["Adaga", "Armas", 200],
+      ["Anel de proteção", "Itens mágicos", 350000],
+    ].map(([name, category, price_cp], i) => {
+      const item: Row = {
+        id: "mock-item-c20-" + i,
+        name,
+        category,
+        description: "Mercadoria registrada pelos comerciantes da Guilda.",
+        price_cp,
+        stock: 3,
+        discount: 0,
+        art: [1, 0, 4][i],
+      };
+      return Object.assign(item, itemDefaults(item));
+    });
+    Object.assign(more[2], {
+      rarity: "raro",
+      attunement: true,
+      effects: { v: 1, magic: { ac: 1, saves: 1 } },
+    });
+    items.push(...(more as unknown as typeof items));
+    const hero = characters[0].id;
+    rows.guild_inventory = [
+      [items[0], 1, 1, 0],
+      [items[1], 1, 1, 0],
+      [more[0], 1, 1, 0],
+      [items[2], 3, 0, 0],
+      [more[1], 2, 0, 0],
+      [items[4], 1, 1, 1],
+      [more[2], 1, 0, 0],
+      [items[3], 1, 0, 0],
+    ].map(([item, quantity, equipped, attuned]) => ({
+      character_id: hero,
+      item_id: (item as Row).id,
+      quantity,
+      equipped,
+      attuned,
+    }));
+    rows.guild_item_uses.push({
+      id: 9001,
+      character_id: hero,
+      owner_id: uid,
+      item_id: items[2].id,
+      quantity: 1,
+      created_at: hoursAgo(20),
+    });
+    rows.guild_item_exits.push({
+      id: "mock-exit-1",
+      character_id: hero,
+      owner_id: uid,
+      item_id: items[5].id,
+      kind: "descarte",
+      purchase_id: null,
+      gold_cp: 0,
+      created_at: hoursAgo(30),
+    });
+  }
+  /** Mirrors private.guild_inventory_clamp: quantity changes never break the checks. */
+  const clampGear = (row: Row) => {
+    if ("equipped" in row) row.equipped = Math.min(row.equipped, row.quantity);
+    if ("attuned" in row) row.attuned = Math.min(row.attuned, row.quantity);
+  };
   if (scenario.startsWith("c8_")) {
     const hours = (n: number) =>
       new Date(today.getTime() + n * 3600000).toISOString();
@@ -2204,7 +2302,27 @@ export function createMockSupabase() {
       "reward_fix",
       "item_edit",
     ];
+  if (!noGear)
+    actionsOf.guild_gear = [
+      "equip",
+      "unequip",
+      "attune",
+      "unattune",
+      "discard",
+      "item_rules_edit",
+    ];
   const clone = (data: any) => structuredClone(data);
+  /** jsonb compara sem a ordem das chaves. */
+  const sortKeys = (v: any): any =>
+    Array.isArray(v)
+      ? v.map(sortKeys)
+      : v && typeof v === "object"
+        ? Object.fromEntries(
+            Object.keys(v)
+              .sort()
+              .map((k) => [k, sortKeys(v[k])]),
+          )
+        : v;
   // Ciclo 10: mirrors private.guild_promotion_percent and the price of "buy".
   const closesAt = (x: Row) => Date.parse(x.ended_at ?? x.ends_at);
   const promotionState = (x: Row, now = Date.now()) =>
@@ -2549,6 +2667,8 @@ export function createMockSupabase() {
         );
       if (table === "guild_item_uses")
         result = result.filter((row) => row.owner_id === uid);
+      if (table === "guild_item_exits" && !isAdmin())
+        result = result.filter((row) => row.owner_id === uid);
       if (table === "guild_terms" && !features.terms && role !== "super_admin")
         result = [];
       if (table === "guild_terms_acceptances" && !isAdmin())
@@ -2563,7 +2683,8 @@ export function createMockSupabase() {
             "guild_item_uses",
             "guild_terms",
             "guild_terms_acceptances",
-          ].includes(table))
+          ].includes(table)) ||
+        (noGear && table === "guild_item_exits")
           ? reject(
               `Could not find the table 'public.${table}' in the schema cache`,
               "PGRST205",
@@ -3144,6 +3265,7 @@ export function createMockSupabase() {
             character_id: character.id,
             item_id: item.id,
             quantity: 1,
+            ...(noGear ? {} : { equipped: 0, attuned: 0 }),
           });
         rows.guild_purchases.push({
           id: purchaseId,
@@ -3221,6 +3343,7 @@ export function createMockSupabase() {
           return reject(`O item não está mais na mochila de ${c.name}`);
         if (--carried.quantity === 0)
           rows.guild_inventory.splice(rows.guild_inventory.indexOf(carried), 1);
+        else clampGear(carried);
         changeBalance(c, "devolucao", bought.price_cp, 0, bought.id);
         item.stock = Math.min(item.stock + 1, 1000000);
         bought.refunded_at = new Date().toISOString();
@@ -3456,6 +3579,11 @@ export function createMockSupabase() {
           discount: Number(discount),
           art: 6,
         });
+        if (!noGear)
+          Object.assign(
+            rows.guild_items.at(-1)!,
+            itemDefaults(rows.guild_items.at(-1)!),
+          );
         return done(id);
       }
       if (a === "item_offer") {
@@ -3470,6 +3598,143 @@ export function createMockSupabase() {
         item.stock = Number(b.stock);
         item.discount = Number(b.discount);
         return done(item.id);
+      }
+      // Ciclo 20: mirrors private.guild_gear.
+      if (name === "guild_gear") {
+        if (!features.gear) return reject(notAvailable);
+        const item = rows.guild_items.find((x) => x.id === b.item_id);
+        if (a === "item_rules_edit") {
+          if (!isAdmin()) return reject(adminOnly);
+          if (!item) return reject("Item não encontrado");
+          const before = {
+            consumable: item.consumable,
+            rarity: item.rarity,
+            magic: item.magic,
+            attunement: item.attunement,
+            effects: item.effects,
+          };
+          const same = (x: unknown, y: unknown): boolean =>
+            JSON.stringify(sortKeys(x)) === JSON.stringify(sortKeys(y));
+          if ("expected" in b && !same(b.expected, before))
+            return reject(
+              "O item mudou enquanto você editava. Confira os valores atuais e tente de novo.",
+            );
+          if (
+            [b.consumable, b.magic, b.attunement].some(
+              (v) => typeof v !== "boolean",
+            )
+          )
+            return reject(
+              "Informe sim ou não em consumível, mágico e sintonia",
+            );
+          const after = {
+            consumable: b.consumable,
+            rarity: b.rarity,
+            magic: b.magic,
+            attunement: b.attunement,
+            effects: b.effects ?? {},
+          };
+          const problem = rulesProblem(after, item.category);
+          if (problem) return reject(problem);
+          if (same(after, before)) return reject("O item já tem essas regras");
+          const moved = slotOf(before.effects) !== slotOf(after.effects);
+          Object.assign(item, clone(after));
+          let n = 0;
+          for (const row of rows.guild_inventory)
+            if (
+              row.item_id === item.id &&
+              ((row.equipped > 0 && (after.consumable || moved)) ||
+                (row.attuned > 0 && (after.consumable || !after.attunement)))
+            ) {
+              if (after.consumable || moved) row.equipped = 0;
+              if (after.consumable || !after.attunement) row.attuned = 0;
+              n++;
+            }
+          const reply = done(
+            item.id,
+            `${item.name}: regras de uso atualizadas${n ? `, e tirado de ${n} ${n === 1 ? "mochila" : "mochilas"}` : ""}`,
+          );
+          return ok({ ...reply.data, unequipped: n });
+        }
+        if (!item) return reject("Item não encontrado");
+        const c = ownCharacter(b.character_id);
+        if (!c) return reject("Personagem não encontrado");
+        const row = rows.guild_inventory.find(
+          (x) => x.character_id === c.id && x.item_id === item.id,
+        );
+        if (!row) return reject(`Este item não está na mochila de ${c.name}`);
+        if (a === "equip") {
+          if (item.consumable)
+            return reject(
+              "Item consumível não se equipa: use-o quando precisar",
+            );
+          if (row.equipped >= row.quantity)
+            return reject(
+              `Todas as unidades de ${item.name} já estão equipadas`,
+            );
+          const slot = slotOf(item.effects);
+          if (slot === "armor" || slot === "shield") {
+            const other = rows.guild_inventory
+              .filter((x) => x.character_id === c.id && x.equipped > 0)
+              .map((x) => rows.guild_items.find((i) => i.id === x.item_id)!)
+              .filter((i) => i && slotOf(i.effects) === slot)
+              .sort((x, y) => (x.name < y.name ? -1 : 1))[0];
+            if (other)
+              return reject(
+                `${c.name} já está com ${other.name}. Tire antes de equipar outro.`,
+              );
+          }
+          row.equipped++;
+          return done(item.id, `${c.name} equipou ${item.name}`);
+        }
+        if (a === "unequip") {
+          if (row.equipped <= 0)
+            return reject(`${item.name} não está equipado`);
+          row.equipped--;
+          return done(item.id, `${c.name} tirou ${item.name}`);
+        }
+        if (a === "attune") {
+          if (!item.attunement) return reject(`${item.name} não pede sintonia`);
+          if (row.attuned > 0)
+            return reject(`${item.name} já está sintonizado`);
+          if (
+            rows.guild_inventory.filter(
+              (x) => x.character_id === c.id && x.attuned > 0,
+            ).length >= 3
+          )
+            return reject(
+              `${c.name} já tem 3 itens sintonizados: desfaça uma sintonia antes`,
+            );
+          row.attuned = 1;
+          return done(item.id, `${c.name} sintonizou ${item.name}`);
+        }
+        if (a === "unattune") {
+          if (row.attuned <= 0)
+            return reject(`${item.name} não está sintonizado`);
+          row.attuned = 0;
+          return done(item.id, `${c.name} desfez a sintonia com ${item.name}`);
+        }
+        if ("expected_quantity" in b && b.expected_quantity !== row.quantity)
+          return reject(
+            "A mochila mudou enquanto você mexia. Confira e tente de novo.",
+          );
+        if (row.quantity === 1)
+          rows.guild_inventory.splice(rows.guild_inventory.indexOf(row), 1);
+        else {
+          row.quantity--;
+          clampGear(row);
+        }
+        rows.guild_item_exits.push({
+          id: "mock-exit-" + ++sequence,
+          character_id: c.id,
+          owner_id: uid,
+          item_id: item.id,
+          kind: "descarte",
+          purchase_id: null,
+          gold_cp: 0,
+          created_at: new Date().toISOString(),
+        });
+        return done(item.id, `${c.name} descartou ${item.name}`);
       }
       // Ciclo 19: mirrors private.guild_adjust.
       if (name === "guild_adjust") {
@@ -4585,6 +4850,13 @@ export function createMockSupabase() {
         // Publishing works while off: the text must exist before the rule.
         if (a !== "terms_publish" && !features[feature[String(a)]])
           return reject(notAvailable);
+        // Ciclo 20: mirrors private.guild_player_gate.
+        if (
+          a === "item_use" &&
+          features.gear &&
+          rows.guild_items.some((i) => i.id === b.item_id && !i.consumable)
+        )
+          return reject("Este item não se gasta: equipe ou descarte.");
       }
       if (a === "withdraw") {
         const r = rows.guild_reservations.find(
@@ -4681,6 +4953,7 @@ export function createMockSupabase() {
         carried.quantity -= b.quantity;
         if (!carried.quantity)
           rows.guild_inventory.splice(rows.guild_inventory.indexOf(carried), 1);
+        else clampGear(carried);
         rows.guild_item_uses.push({
           id: ++sequence,
           character_id: c.id,

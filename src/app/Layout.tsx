@@ -163,7 +163,7 @@ export function Layout({
               </div>
               {current.id !== "home" && (
                 <footer className="dash-footer">
-                  THAL’MAREN · Compatível com a quinta edição · V0.30.0 ·{" "}
+                  THAL’MAREN · Compatível com a quinta edição · V0.31.0 ·{" "}
                   <Link className="ln-footer-link" to="/como-funciona">
                     Como funciona
                   </Link>{" "}

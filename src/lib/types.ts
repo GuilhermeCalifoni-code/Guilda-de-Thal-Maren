@@ -1,3 +1,4 @@
+import type { Effects } from "./itemEffects";
 export type Char = {
   id: string;
   owner_id: string;
@@ -66,6 +67,12 @@ export type Item = {
   stock: number;
   discount: number;
   art: number;
+  /** Ciclo 20. Ausentes num banco sem a migração: valem os padrões. */
+  consumable?: boolean;
+  rarity?: string;
+  magic?: boolean;
+  attunement?: boolean;
+  effects?: Effects;
 };
 export type Lore = {
   id: string;
@@ -98,6 +105,9 @@ export type Inventory = {
   character_id: string;
   item_id: string;
   quantity: number;
+  /** Ciclo 20: unidades equipadas e sintonia (0 ou 1). */
+  equipped?: number;
+  attuned?: number;
 };
 export type Member = { id: string; display_name: string; role: string };
 export type Wait = {
