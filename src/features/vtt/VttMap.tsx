@@ -30,6 +30,8 @@ type Token = Point & {
   name: string;
   mine: boolean;
   conditions?: string[];
+  /** Ciclo 23: quantos efeitos o personagem recebeu (Bênção, Escudo da Fé…). */
+  effects?: number;
 };
 type Tool = "move" | "measure" | "mark";
 /** Movimento ainda não confirmado: a origem, as dobras do caminho e a casa de destino. */
@@ -611,6 +613,14 @@ export function VttMap({
                 Math.min(38, 70 / Math.max(1, peers.length - 1)),
               shown = moving ? (plan.to ?? t) : t,
               name = t.name.slice(0, 2).toUpperCase(),
+              fx = t.effects
+                ? `, com ${t.effects} ${t.effects === 1 ? "efeito" : "efeitos"}`
+                : "",
+              badge = t.effects ? (
+                <i className="ln-token-fx" aria-hidden="true">
+                  ✦
+                </i>
+              ) : null,
               common = {
                 className:
                   "vtt-token ln-token" +
@@ -641,7 +651,7 @@ export function VttMap({
                 type="button"
                 {...common}
                 tabIndex={tool === "move" ? 0 : -1}
-                aria-label={`${t.name}, ${place(shown)}. Arraste ou use as setas para mover.`}
+                aria-label={`${t.name}${fx}, ${place(shown)}. Arraste ou use as setas para mover.`}
                 onPointerDown={(e) => press(e, t.id, { x: t.x, y: t.y })}
                 {...gesture}
                 onContextMenu={(e) => e.preventDefault()}
@@ -655,15 +665,17 @@ export function VttMap({
                 onClick={() => lift(t)}
               >
                 {name}
+                {badge}
               </button>
             ) : (
               <span
                 key={t.id}
                 {...common}
                 role="img"
-                aria-label={`${t.name}, ${place(t)}`}
+                aria-label={`${t.name}${fx}, ${place(t)}`}
               >
                 {name}
+                {badge}
               </span>
             );
           })}

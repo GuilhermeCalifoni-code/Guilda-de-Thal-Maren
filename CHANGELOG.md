@@ -2,6 +2,16 @@
 
 Versões anteriores estão no `README.md` e nos relatórios em `docs/`.
 
+## V0.31.0 — Dados na mesa: rolagem pela ficha, efeitos e animação
+
+- **Rolar pela ficha na mesa:** atributos, perícias, resistências, iniciativa, armas equipadas e magias viram botões. Tocar pergunta "Normal · Vantagem · Desvantagem" e o servidor soma o que a ficha dá.
+- **A conta numa linha:** "1d20 (14) + 5 DES + 2 prof + 1d4 Bênção (3) = 22", com "Crítico!" e "Falha crítica" escritos e em cor.
+- **Vantagem e desvantagem da regra:** condições, armadura sem proficiência e armadura pesada na Furtividade entram sozinhas; as duas juntas viram normal.
+- **Dano depois do ataque,** com o crítico dobrando os dados. Magias de resistência e de cura rolam o dano ou a cura, com o círculo acima.
+- **Efeitos entre personagens:** Bênção, Orientação, Escudo da Fé e Resistência, e um efeito livre do mestre. Aparecem no boneco e na ficha, com quem aplicou.
+- **Animação dos dados,** que dá para desligar. Com movimento reduzido, o número só aparece.
+- Interruptor `vtt_rolls`, ligado na migração do ciclo 23.
+
 ## V0.30.0 — Ficha automática com as listas do SRD
 
 - **Ficha guiada:** perícias e resistências com contadores pela classe, proficiências em listas já preenchidas, conta da CA sem armadura, estilo de luta e atributo de conjuração.

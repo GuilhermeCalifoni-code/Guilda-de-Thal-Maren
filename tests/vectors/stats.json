@@ -4250,5 +4250,267 @@
    "disadvantage": false,
    "slowed": false
   }
+ },
+ {
+  "name": "efeitos da mesa: Escudo da Fé e efeito do mestre na CA",
+  "input": {
+   "abilities": [
+    16,
+    12,
+    14,
+    10,
+    10,
+    8
+   ],
+   "level": 1,
+   "items": [
+    {
+     "name": "Cota de malha",
+     "effects": {
+      "v": 1,
+      "armor": {
+       "type": "pesada",
+       "base": 16,
+       "dex_cap": 0,
+       "stealth_dis": true,
+       "str_req": 13
+      }
+     },
+     "equipped": 1
+    },
+    {
+     "name": "Escudo",
+     "effects": {
+      "v": 1,
+      "shield": {
+       "ac": 2
+      }
+     },
+     "equipped": 1
+    },
+    {
+     "name": "Espada longa",
+     "effects": {
+      "v": 1,
+      "weapon": {
+       "group": "marciais",
+       "kind": "corpo",
+       "dice": "1d8",
+       "type": "cortante",
+       "props": [
+        "versatil"
+       ],
+       "versatile": "1d10"
+      }
+     },
+     "equipped": 1
+    }
+   ],
+   "effects": [
+    {
+     "label": "Escudo da Fé",
+     "mods": {
+      "ac": 2
+     }
+    },
+    {
+     "label": "Perdição",
+     "mods": {
+      "attack_dice": "-1d4"
+     }
+    },
+    {
+     "label": "Maldição",
+     "mods": {
+      "ac": -1
+     }
+    },
+    {
+     "label": "",
+     "mods": {
+      "ac": 1
+     }
+    },
+    {
+     "label": "Fora do limite",
+     "mods": {
+      "ac": 9
+     }
+    }
+   ]
+  },
+  "expected": {
+   "pb": 2,
+   "mods": [
+    3,
+    1,
+    2,
+    0,
+    0,
+    -1
+   ],
+   "ac": {
+    "total": 20,
+    "parts": [
+     {
+      "label": "Cota de malha",
+      "value": 16
+     },
+     {
+      "label": "Escudo",
+      "value": 2
+     },
+     {
+      "label": "Escudo da Fé",
+      "value": 2
+     },
+     {
+      "label": "Maldição",
+      "value": -1
+     },
+     {
+      "label": "Efeito",
+      "value": 1
+     }
+    ]
+   },
+   "attacks": [
+    {
+     "name": "Espada longa",
+     "to_hit": 5,
+     "damage": "1d8+3",
+     "type": "cortante",
+     "range": null,
+     "versatile": "1d10+3",
+     "proficient": true
+    }
+   ],
+   "saves": 0,
+   "skills": {},
+   "warnings": [
+    "Cota de malha: desvantagem em Furtividade."
+   ],
+   "save_bonus": [
+    3,
+    1,
+    2,
+    0,
+    0,
+    -1
+   ],
+   "skill_bonus": {
+    "Acrobacia": 1,
+    "Adestrar Animais": 0,
+    "Arcanismo": 0,
+    "Atletismo": 3,
+    "Atuação": -1,
+    "Enganação": -1,
+    "Furtividade": 1,
+    "História": 0,
+    "Intimidação": -1,
+    "Intuição": 0,
+    "Investigação": 0,
+    "Medicina": 0,
+    "Natureza": 0,
+    "Percepção": 0,
+    "Persuasão": -1,
+    "Prestidigitação": 1,
+    "Religião": 0,
+    "Sobrevivência": 0
+   },
+   "initiative": 1,
+   "spell": null,
+   "spell_attacks": [],
+   "disadvantage": false,
+   "slowed": false
+  }
+ },
+ {
+  "name": "efeitos da mesa sem armadura",
+  "input": {
+   "abilities": [
+    10,
+    14,
+    10,
+    10,
+    10,
+    10
+   ],
+   "level": 1,
+   "items": [],
+   "effects": [
+    {
+     "label": "Escudo da Fé",
+     "mods": {
+      "ac": 2
+     }
+    }
+   ]
+  },
+  "expected": {
+   "pb": 2,
+   "mods": [
+    0,
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "ac": {
+    "total": 14,
+    "parts": [
+     {
+      "label": "Sem armadura",
+      "value": 10
+     },
+     {
+      "label": "Destreza",
+      "value": 2
+     },
+     {
+      "label": "Escudo da Fé",
+      "value": 2
+     }
+    ]
+   },
+   "attacks": [],
+   "saves": 0,
+   "skills": {},
+   "warnings": [],
+   "save_bonus": [
+    0,
+    2,
+    0,
+    0,
+    0,
+    0
+   ],
+   "skill_bonus": {
+    "Acrobacia": 2,
+    "Adestrar Animais": 0,
+    "Arcanismo": 0,
+    "Atletismo": 0,
+    "Atuação": 0,
+    "Enganação": 0,
+    "Furtividade": 2,
+    "História": 0,
+    "Intimidação": 0,
+    "Intuição": 0,
+    "Investigação": 0,
+    "Medicina": 0,
+    "Natureza": 0,
+    "Percepção": 0,
+    "Persuasão": 0,
+    "Prestidigitação": 2,
+    "Religião": 0,
+    "Sobrevivência": 0
+   },
+   "initiative": 2,
+   "spell": null,
+   "spell_attacks": [],
+   "disadvantage": false,
+   "slowed": false
+  }
  }
 ]

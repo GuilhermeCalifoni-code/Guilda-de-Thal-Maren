@@ -1,0 +1,488 @@
+/* Ciclo 23 — dados na mesa: rolagem pela ficha, escolha do modo, efeitos e a animação. */
+
+/* A coluna dos dados ganha espaço para a ficha de rolar. */
+@media (min-width: 1201px) {
+  .guild-vtt .vtt-workspace {
+    grid-template-columns: 238px minmax(0, 1fr) 250px;
+  }
+}
+
+/* Bandeja: o último dado. */
+.ln-dice-tray {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 4px 0 12px;
+  margin-bottom: 10px;
+  border-bottom: 1px solid var(--ln-line-strong);
+  min-height: 76px;
+}
+.ln-dice-tray-text {
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  font-size: 13px;
+  color: var(--ln-text-2);
+}
+.ln-dice-tray-text strong {
+  font: 600 15px var(--ln-display);
+  color: var(--ln-text);
+  overflow-wrap: anywhere;
+}
+.ln-dice-tray-text small {
+  color: var(--ln-muted);
+  font-size: 12px;
+}
+.ln-die {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+}
+.ln-dice-tray.is-small .ln-die {
+  width: 44px;
+  height: 44px;
+}
+.ln-die-glyph {
+  width: 100%;
+  height: 100%;
+  fill: var(--ln-surface-2);
+  stroke: var(--ln-brass);
+  stroke-width: 3;
+  stroke-linejoin: round;
+}
+.ln-die-glyph .ln-die-face {
+  fill: var(--ln-surface);
+}
+.ln-die-glyph path {
+  fill: none;
+  stroke-width: 1.5;
+  opacity: 0.7;
+}
+.ln-die-value {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding-top: 6%;
+  font: 700 20px var(--ln-display);
+  color: var(--ln-text);
+}
+.ln-dice-tray.is-small .ln-die-value {
+  font-size: 15px;
+}
+.ln-die.is-crit .ln-die-glyph {
+  stroke: var(--ln-ok-text);
+}
+.ln-die.is-crit .ln-die-value,
+.ln-natural-crit {
+  color: var(--ln-ok-text);
+}
+.ln-die.is-fumble .ln-die-glyph {
+  stroke: var(--ln-danger);
+}
+.ln-die.is-fumble .ln-die-value,
+.ln-natural-fumble {
+  color: var(--ln-danger);
+}
+.ln-natural-crit,
+.ln-natural-fumble {
+  font-style: normal;
+  font-weight: 700;
+}
+
+/* Gira desde o clique; para de girar se a mesa demorar. Cai no número em até 640 ms. */
+.ln-die.is-rolling .ln-die-glyph {
+  animation: ln-die-spin calc(var(--ln-dur-3) * 2) linear infinite;
+}
+.ln-die.is-rolling.is-waiting .ln-die-glyph {
+  animation: none;
+  opacity: 0.6;
+}
+.ln-die.is-landing .ln-die-glyph {
+  animation: ln-die-tumble calc(var(--ln-dur-3) * 2) var(--ln-ease) both;
+}
+.ln-die.is-landing .ln-die-value {
+  animation: ln-die-show var(--ln-dur-2) var(--ln-ease)
+    calc(var(--ln-dur-3) * 1.5) both;
+}
+@keyframes ln-die-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes ln-die-tumble {
+  0% {
+    transform: rotate(-540deg) scale(0.6);
+  }
+  70% {
+    transform: rotate(12deg) scale(1.08);
+  }
+  100% {
+    transform: none;
+  }
+}
+@keyframes ln-die-show {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+/* "Animação dos dados" desligada: o número aparece e pronto. */
+.ln-die.is-still .ln-die-glyph,
+.ln-die.is-still .ln-die-value {
+  animation: none;
+}
+/* Movimento reduzido: nada gira; o número só esmaece. */
+@media (prefers-reduced-motion: reduce) {
+  .ln-die.is-rolling .ln-die-glyph,
+  .ln-die.is-landing .ln-die-glyph {
+    animation: none;
+  }
+  .ln-die.is-landing:not(.is-still) .ln-die-value {
+    animation: ln-die-show var(--ln-dur-3) linear both;
+  }
+}
+
+.ln-dice-toggle,
+.ln-roll-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  font-size: 13px;
+  color: var(--ln-text-2);
+  cursor: pointer;
+}
+/* Vence o "label > input" antigo das telas de painel. */
+.guild-vtt :is(.ln-dice-toggle, .ln-roll-check, .ln-effect-option) > input {
+  width: 18px;
+  min-width: 18px;
+  height: 18px;
+  min-height: 18px;
+  margin: 0;
+  padding: 0;
+  accent-color: var(--ln-brass);
+  flex: none;
+}
+
+.guild-vtt .ln-dice-damage {
+  justify-self: start;
+  min-height: 44px;
+  margin-top: 4px;
+  padding: 6px 12px;
+  border: 1px solid var(--ln-brass);
+  border-radius: var(--ln-control-radius);
+  background: var(--ln-surface-2);
+  color: var(--ln-text);
+  font: 600 13px var(--ln-body);
+  cursor: pointer;
+}
+
+/* Pela ficha. */
+.ln-sheet-rolls {
+  padding-bottom: 6px;
+  margin-bottom: 6px;
+  border-bottom: 1px solid var(--ln-line-strong);
+}
+.ln-roll-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0 0 8px;
+}
+.guild-vtt .ln-roll-tabs button {
+  min-height: 44px;
+  padding: 4px 10px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: var(--ln-muted);
+  font: 600 13px var(--ln-body);
+  cursor: pointer;
+}
+.guild-vtt .ln-roll-tabs button[aria-pressed="true"] {
+  color: var(--ln-text);
+  border-bottom-color: var(--ln-brass);
+}
+.ln-roll-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 340px;
+  overflow: auto;
+}
+.ln-roll-list > li + li {
+  border-top: 1px solid var(--ln-line);
+}
+.guild-vtt .ln-roll-list > li:not(.ln-roll-spell) > button {
+  display: flex;
+  width: 100%;
+  min-height: 44px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 4px;
+  border: 0;
+  background: none;
+  color: var(--ln-text);
+  font: 500 14px var(--ln-body);
+  text-align: left;
+  cursor: pointer;
+}
+.guild-vtt
+  .ln-roll-list
+  > li:not(.ln-roll-spell)
+  > button:hover:not(:disabled) {
+  background: var(--ln-surface-2);
+}
+.ln-roll-list > li > button small {
+  display: block;
+  color: var(--ln-muted);
+  font-size: 12px;
+}
+.ln-roll-list > li > button b {
+  font: 700 16px var(--ln-display);
+  color: var(--ln-brass-hi);
+}
+.ln-roll-spell {
+  display: grid;
+  gap: 6px;
+  padding: 8px 0;
+}
+.ln-roll-spell strong {
+  display: block;
+  color: var(--ln-text);
+  font-size: 14px;
+}
+.ln-roll-spell small {
+  color: var(--ln-muted);
+  font-size: 12px;
+}
+.guild-vtt .ln-roll-spell > button,
+.guild-vtt .ln-effect-form button[type="submit"] {
+  min-height: 44px;
+  padding: 6px 12px;
+  border: 1px solid var(--ln-brass);
+  border-radius: var(--ln-control-radius);
+  background: var(--ln-surface-2);
+  color: var(--ln-text);
+  font: 600 14px var(--ln-body);
+  cursor: pointer;
+}
+.guild-vtt .ln-roll-spell > button:disabled,
+.guild-vtt .ln-roll-list > li > button:disabled,
+.guild-vtt .ln-effect-form button:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+.ln-slot-select,
+.ln-effect-gm label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--ln-text-2);
+}
+.ln-slot-select select,
+.ln-effect-gm select,
+.ln-effect-gm input {
+  min-height: 44px;
+  min-width: 0;
+  padding: 4px 8px;
+  border: 1px solid var(--ln-line-strong);
+  border-radius: var(--ln-control-radius);
+  background: var(--ln-bg);
+  color: var(--ln-text);
+  font: inherit;
+}
+.ln-roll-warning,
+.ln-effect-problem {
+  color: var(--ln-warn);
+  font-size: 13px;
+}
+.ln-rolls-empty {
+  color: var(--ln-muted);
+  font-size: 13px;
+  padding: 8px 0;
+}
+
+/* Registro. */
+.vtt-rolls > .ln-roll-line.is-crit {
+  box-shadow: inset 3px 0 0 var(--ln-ok-text);
+  padding-left: 9px;
+}
+.vtt-rolls > .ln-roll-line.is-fumble {
+  box-shadow: inset 3px 0 0 var(--ln-danger);
+  padding-left: 9px;
+}
+.vtt-rolls .ln-roll-math {
+  color: var(--ln-text-2);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+/* Escolha do modo. */
+.ln-mode-picker {
+  width: min(92vw, 380px);
+  padding: 18px;
+  border: 1px solid var(--ln-line-strong);
+  border-radius: var(--ln-panel-radius);
+  background: var(--ln-surface);
+  color: var(--ln-text);
+}
+.ln-mode-picker::backdrop {
+  background: color-mix(in srgb, var(--ln-bg) 70%, transparent);
+}
+.ln-mode-picker h2 {
+  margin: 0 0 6px;
+  font: 600 19px var(--ln-display);
+}
+.ln-mode-hint {
+  margin: 0 0 10px;
+  color: var(--ln-warn);
+  font-size: 14px;
+}
+.ln-mode-options {
+  display: grid;
+  gap: 8px;
+}
+.guild-vtt .ln-mode-options button {
+  min-height: 56px;
+  border: 1px solid var(--ln-brass);
+  border-radius: var(--ln-control-radius);
+  background: var(--ln-surface-2);
+  color: var(--ln-text);
+  font: 600 17px var(--ln-display);
+  cursor: pointer;
+}
+.guild-vtt .ln-mode-options button:hover {
+  background: var(--ln-line);
+}
+.guild-vtt .ln-mode-cancel {
+  width: 100%;
+  min-height: 44px;
+  margin-top: 8px;
+  border: 0;
+  background: none;
+  color: var(--ln-muted);
+  font: 500 14px var(--ln-body);
+  cursor: pointer;
+}
+.ln-mode-picker button:focus-visible,
+.ln-sheet-rolls :is(button, select, input):focus-visible,
+.ln-effects :is(button, select, input):focus-visible,
+.ln-dice-tray button:focus-visible,
+.ln-dice-toggle input:focus-visible,
+.vtt-rolls button:focus-visible {
+  outline: 2px solid var(--ln-brass-hi);
+  outline-offset: 2px;
+}
+
+/* Efeitos. */
+.ln-effect-list {
+  list-style: none;
+  margin: 0 0 6px;
+  padding: 0;
+}
+.ln-effect-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--ln-line);
+}
+.ln-effect-badge {
+  padding: 2px 8px;
+  border: 1px solid var(--ln-category-magic);
+  border-radius: 999px;
+  color: var(--ln-category-magic);
+  font-size: 12px;
+  font-weight: 700;
+}
+.ln-effect-detail {
+  flex: 1 1 140px;
+  color: var(--ln-text-2);
+  font-size: 12px;
+}
+.guild-vtt .ln-effect-remove {
+  min-height: 44px;
+  padding: 4px 10px;
+  border: 1px solid var(--ln-line-strong);
+  border-radius: var(--ln-control-radius);
+  background: none;
+  color: var(--ln-text);
+  font-size: 13px;
+  cursor: pointer;
+}
+.ln-effect-toggle {
+  display: block;
+  min-height: 44px;
+  margin: 6px 0;
+}
+.ln-effect-form {
+  display: grid;
+  gap: 10px;
+  margin-top: 6px;
+}
+.ln-effect-form fieldset {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 6px 0 0;
+  border: 0;
+  border-top: 1px solid var(--ln-line);
+}
+.ln-effect-form legend {
+  padding: 0;
+  font: 600 14px var(--ln-display);
+  color: var(--ln-text);
+}
+.ln-effect-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  color: var(--ln-text);
+  font-size: 13px;
+  cursor: pointer;
+}
+.ln-effect-option small {
+  display: block;
+  color: var(--ln-muted);
+  font-size: 12px;
+}
+.ln-effect-note {
+  color: var(--ln-muted);
+  font-size: 12px;
+  margin: 0;
+}
+.ln-effect-form .ln-effect-gm {
+  gap: 6px;
+}
+
+/* Marca de efeito no boneco. */
+.ln-token-fx {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--ln-bg);
+  border: 1px solid var(--ln-category-magic);
+  color: var(--ln-category-magic);
+  font-size: 10px;
+  font-style: normal;
+  line-height: 1;
+  pointer-events: none;
+}
