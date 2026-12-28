@@ -8,7 +8,7 @@ Versões anteriores estão no `README.md` e nos relatórios em `docs/`.
 - **Lançamento manual:** ADM e Super ADM dão ou tiram ouro e PEG de qualquer personagem fora de sessão, com motivo. O jogador recebe a mensagem, e o lançamento entra no extrato. Nunca deixa saldo negativo nem faz o nível descer; ninguém lança no próprio personagem.
 - **Biblioteca:** só o Super ADM cria e edita verbetes. A ADM continua lendo.
 - **Mural de Boatos:** bilhetes de pergaminho pregados na madeira da taverna, com o nome de quem contou e o carimbo do Super ADM em "Confirmado" e "Contestado".
-- Migração do ciclo 19 (`20261228180000`), sem interruptor. Sem ela, o lançamento manual não aparece e os bilhetes ficam sem o nome do autor.
+- Migração do ciclo 19 (`20261228212249`), sem interruptor. Sem ela, o lançamento manual não aparece e os bilhetes ficam sem o nome do autor.
 
 ## V0.25.0 — Mesa virtual: arrastar e marcar
 

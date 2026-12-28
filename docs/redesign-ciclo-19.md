@@ -13,7 +13,7 @@ V0.26.0. Pedido do Guilherme em 28/12/2026. Branch `claude/ciclo-19`, [pull requ
 
 ## Banco
 
-Migração escrita e **não aplicada**: `supabase/migrations/20261228180000_guild_ciclo19_ajustes.sql`. Só acrescenta.
+Migração escrita e **não aplicada**: `supabase/migrations/20261228212249_guild_ciclo19_ajustes.sql`. Só acrescenta.
 - `private.guild_adjust` / `public.guild_adjust(a, b)`, ação `ledger_adjust`. Campos: `character_id`, `gold_cp` e `peg` (inteiros com sinal), `reason`, e opcionais `expected_gold_cp` e `expected_peg`. Segue a correção de recompensa do ciclo 17 (trava, `guild_ledger_reason('ajuste', null)`, motivo na linha do extrato, mensagem `reward`). Limites: ±1.000.000 PO e ±456 PEG por lançamento.
 - Gatilho `guild_lore_writer` em `guild_lore`: com conta, só o Super ADM grava. Não recopia `guild_action` nem `guild_edit` (mesmo caminho do ciclo 17). Sem conta (migração, painel), não bloqueia.
 - `public.guild_rumor_authors()`: id e nome de quem já contou boato.

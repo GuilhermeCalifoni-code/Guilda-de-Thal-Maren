@@ -1,4 +1,4 @@
--- Ciclo 19, ajustes: executar em banco local/de teste com a migração 20261228180000 aplicada
+-- Ciclo 19, ajustes: executar em banco local/de teste com a migração 20261228212249 aplicada
 -- (psql -v ON_ERROR_STOP=1 -f ...), com ou sem a do MFA. Não executar em produção.
 -- Contas e textos fictícios; tudo é revertido no fim, pelo rollback da última linha.
 begin;
