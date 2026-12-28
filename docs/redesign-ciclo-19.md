@@ -1,6 +1,6 @@
 # Ciclo 19: ouro do mestre, Biblioteca do Super ADM e Mural de Boatos
 
-V0.26.0. Pedido do Guilherme em 28/12/2026. Branch `claude/ciclo-19`.
+V0.26.0. Pedido do Guilherme em 28/12/2026. Branch `claude/ciclo-19`, [pull request #27](https://github.com/GuilhermeCalifoni-code/Guilda-de-Thal-Maren/pull/27).
 
 ## O que muda para quem usa
 
