@@ -1,6 +1,7 @@
 /**
  * Conta da ficha a partir do que está equipado (ciclo 20) e, desde o ciclo 22, da ficha
- * montada (proficiências, perícias, CA sem armadura, estilo de luta e magias). É a mesma
+ * montada (proficiências, perícias, CA sem armadura, estilo de luta e magias). Desde o ciclo
+ * 23, os efeitos da mesa entram na CA. É a mesma
  * de private.guild_stats_compute: tests/vectors/stats.json confere as duas com os mesmos
  * casos. Mudou aqui? Mude lá, acrescente o caso e rode `node scripts/vectors-sql.mjs`.
  * Sem ficha montada (`build` ausente ou vazio), vale a conta do ciclo 20: todo ataque com
@@ -34,6 +35,8 @@ export type StatsInput = {
   items: StatsItem[];
   build?: SheetBuild | null;
   spells?: StatsSpell[];
+  /** Ciclo 23: efeitos da mesa que o personagem recebeu; a CA soma `mods.ac`. */
+  effects?: { label?: string; mods?: { ac?: number } }[];
 };
 export type Attack = {
   name: string;
@@ -262,6 +265,12 @@ export function computeStats(input: StatsInput): Stats {
   parts.push(...extra);
   const acBonus = built ? num(b.bonus?.ac) : 0;
   if (acBonus !== 0) parts.push({ label: "Outros bônus", value: acBonus });
+  // Ciclo 23: efeitos da mesa na CA (Escudo da Fé ou efeito do mestre), na ordem da entrada.
+  for (const fx of Array.isArray(input.effects) ? input.effects : []) {
+    const ac = fx?.mods?.ac;
+    if (typeof ac === "number" && Number.isInteger(ac) && ac >= -5 && ac <= 5 && ac !== 0)
+      parts.push({ label: fx.label || "Efeito", value: ac });
+  }
   for (const k of Object.keys(skills)) if (skills[k] === 0) delete skills[k];
   const saveList = built && Array.isArray(b.saves) ? b.saves : [];
   const trained =

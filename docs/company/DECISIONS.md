@@ -1,5 +1,20 @@
 # Decisões técnicas
 
+## 28/12/2026 — Dados na mesa: rolagem pela ficha, efeitos e animação (ciclo 23)
+
+O Guilherme pediu rolagem automática pela habilidade, magia ou ataque, com a pergunta "normal, vantagem ou desvantagem", os bônus da ficha (inclusive poderes de outros personagens) e animação dos dados. Aprovado entregar ligado (`vtt_rolls`).
+
+- **Exceção à regra 3 (VTT intocado), só neste ciclo:** o próprio pedido é na mesa. Mudaram `GuildVtt.tsx` e `VttMap.tsx` (marca de efeito no boneco), com peças novas em `VttRolls.tsx`, `VttEffects.tsx` e `VttDice.tsx`. `vtt.css` e `vtt-utils.mjs` não mudaram. O checklist do VTT (`check-stage-a`, `check-ciclo-18-mapa`, `check-vtt-movimento`) passou inteiro. Terminado o ciclo, a regra volta a valer.
+- **Os dados e os bônus saem do servidor.** O cliente diz o que rola (atributo, perícia, arma, magia) e a escolha; `private.guild_vtt_play` lê a ficha, a mochila e os efeitos e monta a conta. A escolha vai em `choice`, porque `mode` já é o modo da mesa (jogador ou mestre).
+- **`public.guild_vtt` passa a chamar `private.guild_vtt_play`,** que repassa tudo o que não conhece para `private.guild_vtt_marks` e chama "state" antes de cada ação nova: as regras de acesso são as de sempre, sem recopiar a função da mesa. A migração confere antes se a pública ainda é a do ciclo 18.
+- **O mestre rola por qualquer personagem da mesa** (sai como "Nome (pelo Mestre)"), como já mexe na vida e na ficha rápida de todos.
+- **Vantagem e desvantagem automáticas só onde a regra é clara:** Envenenado e Amedrontado (testes e ataques), Cego, Caído e Impedido (ataques), Impedido (resistência de Destreza), Invisível (vantagem no ataque), armadura ou escudo sem proficiência (Força e Destreza; e não conjura) e armadura que atrapalha a Furtividade. O resto o mestre decide.
+- **Efeitos de uma lista fechada** (Bênção, Orientação, Escudo da Fé, Resistência) e um efeito livre do mestre (até 1d6 e ±5). Com ficha montada, a magia precisa estar pronta; ficha antiga aplica sem conferir, e o mestre vê quem aplicou. Duas vezes a mesma magia no mesmo alvo não somam; a nova concentração de quem conjura encerra a anterior.
+- **Espaço de magia não é gasto sozinho:** a rolagem confere o círculo (até o que o nível alcança), e o jogador marca o espaço na ficha, como hoje. Rajada Mística rola um raio por vez.
+- **Crítico dobra só os dados,** e o dano de um ataque se rola uma vez, por quem rolou o ataque, enquanto ele estiver nas 20 últimas rolagens.
+- **Uma rolagem pela ficha por segundo por pessoa.** O dado livre segue sem limite, como antes.
+- **Animação só no navegador, com interruptor** ("Animação dos dados", lembrado no aparelho). Com movimento reduzido, nada gira: o número só esmaece.
+
 ## 28/12/2026 — Ficha automática com as listas do SRD (ciclo 22)
 
 O Guilherme pediu a ficha mais automática, com listas suspensas e opções que mudam conforme as escolhas, como no D&D Beyond. Aprovado entregar ligado (`sheet_build`).

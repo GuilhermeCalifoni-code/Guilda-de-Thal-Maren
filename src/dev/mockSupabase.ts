@@ -6,6 +6,7 @@ import { rulesProblem, slotOf } from "../lib/itemEffects.ts";
 import { srdEffects } from "../lib/srd/items.ts";
 import { SELL_PERCENT } from "../lib/market.ts";
 import { buildProblem, playProblem } from "../lib/sheetBuild.ts";
+import { createTableRolls, type TableChar } from "./mockVttRolls.ts";
 export function createMockSupabase() {
   const marker = "THAL_MAREN_DEV_FIXTURE";
   type Row = Record<string, any>;
@@ -23,6 +24,7 @@ export function createMockSupabase() {
     scenario === "c11_gm" ||
     scenario === "c16_gm" ||
     scenario === "c17_gm" ||
+    scenario === "c23_gm" ||
     ["r4_gm", "r4_gm_reward", "r4_gm_no_credits", "r4_gm_past_due"].includes(
       scenario,
     )
@@ -1112,7 +1114,8 @@ export function createMockSupabase() {
   const gearScenario =
     (scenario.startsWith("c20_") ||
       scenario.startsWith("c21_") ||
-      scenario.startsWith("c22_")) &&
+      scenario.startsWith("c22_") ||
+      scenario.startsWith("c23_")) &&
     !noGear;
   // Banco ainda sem a migração do ciclo 21 (c21_no_migration, com o ciclo 20). Nos demais c21_*,
   // a venda ligada, como a migração entrega, e a devolução também, para o balcão mostrar as duas.
@@ -1124,6 +1127,11 @@ export function createMockSupabase() {
   // c22_martial (guerreiro com espada, escudo e cota de malha).
   const noSheet = noTrade || scenario === "c22_no_migration";
   const sheetScenario = scenario.startsWith("c22_") && !noSheet;
+  // Banco ainda sem a migração do ciclo 23 (c23_no_migration, com o ciclo 22). Nos demais c23_*,
+  // as rolagens pela ficha ligadas, como a migração entrega: c23_table (o jogador com o clérigo,
+  // ao lado de uma guerreira e de um ladino de ficha antiga) e c23_gm (o mestre da mesma mesa).
+  const noRolls = noSheet || scenario === "c23_no_migration";
+  const rollsScenario = scenario.startsWith("c23_") && !noRolls;
   const features: Record<string, boolean> = {
     purchase_refund:
       scenario.startsWith("c6_refund_on") ||
@@ -1163,6 +1171,7 @@ export function createMockSupabase() {
     ...(noGear ? {} : { gear: gearOn }),
     ...(noTrade ? {} : { sell: tradeScenario || production }),
     ...(noSheet ? {} : { sheet_build: sheetScenario || production }),
+    ...(noRolls ? {} : { vtt_rolls: rollsScenario }),
   };
   const cancelHours = features.cancel_24h ? 24 : 48;
   if (scenario.startsWith("c6_")) {
@@ -1938,7 +1947,113 @@ export function createMockSupabase() {
     chat: [] as Row[],
     // Sem a migração do ciclo 18, a mesa não traz este campo.
     ...(noManage ? {} : { marks: [] as Row[] }),
+    // Sem a migração do ciclo 23 (ou com "vtt_rolls" desligado), nem este.
+    ...(rollsScenario ? { effects: [] as Row[] } : {}),
   };
+  // Ciclo 23: as fichas da mesa, com o que está equipado e a ficha montada.
+  if (rollsScenario)
+    Object.assign(characters[0], {
+      class_name: "Clérigo",
+      subclass: "Domínio da Vida",
+      level: 3,
+      abilities: [14, 10, 14, 10, 16, 12],
+    });
+  const fx = (name: string, category: string) => srdEffects(name, category);
+  const tableChars: TableChar[] = [
+    {
+      id: characters[0].id,
+      name: characters[0].name,
+      mine: true,
+      class_name: "Clérigo",
+      subclass: "Domínio da Vida",
+      level: 3,
+      abilities: [14, 10, 14, 10, 16, 12],
+      review: "approved",
+      build: {
+        saves: [4, 5],
+        skills: { Intuição: "proficient", Medicina: "proficient" },
+        half_prof: false,
+        weapon_prof: ["simples"],
+        armor_prof: ["leve", "media", "escudo"],
+        ac_formula: "armadura",
+        fighting_style: null,
+        spell_ability: 4,
+        spells_known: [
+          "sacred-flame",
+          "guidance",
+          "resistance",
+          "bless",
+          "cure-wounds",
+          "guiding-bolt",
+          "shield-of-faith",
+          "inflict-wounds",
+        ],
+        bonus: { initiative: 0, ac: 0 },
+      },
+      play: {
+        slots_used: [0, 0, 0, 0, 0, 0, 0, 0, 0],
+        prepared: ["guiding-bolt", "shield-of-faith"],
+      },
+      items: [
+        { id: "mock-c23-mace", name: "Maça", effects: fx("Maça", "Armas"), equipped: 1 },
+        { id: "mock-c23-scale", name: "Cota de escamas", effects: fx("Cota de escamas", "Armaduras"), equipped: 1 },
+        { id: "mock-c23-shield", name: "Escudo", effects: fx("Escudo", "Armaduras"), equipped: 1 },
+      ],
+    },
+    {
+      id: "mock-token-2",
+      name: "Mira",
+      mine: false,
+      class_name: "Guerreiro",
+      subclass: "",
+      level: 3,
+      abilities: [16, 14, 14, 10, 12, 8],
+      review: "approved",
+      build: {
+        saves: [0, 2],
+        skills: { Atletismo: "proficient", Percepção: "proficient" },
+        half_prof: false,
+        weapon_prof: ["simples", "marciais"],
+        armor_prof: ["leve", "media", "pesada", "escudo"],
+        ac_formula: "armadura",
+        fighting_style: "duelismo",
+        spell_ability: null,
+        spells_known: [],
+        bonus: { initiative: 0, ac: 0 },
+      },
+      play: {},
+      items: [
+        { id: "mock-c23-longsword", name: "Espada longa", effects: fx("Espada longa", "Armas"), equipped: 1 },
+        { id: "mock-c23-chain", name: "Cota de malha", effects: fx("Cota de malha", "Armaduras"), equipped: 1 },
+      ],
+    },
+    {
+      id: "mock-token-3",
+      name: "Guarda",
+      mine: false,
+      class_name: "Ladino",
+      subclass: "",
+      level: 2,
+      abilities: [10, 16, 12, 12, 10, 14],
+      review: "pending",
+      build: {},
+      play: {},
+      items: [],
+    },
+  ];
+  const tableRolls = createTableRolls(tableChars);
+  const tableQuick = (c: TableChar) => ({
+    id: c.id,
+    name: c.name,
+    level: c.level,
+    class_name: c.class_name,
+    ancestry: "Humano",
+    hp_current: "18",
+    hp_max: "22",
+    armor_class: null,
+    initiative: null,
+    speed: "9 m",
+  });
   // Ciclo 22: colunas da ficha montada e os personagens dos cenários c22_*.
   if (!noSheet)
     for (const c of rows.guild_characters)
@@ -2754,11 +2869,15 @@ export function createMockSupabase() {
     created_at: x.created_at,
     deleted_at: x.deleted_at,
   });
-  const getRoom = () => ({
+  const getRoom = (gmMode = false) => ({
     ...room,
     characters: characters
       .slice(0, 1)
-      .map((c) => ({ ...c, ...c.sheet_details })),
+      .map((c) => ({ ...c, ...c.sheet_details }))
+      .concat(
+        rollsScenario && gmMode ? tableChars.slice(1).map(tableQuick) : [],
+      ),
+    ...(rollsScenario ? tableRolls.view(room) : {}),
   });
   const session = () =>
     logged
@@ -3327,8 +3446,50 @@ export function createMockSupabase() {
           });
         const c = characters.find((x) => x.id === b.character_id),
           t = room.tokens.find((x) => x.id === b.character_id);
+        if (
+          [
+            "roll_check",
+            "roll_attack",
+            "roll_damage",
+            "effect_add",
+            "effect_remove",
+            "effect_clear",
+          ].includes(String(a))
+        ) {
+          if (!rollsScenario) return reject("Operação inválida");
+          const done = await tableRolls.act(String(a), b, b.mode === "gm", room);
+          if ("error" in done) return reject(done.error);
+          return ok({
+            ...clone(getRoom(b.mode === "gm")),
+            ...(done.rollId ? { roll_id: done.rollId } : {}),
+          });
+        }
         switch (a) {
           case "sheet":
+            if (rollsScenario) {
+              const tc = tableChars.find((x) => x.id === b.character_id);
+              if (!tc || (!tc.mine && b.mode !== "gm"))
+                return reject("Ficha não autorizada");
+              return ok({
+                sheet: {
+                  ...(c ?? tableQuick(tc)),
+                  name: tc.name,
+                  level: tc.level,
+                  class_name: tc.class_name,
+                  subclass: tc.subclass,
+                  abilities: tc.abilities,
+                  background: c?.background ?? "",
+                  bio: c?.bio ?? "",
+                  peg: c?.peg ?? 0,
+                  gold_cp: c?.gold_cp ?? 0,
+                  sheet_review: tc.review,
+                  sheet_notes: c?.sheet_notes ?? "",
+                  details: c?.sheet_details ?? {},
+                  inventory: tc.items.map((i) => ({ name: i.name, quantity: 1 })),
+                  play: await tableRolls.sheetPlay(tc.id, room),
+                },
+              });
+            }
             return ok({
               sheet: {
                 ...c,
@@ -3430,9 +3591,10 @@ export function createMockSupabase() {
           case "close":
             room.open = false;
             if (room.marks) room.marks = [];
+            if (room.effects) room.effects = [];
             break;
         }
-        return ok(clone(getRoom()));
+        return ok(clone(getRoom(b.mode === "gm")));
       }
       if (!authorized()) return reject("Acesso não autorizado");
       if (!actionsOf[name]?.includes(String(a)))
