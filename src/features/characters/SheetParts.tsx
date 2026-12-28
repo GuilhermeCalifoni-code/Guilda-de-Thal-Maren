@@ -12,6 +12,7 @@ import {
   parseSavingThrows,
 } from "../../lib/sheet";
 import { StatTile } from "../../components/ui";
+import { acText, type Stats } from "../../lib/stats";
 /* Partes da ficha só para ler, comuns ao jogador e ao mestre. */
 export function Fields({ char, keys }: { char: Char; keys: string[] }) {
   return (
@@ -27,7 +28,14 @@ export function Fields({ char, keys }: { char: Char; keys: string[] }) {
     </div>
   );
 }
-export function CombatStats({ char }: { char: Char }) {
+/** `stats`: a conta do que está equipado (ciclo 20). Sem ela, vale o que a ficha diz. */
+export function CombatStats({
+  char,
+  stats = null,
+}: {
+  char: Char;
+  stats?: Stats | null;
+}) {
   const d = char.sheet_details || {},
     hp = Number(d.hp_current),
     hpMax = Number(d.hp_max);
@@ -45,7 +53,15 @@ export function CombatStats({ char }: { char: Char }) {
           />
         )}
       </StatTile>
-      <StatTile label="Classe de armadura" value={d.armor_class || "—"} />
+      {stats ? (
+        <StatTile
+          label="Classe de armadura"
+          value={stats.ac.total}
+          detail={acText(stats).replace(/^CA \d+ = /, "")}
+        />
+      ) : (
+        <StatTile label="Classe de armadura" value={d.armor_class || "—"} />
+      )}
       <StatTile
         label="Iniciativa"
         value={d.initiative || signed(modifier(char.abilities[1] ?? 10))}

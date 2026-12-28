@@ -26,6 +26,12 @@ const find = async (db, name, id) =>
   (await table(db, name)).find((x) => x.id === id);
 const days = (n) =>
   new Date(Math.ceil(Date.now() / 60000) * 60000 + n * 86400000).toISOString();
+const morning = (n) => {
+  const d = new Date();
+  return new Date(
+    Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + n, 9),
+  ).toISOString();
+};
 const off = "Esta função ainda não está disponível";
 const contract = {
   title: "Novo",
@@ -108,7 +114,8 @@ test("remarcado e cancelado: volta o crédito de qualquer mês, uma vez", async 
       const { starts_at } = await find(db, "guild_missions", id);
       const { ok } = await manage(db, "mission_reschedule", {
         mission_id: id,
-        starts_at: days(3 + i),
+        // 9h UTC: longe das 21h das outras mesas do mestre, a qualquer hora do dia.
+        starts_at: morning(3 + i),
         expected_starts_at: starts_at,
         reason: "x",
       });

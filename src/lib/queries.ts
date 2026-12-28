@@ -290,6 +290,34 @@ export function useItemUses(
     },
   });
 }
+export type ItemExit = {
+  id: string;
+  item_id: string;
+  kind: "descarte" | "venda";
+  gold_cp: number;
+  created_at: string;
+};
+/** Descartes (e, depois, vendas) do personagem, para o histórico da mochila. */
+export function useItemExits(
+  scope: Scope,
+  characterId: string,
+  enabled: boolean,
+) {
+  return useQuery({
+    queryKey: ["guild-item-exits", scope.uid, scope.role, characterId],
+    enabled: enabled && !!supabase,
+    queryFn: async () => {
+      const { data, error } = await supabase!
+        .from("guild_item_exits")
+        .select("*")
+        .eq("character_id", characterId)
+        .order("created_at", { ascending: false })
+        .limit(20);
+      if (error) throw readFailure(error);
+      return (data ?? []) as ItemExit[];
+    },
+  });
+}
 /** O que falta aceitar e se isso impede reservar. */
 export function useTermsStatus(scope: Scope, enabled: boolean) {
   return useQuery({

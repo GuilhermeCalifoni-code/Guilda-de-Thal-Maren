@@ -32,6 +32,7 @@ import {
 } from "./SheetParts";
 import { CharacterEditor } from "./CharacterEditor";
 import { Backpack } from "./Backpack";
+import { gearEntries, statsFor } from "../../lib/gear";
 import { CharacterCreation } from "./CharacterCreation";
 import { EvolutionSlot } from "./EvolutionSlot";
 import { CharacterLedger } from "./CharacterLedger";
@@ -116,7 +117,8 @@ function CharacterRead({
   levelUp: () => void;
   busy: boolean;
 }) {
-  const itemUse = useFeature({ uid: char.owner_id, role }, "item_use");
+  const itemUse = useFeature({ uid: char.owner_id, role }, "item_use"),
+    gear = useFeature({ uid: char.owner_id, role }, "gear");
   const [tab, setTab] = useState("Visão geral");
   const next = peg[char.level],
     previous = peg[Math.max(0, char.level - 1)] ?? 0,
@@ -134,6 +136,10 @@ function CharacterRead({
         r.character_id === char.id && ["attended", "absent"].includes(r.status),
     );
   const route = "/personagens/" + encodeURIComponent(char.id);
+  // Ciclo 20: com algo equipado, a CA da ficha sai da conta do que está no corpo.
+  const entries = gear ? gearEntries(inventory, data.items) : [],
+    stats = gear ? statsFor(char, entries) : null,
+    worn = entries.some((e) => e.equipped > 0);
   return (
     <div className="ln-character-record">
       <header className="ln-sheet-heading">
@@ -192,7 +198,7 @@ function CharacterRead({
         </Notice>
       )}
       <EvolutionSlot char={char} uid={char.owner_id} role={role} />
-      <CombatStats char={char} />
+      <CombatStats char={char} stats={worn ? stats : null} />
       <AbilityStats char={char} />
       <Tabs
         label="Seções da ficha"
@@ -243,13 +249,16 @@ function CharacterRead({
               <Card>
                 <h3>Bolsa e mochila</h3>
                 <strong>{money(char.gold_cp)}</strong>
-                {itemUse ? (
+                {itemUse || gear ? (
                   <Backpack
                     uid={char.owner_id}
                     role={role}
                     char={char}
                     inventory={inventory}
                     items={data.items}
+                    gear={gear}
+                    canUse={itemUse}
+                    stats={stats}
                   />
                 ) : inventory.length ? (
                   <ul className="ln-sheet-inventory">

@@ -1,5 +1,16 @@
 # Decisões técnicas
 
+## 28/12/2026 — Mochila: equipado, consumível e descarte (ciclo 20)
+
+O Guilherme pediu uso infinito para armadura e espada, só consumível com um uso, separar usados de equipados (com bônus) e poder tirar itens comprados. Aprovou entregar ligado (`gear`).
+
+- **Regras no item, não na tela:** `consumable`, `rarity`, `magic`, `attunement` e `effects` (formato v1, validado no servidor). A categoria só dá o começo; a administração ajusta.
+- **Uma armadura e um escudo equipados; armas sem limite; até 3 sintonias.** O personagem travado protege os limites contra dois cliques ao mesmo tempo.
+- **Descartar não devolve ouro** e não mexe na compra. Sai primeiro uma unidade guardada.
+- **Desligar `gear` devolve o "Usar" de antes**, para nada ficar preso na mochila.
+- **Uma conta só, em dois lugares:** `private.guild_stats_compute` e `src/lib/stats.ts`, conferidas pelos mesmos vetores. Por enquanto todo ataque conta proficiência; as listas por classe vêm no ciclo 22.
+- **Sem recopiar funções grandes:** `public.guild_player` passa por um porteiro que confere o texto atual antes de entrar, como no ciclo 18.
+
 ## 26/12/2026 — Mesa virtual: arrastar e marcar
 
 O Guilherme pediu que o jogador arraste o personagem em vez de tocar no destino, que consiga marcar no mapa, e que a mesa siga o que os VTTs profissionais fazem, do nosso jeito. A regra de não mudar o VTT fica suspensa só para isso.

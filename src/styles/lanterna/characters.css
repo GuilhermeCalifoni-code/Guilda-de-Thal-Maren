@@ -695,3 +695,67 @@
 .ln-save-bar > span {
   align-self: center;
 }
+
+/* Mochila com equipado, guardado e usados (ciclo 20): seções separadas por linha. */
+.ln-gear > section + section {
+  border-top: 1px solid var(--ln-line-strong);
+  margin-top: 14px;
+  padding-top: 4px;
+}
+.ln-gear-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.ln-gear-list > li {
+  display: grid;
+  gap: 4px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--ln-line);
+  min-width: 0;
+}
+.ln-gear-list > li:last-child {
+  border-bottom: 0;
+}
+.ln-gear-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+  overflow-wrap: anywhere;
+}
+.ln-gear-magic {
+  color: var(--ln-category-magic);
+}
+.ln-gear-tags,
+.ln-gear-attuned {
+  color: var(--ln-muted);
+}
+.ln-gear-effect {
+  color: var(--ln-text-2);
+  overflow-wrap: anywhere;
+}
+.ln-gear-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 4px;
+}
+.ln-r2 .ln-gear-actions .ln-ui-button {
+  min-height: 44px;
+}
+.ln-gear-ac {
+  margin: 10px 0 0;
+  font-weight: 600;
+  color: var(--ln-brass-hi);
+  overflow-wrap: anywhere;
+}
+.ln-gear-warnings {
+  margin: 6px 0 0;
+  padding-left: 18px;
+  color: var(--ln-warn);
+}
+.ln-gear:focus-visible {
+  outline: 2px solid var(--ln-brass-hi);
+  outline-offset: 4px;
+}
