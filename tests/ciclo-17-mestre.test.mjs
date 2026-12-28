@@ -106,13 +106,18 @@ test("remarcado e cancelado: volta o crédito de qualquer mês, uma vez", async 
     const db = mock("c17_admin");
     for (let i = 1; i <= times; i++) {
       const { starts_at } = await find(db, "guild_missions", id);
-      const { ok } = await manage(db, "mission_reschedule", {
-        mission_id: id,
-        starts_at: days(3 + i),
-        expected_starts_at: starts_at,
-        reason: "x",
-      });
-      assert.equal(ok, true);
+      // Os contratos de teste têm data fixa: conforme a hora em que o teste
+      // roda, a nova data cai sobre outra mesa do mesmo mestre. Desvia meio dia.
+      let result;
+      for (const shift of [0, 0.5])
+        if (!result?.ok)
+          result = await manage(db, "mission_reschedule", {
+            mission_id: id,
+            starts_at: days(3 + i + shift),
+            expected_starts_at: starts_at,
+            reason: "x",
+          });
+      assert.equal(result.ok, true, String(result));
     }
     // Passa da data da sessão sem que ela tenha acontecido.
     if (!happened)

@@ -2,6 +2,15 @@
 
 Versões anteriores estão no `README.md` e nos relatórios em `docs/`.
 
+## V0.29.0 — Música da taverna
+
+Sem mudança no banco.
+- **Música ambiente:** botão "Música da taverna" no cabeçalho, com Tocar/Pausar, volume e as camadas Lareira, Burburinho e Batida. Lo-fi de taverna para estudar ou conversar.
+- **Feita no navegador:** acordes, baixo, batida, chiado de vinil, lareira e conversa ao fundo são compostos na hora, sem arquivo de áudio, sem licença e sem nada baixado.
+- **Sempre começa parada.** O volume e as camadas ficam guardados no aparelho.
+- **Continua tocando** ao trocar de tela. Na mesa, desce sozinha para 35% do volume e volta ao sair; ali o botão aparece no canto enquanto ela toca.
+- **Pausar** desliga o áudio depois de um fade de 1,5 s, para não gastar processador.
+
 ## V0.25.0 — Mesa virtual: arrastar e marcar
 
 - **Arrastar:** o boneco vai até onde for solto, com mouse, dedo ou caneta. Tocar numa casa não move mais. Soltar fora do mapa ou apertar Esc cancela.

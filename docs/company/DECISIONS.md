@@ -1,5 +1,14 @@
 # Decisões técnicas
 
+## 28/12/2026 — Música da taverna (ciclo 24)
+
+- **Música gerada no navegador, sem arquivo e sem licença; faixas enviadas pelo Guilherme podem entrar depois em `public/assets/audio`.** A Web Audio API compõe tudo na hora (`src/lib/tavernAudio.ts`): nada de rede, e a política de segurança do site não muda.
+- **Nunca começa sozinha.** Respeita o bloqueio de som automático dos navegadores e quem está num lugar silencioso. Volume e camadas ficam no `localStorage`.
+- **Um só controle por aba,** fora das telas, para a música seguir entre as rotas. Ao sair da conta, ela para.
+- **Na mesa, 35% do volume escolhido,** decidido pela rota no `Layout`, sem tocar nos arquivos da mesa. O botão aparece no canto da mesa só depois que a música começa.
+- **Agenda pelo relógio do áudio:** um único timer de 100 ms agenda as notas 0,3 s à frente (1,5 s com a aba em segundo plano). Pausado, o timer para e o áudio é suspenso.
+- **Painel próprio em vez do `Sheet`:** o `Sheet` é pensado para a coluna de detalhes das telas. No celular, o painel vira uma folha presa ao pé da tela.
+
 ## 26/12/2026 — Mesa virtual: arrastar e marcar
 
 O Guilherme pediu que o jogador arraste o personagem em vez de tocar no destino, que consiga marcar no mapa, e que a mesa siga o que os VTTs profissionais fazem, do nosso jeito. A regra de não mudar o VTT fica suspensa só para isso.

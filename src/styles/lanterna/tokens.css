@@ -48,4 +48,6 @@
 }
 :root {
   --ln-mode-master: var(--ln-alert);
+  /* Sombra de painéis flutuantes (música da taverna). */
+  --ln-shadow: #0007;
 }

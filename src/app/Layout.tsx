@@ -16,6 +16,8 @@ import { Header } from "./shell/Header";
 import { ModeProvider } from "./shell/Mode";
 import { RouteNotice, type RouteNoticeKind } from "./RouteNotice";
 import { ProfileScreen } from "../features/profile/ProfileScreen";
+import { TavernMusic } from "./shell/TavernMusic";
+import { duckFactor, tavern } from "../lib/tavernAudio";
 const defaultTitle = document.title;
 export function Layout({
   session,
@@ -47,6 +49,11 @@ export function Layout({
     permitted.find((section) => section.id === tab) || sections[0];
   // A mesa virtual tem a própria atualização.
   useReturnRefresh(session.user.id, profile.role, !vtt);
+  // Música da taverna: mais baixa na mesa e parada ao sair da conta.
+  useEffect(() => {
+    tavern().setDuck(duckFactor(location.pathname));
+  }, [location.pathname]);
+  useEffect(() => () => tavern().pause(), []);
   const navigate = (id: string) => {
     if (permitted.some((section) => section.id === id)) {
       router(paths[id]);
@@ -98,6 +105,7 @@ export function Layout({
             </div>
           </div>
         </main>
+        <TavernMusic variant="table" />
       </div>
     );
   return (
@@ -155,7 +163,7 @@ export function Layout({
               </div>
               {current.id !== "home" && (
                 <footer className="dash-footer">
-                  THAL’MAREN · Compatível com a quinta edição · V0.25.0 ·{" "}
+                  THAL’MAREN · Compatível com a quinta edição · V0.29.0 ·{" "}
                   <Link className="ln-footer-link" to="/como-funciona">
                     Como funciona
                   </Link>{" "}
