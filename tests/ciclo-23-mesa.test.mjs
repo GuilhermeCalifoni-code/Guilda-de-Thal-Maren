@@ -8,7 +8,12 @@ import {
   effectSummary,
   effectsOn,
 } from "../src/lib/effects.ts";
-import { autoMode, combineMode, autoHint } from "../src/lib/rollMode.ts";
+import {
+  autoFail,
+  autoHint,
+  autoMode,
+  combineMode,
+} from "../src/lib/rollMode.ts";
 import {
   breakdownLine,
   naturalText,
@@ -16,7 +21,11 @@ import {
   shownDie,
   isSheetRoll,
 } from "../src/lib/rollFormat.ts";
-import { subclassSpells } from "../src/lib/srd/spellRules.ts";
+import {
+  maxSpellLevel,
+  subclassSpells,
+  tableMaxSlot,
+} from "../src/lib/srd/spellRules.ts";
 
 const migration = readFileSync(
   new URL(
@@ -453,8 +462,8 @@ test("modo de teste c23_gm: o mestre rola por qualquer ficha e cria efeito", asy
   const sheet = (await vtt(db, "sheet", { character_id: guarda }, "gm")).sheet;
   assert.deepEqual(
     sheet.play.presets_ready,
-    ["bencao", "escudo_da_fe", "orientacao", "resistencia"],
-    "ficha antiga não confere a lista",
+    [],
+    "guerreiro de ficha antiga não tem essas magias",
   );
   room = await vtt(db, "close", {}, "gm");
   assert.equal(room.open, false);
@@ -481,4 +490,22 @@ test("modo de teste c23_no_migration: a mesa responde como antes", async () => {
     roll_mode: "normal",
   });
   assert.equal(free.rolls[0].result, 12);
+});
+
+test("espaço de magia da mesa por classe: a mesma tabela do guia da ficha", () => {
+  for (const [name, id] of [
+    ["paladino", "paladin"],
+    ["patrulheiro", "ranger"],
+    ["bruxo", "warlock"],
+    ["mago", "wizard"],
+  ])
+    for (let n = 1; n <= 20; n++)
+      assert.equal(tableMaxSlot(name, n), maxSpellLevel(id, n), name + n);
+});
+
+test("condição que faz falhar: só Força e Destreza", () => {
+  assert.equal(autoFail(0, ["paralisado"]), true);
+  assert.equal(autoFail(1, ["inconsciente"]), true);
+  assert.equal(autoFail(2, ["paralisado"]), false);
+  assert.equal(autoFail(1, ["impedido"]), false);
 });

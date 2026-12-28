@@ -3,6 +3,7 @@ import type { Stats } from "../../lib/stats";
 import { skills as skillRows, abilityShort, abilities } from "../../lib/sheet";
 import type { TableEffect } from "../../lib/effects";
 import {
+  autoFail,
   autoHint,
   autoMode,
   type Choice,
@@ -170,14 +171,17 @@ export function SheetRolls({
   const question = (title: string, mode: ModeInput, run: (c: Choice) => void) =>
     setAsk({
       title,
-      hint: autoHint(
-        autoMode({
-          ...mode,
-          conditions,
-          armorDis: st.disadvantage,
-          stealthDis: play.stealth_dis,
-        }),
-      ),
+      hint:
+        mode.kind === "save" && autoFail(mode.ability ?? -1, conditions)
+          ? "Pela condição, falha automática. O mestre confirma."
+          : autoHint(
+              autoMode({
+                ...mode,
+                conditions,
+                armorDis: st.disadvantage,
+                stealthDis: play.stealth_dis,
+              }),
+            ),
       run,
     });
   const check = (

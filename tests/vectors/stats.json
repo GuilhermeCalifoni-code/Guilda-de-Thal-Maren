@@ -4512,5 +4512,360 @@
    "disadvantage": false,
    "slowed": false
   }
+ },
+ {
+  "name": "monge usa a Destreza com arma simples corpo a corpo",
+  "c22": true,
+  "input": {
+   "abilities": [
+    10,
+    16,
+    12,
+    10,
+    14,
+    8
+   ],
+   "level": 1,
+   "build": {
+    "ac_formula": "monge",
+    "weapon_prof": [
+     "simples",
+     "shortsword"
+    ]
+   },
+   "items": [
+    {
+     "name": "Bordão",
+     "effects": {
+      "v": 1,
+      "weapon": {
+       "group": "simples",
+       "kind": "corpo",
+       "dice": "1d6",
+       "type": "concussão",
+       "props": [
+        "versatil"
+       ]
+      }
+     },
+     "equipped": 1
+    }
+   ]
+  },
+  "expected": {
+   "pb": 2,
+   "mods": [
+    0,
+    3,
+    1,
+    0,
+    2,
+    -1
+   ],
+   "ac": {
+    "total": 15,
+    "parts": [
+     {
+      "label": "Defesa sem Armadura",
+      "value": 10
+     },
+     {
+      "label": "Destreza",
+      "value": 3
+     },
+     {
+      "label": "Sabedoria",
+      "value": 2
+     }
+    ]
+   },
+   "attacks": [
+    {
+     "name": "Bordão",
+     "to_hit": 5,
+     "damage": "1d6+3",
+     "type": "concussão",
+     "range": null,
+     "versatile": null,
+     "proficient": true
+    }
+   ],
+   "saves": 0,
+   "skills": {},
+   "warnings": [],
+   "save_bonus": [
+    0,
+    3,
+    1,
+    0,
+    2,
+    -1
+   ],
+   "skill_bonus": {
+    "Acrobacia": 3,
+    "Adestrar Animais": 2,
+    "Arcanismo": 0,
+    "Atletismo": 0,
+    "Atuação": -1,
+    "Enganação": -1,
+    "Furtividade": 3,
+    "História": 0,
+    "Intimidação": -1,
+    "Intuição": 2,
+    "Investigação": 0,
+    "Medicina": 2,
+    "Natureza": 0,
+    "Percepção": 2,
+    "Persuasão": -1,
+    "Prestidigitação": 3,
+    "Religião": 0,
+    "Sobrevivência": 2
+   },
+   "initiative": 3,
+   "spell": null,
+   "spell_attacks": [],
+   "disadvantage": false,
+   "slowed": false
+  }
+ },
+ {
+  "name": "monge com arma de duas mãos usa a Força",
+  "c22": true,
+  "input": {
+   "abilities": [
+    10,
+    16,
+    12,
+    10,
+    14,
+    8
+   ],
+   "level": 1,
+   "build": {
+    "ac_formula": "monge",
+    "weapon_prof": [
+     "simples",
+     "shortsword"
+    ]
+   },
+   "items": [
+    {
+     "name": "Clava grande",
+     "effects": {
+      "v": 1,
+      "weapon": {
+       "group": "simples",
+       "kind": "corpo",
+       "dice": "1d8",
+       "type": "concussão",
+       "props": [
+        "duas_maos"
+       ]
+      }
+     },
+     "equipped": 1
+    }
+   ]
+  },
+  "expected": {
+   "pb": 2,
+   "mods": [
+    0,
+    3,
+    1,
+    0,
+    2,
+    -1
+   ],
+   "ac": {
+    "total": 15,
+    "parts": [
+     {
+      "label": "Defesa sem Armadura",
+      "value": 10
+     },
+     {
+      "label": "Destreza",
+      "value": 3
+     },
+     {
+      "label": "Sabedoria",
+      "value": 2
+     }
+    ]
+   },
+   "attacks": [
+    {
+     "name": "Clava grande",
+     "to_hit": 2,
+     "damage": "1d8",
+     "type": "concussão",
+     "range": null,
+     "versatile": null,
+     "proficient": true
+    }
+   ],
+   "saves": 0,
+   "skills": {},
+   "warnings": [],
+   "save_bonus": [
+    0,
+    3,
+    1,
+    0,
+    2,
+    -1
+   ],
+   "skill_bonus": {
+    "Acrobacia": 3,
+    "Adestrar Animais": 2,
+    "Arcanismo": 0,
+    "Atletismo": 0,
+    "Atuação": -1,
+    "Enganação": -1,
+    "Furtividade": 3,
+    "História": 0,
+    "Intimidação": -1,
+    "Intuição": 2,
+    "Investigação": 0,
+    "Medicina": 2,
+    "Natureza": 0,
+    "Percepção": 2,
+    "Persuasão": -1,
+    "Prestidigitação": 3,
+    "Religião": 0,
+    "Sobrevivência": 2
+   },
+   "initiative": 3,
+   "spell": null,
+   "spell_attacks": [],
+   "disadvantage": false,
+   "slowed": false
+  }
+ },
+ {
+  "name": "monge com escudo volta à Força",
+  "c22": true,
+  "input": {
+   "abilities": [
+    10,
+    16,
+    12,
+    10,
+    14,
+    8
+   ],
+   "level": 1,
+   "build": {
+    "ac_formula": "monge",
+    "weapon_prof": [
+     "simples",
+     "shortsword"
+    ]
+   },
+   "items": [
+    {
+     "name": "Maça",
+     "effects": {
+      "v": 1,
+      "weapon": {
+       "group": "simples",
+       "kind": "corpo",
+       "dice": "1d6",
+       "type": "concussão",
+       "props": []
+      }
+     },
+     "equipped": 1
+    },
+    {
+     "name": "Escudo",
+     "effects": {
+      "v": 1,
+      "shield": {
+       "ac": 2
+      }
+     },
+     "equipped": 1
+    }
+   ]
+  },
+  "expected": {
+   "pb": 2,
+   "mods": [
+    0,
+    3,
+    1,
+    0,
+    2,
+    -1
+   ],
+   "ac": {
+    "total": 15,
+    "parts": [
+     {
+      "label": "Sem armadura",
+      "value": 10
+     },
+     {
+      "label": "Destreza",
+      "value": 3
+     },
+     {
+      "label": "Escudo",
+      "value": 2
+     }
+    ]
+   },
+   "attacks": [
+    {
+     "name": "Maça",
+     "to_hit": 2,
+     "damage": "1d6",
+     "type": "concussão",
+     "range": null,
+     "versatile": null,
+     "proficient": true
+    }
+   ],
+   "saves": 0,
+   "skills": {},
+   "warnings": [
+    "Escudo: sem proficiência, desvantagem em Força e Destreza e não dá para conjurar."
+   ],
+   "save_bonus": [
+    0,
+    3,
+    1,
+    0,
+    2,
+    -1
+   ],
+   "skill_bonus": {
+    "Acrobacia": 3,
+    "Adestrar Animais": 2,
+    "Arcanismo": 0,
+    "Atletismo": 0,
+    "Atuação": -1,
+    "Enganação": -1,
+    "Furtividade": 3,
+    "História": 0,
+    "Intimidação": -1,
+    "Intuição": 2,
+    "Investigação": 0,
+    "Medicina": 2,
+    "Natureza": 0,
+    "Percepção": 2,
+    "Persuasão": -1,
+    "Prestidigitação": 3,
+    "Religião": 0,
+    "Sobrevivência": 2
+   },
+   "initiative": 3,
+   "spell": null,
+   "spell_attacks": [],
+   "disadvantage": true,
+   "slowed": false
+  }
  }
 ]

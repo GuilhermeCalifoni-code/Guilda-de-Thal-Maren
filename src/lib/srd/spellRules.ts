@@ -109,6 +109,19 @@ export function maxSpellLevel(classId: string, level: number): number {
   const slots = slotsFor(classId, level);
   return slots.reduce((max, n, i) => (n > 0 ? i + 1 : max), 0);
 }
+/**
+ * Círculo do maior espaço na mesa, pelo nome da classe já sem acento. O mesmo que
+ * private.guild_max_slot: classe que não conjura pelo SRD segue a tabela completa.
+ */
+export function tableMaxSlot(className: string, level: number): number {
+  const n = Math.max(1, Math.min(20, level));
+  if (/^(paladino|paladin|patrulheiro|ranger|guardiao)$/.test(className))
+    return n < 2 ? 0 : Math.floor((n + 3) / 4);
+  return Math.min(
+    /^(bruxo|warlock)$/.test(className) ? 5 : 9,
+    Math.floor((n + 1) / 2),
+  );
+}
 /** Círculos da Arcana Mística já liberados. */
 export const arcanumLevels = (classId: string, level: number) =>
   classId === "warlock"

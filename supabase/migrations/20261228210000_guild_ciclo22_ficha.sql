@@ -236,7 +236,7 @@ insert into private.guild_srd_spells(id,name,level,mode,save_ability,dice,damage
 ('inflict-wounds','Infligir Ferimentos',1,'ataque_corpo',null,'3d10','necrótico',false,null,'1d10'),
 ('magic-missile','Mísseis Mágicos',1,'automatico',null,'3d4+3','força',false,null,'1d4+1'),
 ('thunderwave','Onda Trovejante',1,'resistencia',2,'2d8','trovejante',false,null,'1d8'),
-('acid-arrow','Flecha Ácida',2,'ataque_distancia',null,'4d10','ácido',false,null,'1d10'),
+('acid-arrow','Flecha Ácida',2,'ataque_distancia',null,'4d4','ácido',false,null,'1d4'),
 ('flame-blade','Lâmina Flamejante',2,'ataque_corpo',null,'3d6','fogo',false,null,null),
 ('flaming-sphere','Esfera Flamejante',2,'resistencia',1,'2d6','fogo',false,null,'1d6'),
 ('heat-metal','Esquentar Metal',2,'automatico',null,'2d8','fogo',false,null,'1d8'),
@@ -286,6 +286,16 @@ insert into private.guild_srd_spells(id,name,level,mode,save_ability,dice,damage
 -- proficiência, especialização e Faz-Tudo, iniciativa, CA sem armadura do Bárbaro, do Monge e
 -- dracônica, estilos de luta, armadura sem proficiência, bônus, e o ataque e a CD de magia com
 -- as magias de input->'spells'. Sem ficha montada, as chaves antigas saem como antes.
+-- Usa o maior entre Força e Destreza: arma com acuidade, ou arma de monge (simples, corpo a
+-- corpo, sem ser pesada nem de duas mãos) nas mãos de um Monge sem armadura nem escudo.
+create function private.guild_weapon_agile(effects jsonb,build jsonb,unarmored boolean) returns boolean
+ language sql immutable security definer set search_path='' as $$
+select coalesce(effects->'weapon'->'props' ? 'acuidade',false) or (unarmored and coalesce(build->>'ac_formula'='monge',false)
+ and effects->'weapon'->>'kind'='corpo' and effects->'weapon'->>'group'='simples'
+ and not coalesce(effects->'weapon'->'props' ?| array['pesada','duas_maos'],false))
+$$;
+revoke all on function private.guild_weapon_agile(jsonb,jsonb,boolean) from public,anon,authenticated;
+
 create or replace function private.guild_stats_compute(input jsonb) returns jsonb
  language plpgsql immutable security definer set search_path='' as $$
 declare
@@ -362,7 +372,7 @@ begin
      if props ? 'duas_maos' and shield_i is not null then
        warnings:=warnings||to_jsonb(nm||' pede as duas mãos: com escudo, não dá para usar os dois.');
      end if;
-     md:=case when props ? 'acuidade' then greatest(mods[1],mods[2]) when w->>'kind'='distancia' then mods[2] else mods[1] end;
+     md:=case when private.guild_weapon_agile(e,b,armor_i is null and shield_i is null) then greatest(mods[1],mods[2]) when w->>'kind'='distancia' then mods[2] else mods[1] end;
      prof:=(not built) or coalesce(wprof ? (w->>'group'),false)
        or coalesce(jsonb_typeof(e->'srd_id')='string' and wprof ? (e->>'srd_id'),false);
      duel:=case when style='duelismo' and w->>'kind'='corpo' and not (props ? 'duas_maos') and units=1 then 2 else 0 end;

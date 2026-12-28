@@ -9,7 +9,7 @@ Em cima do ciclo 20 (PR #28), ainda sem merge.
   - **Itens mágicos:** por tipo (Armas, Armaduras e escudos, Poções e pergaminhos, Maravilhosos), por raridade e "Só o que pede sintonia".
   - **Vender:** o balcão do comerciante.
 - **Raridade escrita e com cor** (Comum, Incomum, Raro, Muito raro, Lendário, Artefato). A cor nunca é a única pista, e todas passam de 7:1 de contraste nas telas medidas.
-- **Vender:** o comerciante paga **50%** do que o personagem pagou na compra mais antiga do item (ou do preço de catálogo, se veio de presente), ou seja, 50% de desconto. Confirmação com o valor e a bolsa antes e depois. O que está no corpo não vai ao balcão ("Desequipe antes de vender").
+- **Vender:** o comerciante paga **50%** do que o personagem pagou pelo item (ou do preço de catálogo, se veio de presente), ou seja, 50% de desconto. Confirmação com o valor e a bolsa antes e depois. O que está no corpo não vai ao balcão ("Desequipe antes de vender").
 - **Compra ainda no prazo de devolução** aparece como "Devolver por X", que paga o valor cheio. Compra vendida não volta pela devolução.
 - **Extrato:** "Vendeu …". Na mochila, "Usados" mostra "vendido por X".
 - **Mensagem:** "O comerciante comprou … de … por …".
@@ -27,7 +27,7 @@ Migração `20261228200000_guild_ciclo21_mercado.sql`, escrita e **não aplicada
 - `guild_ledger`: motivo `venda` (a lista só cresce, conferida antes de recriar a restrição).
 - `guild_purchases.sold_at`; `guild_items.srd_id` com índice único parcial.
 - `private.guild_sell_percent()` = 50. O front usa a mesma constante (`src/lib/market.ts`), e um teste lê a migração.
-- `public.guild_trade` → `private.guild_trade`: `sell` (dono, uma unidade guardada, compra mais antiga em aberto e fora do prazo; confere o valor visto) e `item_import` (ADM e Super ADM, efeitos pela validação do ciclo 20).
+- `public.guild_trade` → `private.guild_trade`: `sell` (dono, uma unidade guardada, a compra em aberto fora do prazo, só entre as mais novas que cabem na mochila; confere o valor visto) e `item_import` (ADM e Super ADM, efeitos pela validação do ciclo 20).
 - Gatilho em `guild_purchases`: compra vendida não é devolvida, sem recopiar `guild_action`.
 
 Guardas: recusa se faltar o ciclo 20 ou o 17, se já tiver sido aplicada, ou se a lista de motivos do extrato não for a do ciclo 6.

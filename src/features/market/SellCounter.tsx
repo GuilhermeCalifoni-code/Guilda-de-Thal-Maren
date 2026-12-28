@@ -127,10 +127,10 @@ export function SellCounter({
         )}
       </div>
       <p className="ln-sell-note">
-        O comerciante paga {SELL_PERCENT}% do que {char.name} pagou na compra
-        mais antiga do item, ou do preço de catálogo se ele veio de presente. O
-        que está no corpo não vai ao balcão, e compra ainda no prazo volta pelo
-        valor cheio em “Devolver”.
+        O comerciante paga {SELL_PERCENT}% do que {char.name} pagou pelo item,
+        ou do preço de catálogo se ele veio de presente. O que está no corpo não
+        vai ao balcão, e compra ainda no prazo volta pelo valor cheio em
+        “Devolver”.
       </p>
       {purchases.isPending ? (
         <RecordLoading />

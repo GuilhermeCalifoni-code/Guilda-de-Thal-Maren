@@ -1,7 +1,8 @@
 -- Ciclo 21, mercado: venda, raridade e itens mágicos. Liga junto (interruptor "sell").
 --   * "sell": o dono vende uma unidade guardada (não equipada) de um item da mochila. O balcão
---     paga private.guild_sell_percent() (50%) do que foi pago na compra mais antiga ainda em
---     aberto; sem compra (presente, lançamento manual), do preço de catálogo sem promoção.
+--     paga private.guild_sell_percent() (50%) do que foi pago. Só contam as compras mais novas,
+--     tantas quantas as unidades na mochila: usar ou descartar não deixa um preço antigo para
+--     trás. Sem compra (presente, lançamento manual), do preço de catálogo sem promoção.
 --     Compra que ainda pode ser devolvida pelo valor cheio não é vendida: a tela oferece
 --     "Devolver".
 --   * "item_import": ADM e Super ADM trazem um item do SRD 5.1 para o catálogo. A tela monta
@@ -148,10 +149,13 @@ begin
  -- Sai primeiro uma unidade guardada; o que está no corpo não vai ao balcão.
  if inv.quantity-inv.equipped<1 then raise exception 'Desequipe antes de vender: % está no corpo de %',i.name,c.name;end if;
 
- -- A compra mais antiga em aberto cujo prazo de devolução já passou (ou que nunca teve prazo).
+ -- Contam as compras em aberto mais novas, uma por unidade na mochila: a de um item já usado ou
+ -- descartado não serve de base para o que foi comprado depois, mais barato. Entre elas, sai
+ -- primeiro a mais antiga cujo prazo de devolução já passou (ou que nunca teve prazo).
  refund_on:=private.guild_feature('purchase_refund');
  select * into bought from public.guild_purchases p
- where p.character_id=c.id and p.item_id=i.id and p.refunded_at is null and p.sold_at is null
+ where p.id in (select q.id from public.guild_purchases q where q.character_id=c.id and q.item_id=i.id and q.refunded_at is null and q.sold_at is null
+     order by q.created_at desc,q.id desc limit inv.quantity)
    and not (refund_on and p.refund_until is not null and p.refund_until>now())
  order by p.created_at,p.id limit 1 for update;
  if found then

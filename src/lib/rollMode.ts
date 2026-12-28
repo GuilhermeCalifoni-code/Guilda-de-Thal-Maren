@@ -58,6 +58,13 @@ export function autoMode(input: ModeInput): { adv: string[]; dis: string[] } {
   return { adv, dis };
 }
 
+/** Paralisado e afins: a regra faz falhar em Força e Destreza sem olhar o dado. */
+export const autoFail = (ability: number, conditions: string[] = []) =>
+  (ability === 0 || ability === 1) &&
+  ["paralisado", "atordoado", "inconsciente", "petrificado"].some((c) =>
+    conditions.includes(c),
+  );
+
 /** A escolha junto com a regra. `reasons` na ordem do servidor: vantagens, depois desvantagens. */
 export function combineMode(
   choice: Choice,

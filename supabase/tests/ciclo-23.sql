@@ -38,6 +38,8 @@ create function pg_temp.ligar(nome text,ligado boolean) returns void language sq
 $$ update private.guild_features set enabled=ligado where name=nome $$;
 create function pg_temp.ficha(heroi int,build jsonb) returns void language sql security definer as
 $$ update public.guild_characters set sheet_build=build where id=pg_temp.id(heroi) $$;
+create function pg_temp.classe(heroi int,classe text,nivel int) returns void language sql security definer as
+$$ update public.guild_characters set class_name=classe,level=nivel where id=pg_temp.id(heroi) $$;
 create function pg_temp.cancelar(n int) returns void language sql security definer as
 $$ update public.guild_reservations set status='canceled' where character_id=pg_temp.id(n) $$;
 create function pg_temp.lotar(alvo int,qtd int) returns void language sql security definer as
@@ -66,6 +68,10 @@ do $$ begin
  assert private.guild_dice_terms('1 raio')='[]','raio não é dado';
  assert private.guild_always_prepared('Clérigo','Domínio da Vida',3)='["bless","cure-wounds","lesser-restoration","spiritual-weapon"]','Domínio da Vida no 3º nível';
  assert private.guild_always_prepared('Mago','Domínio da Vida',3)='[]','só clérigo';
+ -- Maior espaço de magia por classe.
+ assert (select array_agg(private.guild_max_slot('Paladino',n) order by n) from unnest(array[1,2,4,5,9,13,17,20]) n)='{0,1,1,2,3,4,5,5}','paladino na metade do ritmo';
+ assert (select array_agg(private.guild_max_slot('Bruxo',n) order by n) from unnest(array[1,3,9,11,20]) n)='{1,2,5,5,5}','bruxo para no 5º';
+ assert (select array_agg(private.guild_max_slot('Mago',n) order by n) from unnest(array[1,3,9,17,20]) n)='{1,2,5,9,9}','conjurador completo';
  -- Conta v3: CA com efeito, sem efeito igual à v2.
  assert private.guild_stats_compute('{"abilities":[10,14,10,10,10,10],"level":1,"items":[],"effects":[{"label":"Escudo da Fé","mods":{"ac":2}}]}')->'ac'
    ='{"total":14,"parts":[{"label":"Sem armadura","value":10},{"label":"Destreza","value":2},{"label":"Escudo da Fé","value":2}]}','Escudo da Fé na CA';
@@ -237,7 +243,7 @@ begin
  x:=pg_temp.rolar('roll_attack','{"character_id":"c2300000-0000-4000-8000-000000000111","spell_id":"guiding-bolt","slot":2}');
  assert pg_temp.partes(x)='d20 | SAB 3 | Proficiência 2' and x->>'label'='Ataque — Raio Guiador (2º círculo)','ataque de magia';
  y:=pg_temp.rolar('roll_damage',jsonb_build_object('attack_roll_id',x->>'id'));
- assert pg_temp.partes(y)='4d6 | 1d6 do círculo' and y->>'label'='Dano — Raio Guiador (2º círculo)' and y->>'damage_type'='radiante','dano com o círculo acima: '||(pg_temp.partes(y))::text;
+ assert pg_temp.partes(y) in ('4d6 | 1d6 do círculo','8d6 | 2d6 do círculo') and y->>'label' in ('Dano — Raio Guiador (2º círculo)','Dano crítico — Raio Guiador (2º círculo)') and y->>'damage_type'='radiante','dano com o círculo acima: '||(pg_temp.partes(y))::text;
  y:=pg_temp.rolar('roll_damage','{"character_id":"c2300000-0000-4000-8000-000000000111","spell_id":"sacred-flame"}');
  assert pg_temp.partes(y)='1d8' and y->>'label'='Dano — Chama Sagrada · CD 13 DES' and (y->>'dc')::int=13 and y->>'save'='DES','truque de resistência';
  -- Curar Ferimentos: sempre preparada no Domínio da Vida.
@@ -302,11 +308,25 @@ begin
  assert pg_temp.erro('effect_add','{"preset":"bencao","source_character":"c2300000-0000-4000-8000-000000000111","targets":["c2300000-0000-4000-8000-000000000112","c2300000-0000-4000-8000-000000000112"]}')='Alvo repetido ou inválido','alvo repetido';
  assert pg_temp.erro('effect_add','{"preset":"bencao","source_character":"c2300000-0000-4000-8000-000000000111","targets":["c2300000-0000-4000-8000-000000000113"]}')='Alvo fora da mesa','alvo de fora';
  assert pg_temp.erro('effect_add','{"preset":"bencao","source_character":"c2300000-0000-4000-8000-000000000112","targets":["c2300000-0000-4000-8000-000000000112"]}')='Ficha não autorizada','conjura só com a própria ficha';
- -- Duas Bênçãos no mesmo alvo não somam; ficha antiga aplica sem conferir a lista.
+ -- Duas Bênçãos no mesmo alvo não somam; a ficha antiga, sem magias montadas,
+ -- aplica só o que a classe dela tem no SRD (a P14 vira Clériga para isso).
  perform pg_temp.mesa('effect_add','{"preset":"bencao","source_character":"c2300000-0000-4000-8000-000000000111","targets":["c2300000-0000-4000-8000-000000000112"]}');
  perform pg_temp.entrar(14);
+ assert pg_temp.erro('effect_add','{"preset":"bencao","source_character":"c2300000-0000-4000-8000-000000000114","targets":["c2300000-0000-4000-8000-000000000112"]}') is not null,'Guerreiro de ficha antiga não aplica Bênção';
+ assert pg_temp.mesa('sheet','{"character_id":"c2300000-0000-4000-8000-000000000114"}')->'sheet'->'play'->'presets_ready'='[]','nem vê o efeito';
+ perform pg_temp.classe(114,'Druida',1);
+ assert pg_temp.mesa('sheet','{"character_id":"c2300000-0000-4000-8000-000000000114"}')->'sheet'->'play'->'presets_ready'='["orientacao","resistencia"]','druida';
+ perform pg_temp.classe(114,'Paladino',1);
+ assert pg_temp.mesa('sheet','{"character_id":"c2300000-0000-4000-8000-000000000114"}')->'sheet'->'play'->'presets_ready'='[]','paladino de nível 1';
+ perform pg_temp.classe(114,'Paladino',2);
+ assert pg_temp.mesa('sheet','{"character_id":"c2300000-0000-4000-8000-000000000114"}')->'sheet'->'play'->'presets_ready'='["bencao","escudo_da_fe"]','paladino de nível 2';
+ perform pg_temp.classe(114,'Clérigo',1);
  r:=pg_temp.mesa('effect_add','{"preset":"bencao","source_character":"c2300000-0000-4000-8000-000000000114","targets":["c2300000-0000-4000-8000-000000000112"]}');
  assert pg_temp.efeitos(r)='Bênção>112 | Bênção>112*','duas Bênçãos na lista';
+ -- A ficha não entrega a conta de quem aplicou.
+ perform pg_temp.entrar(12);
+ r:=pg_temp.mesa('sheet','{"character_id":"c2300000-0000-4000-8000-000000000112"}')->'sheet'->'play'->'effects';
+ assert jsonb_array_length(r)=1 and not r->0 ? 'source_owner' and not r->0 ? 'at' and r->0->>'mine'='false','efeito na ficha sem a conta de quem aplicou';
  perform pg_temp.entrar(12);
  x:=pg_temp.rolar('roll_attack','{"character_id":"c2300000-0000-4000-8000-000000000112","item_id":"c2300000-0000-4000-8000-000000000304"}');
  assert pg_temp.partes(x)='d20 | FOR 3 | Proficiência 2 | Bênção','uma Bênção só conta';

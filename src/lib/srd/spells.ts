@@ -422,7 +422,7 @@ hellish-rebuke|rs|1|2d10|fogo|0||1d10
 inflict-wounds|ac||3d10|necrótico|0||1d10
 magic-missile|au||3d4+3|força|0||1d4+1
 thunderwave|rs|2|2d8|trovejante|0||1d8
-acid-arrow|ad||4d10|ácido|0||1d10
+acid-arrow|ad||4d4|ácido|0||1d4
 flame-blade|ac||3d6|fogo|0||
 flaming-sphere|rs|1|2d6|fogo|0||1d6
 heat-metal|au||2d8|fogo|0||1d8

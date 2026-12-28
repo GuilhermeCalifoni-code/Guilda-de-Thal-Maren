@@ -4,10 +4,21 @@
  * Os dados seguem uma sequência fixa (para os testes repetirem); `window.__guildMockDice`
  * (lista de números) passa na frente, para forçar um 20 ou um 1.
  */
-import { computeStats, type StatsItem, type StatsSpell } from "../lib/stats.ts";
+import {
+  agileWeapon,
+  computeStats,
+  type StatsItem,
+  type StatsSpell,
+} from "../lib/stats.ts";
 import { skills as skillRows } from "../lib/sheet.ts";
 import { PRESETS, gmEffectProblem, effectsOn } from "../lib/effects.ts";
-import { autoMode, combineMode, type Choice } from "../lib/rollMode.ts";
+import {
+  autoFail,
+  autoMode,
+  combineMode,
+  type Choice,
+} from "../lib/rollMode.ts";
+import { tableMaxSlot } from "../lib/srd/spellRules.ts";
 import type { RollPart } from "../lib/rollFormat.ts";
 import type { SheetBuild, SheetPlay } from "../lib/sheetBuild.ts";
 
@@ -79,6 +90,19 @@ function alwaysPrepared(c: TableChar): string[] {
         ? devotion
         : [];
   return t.filter(([l]) => l <= c.level).flatMap(([, ids]) => ids);
+}
+
+/** Ficha antiga, sem a lista de magias: só a classe que tem a magia no SRD. */
+function legacyCaster(spell: string, c: TableChar): boolean {
+  const cls = fold(c.class_name);
+  if (["clerigo", "cleric"].includes(cls)) return true;
+  if (["druida", "druid"].includes(cls))
+    return spell === "guidance" || spell === "resistance";
+  return (
+    ["paladino", "paladin"].includes(cls) &&
+    c.level >= 2 &&
+    (spell === "bless" || spell === "shield-of-faith")
+  );
 }
 
 type DiceTerm = { n: number; sides: number; sign: number } | { flat: number };
@@ -188,7 +212,7 @@ export function createTableRolls(table: TableChar[]) {
         ([, p]) =>
           !p.gm &&
           !stats.disadvantage &&
-          (!built ||
+          ((!built && legacyCaster(p.spell!, c)) ||
             (known.includes(p.spell!) &&
               (p.level === 0 ||
                 !prepares ||
@@ -204,7 +228,7 @@ export function createTableRolls(table: TableChar[]) {
       fx,
       stats,
       prepares,
-      max_slot: Math.min(9, Math.floor((Math.max(1, c.level) + 1) / 2)),
+      max_slot: tableMaxSlot(fold(c.class_name), c.level),
       weapons: items
         .filter((i) => i.effects?.weapon)
         .map((i) => ({
@@ -216,6 +240,7 @@ export function createTableRolls(table: TableChar[]) {
         ?.stealth_dis,
       shield: items.some((i) => i.effects?.shield),
       presets_ready,
+      unarmored: !items.some((i) => i.effects?.armor || i.effects?.shield),
     };
   }
   type Char = Awaited<ReturnType<typeof character>>;
@@ -239,7 +264,10 @@ export function createTableRolls(table: TableChar[]) {
         ready: s.ready,
       })),
       weapons: ch.weapons,
-      effects: ch.fx,
+      effects: ch.fx.map(({ source_owner, at: _at, ...e }) => ({
+        ...e,
+        mine: source_owner === "me",
+      })),
       prepares: ch.prepares,
       max_slot: ch.max_slot,
       presets_ready: ch.presets_ready,
@@ -289,17 +317,22 @@ export function createTableRolls(table: TableChar[]) {
     const level = sp.level as number;
     if (level === 0) return 0;
     const slot = wanted == null ? level : Number(wanted);
-    if (!(Number.isInteger(slot) && slot >= level && slot <= ch.max_slot))
+    const arcanum =
+      ["bruxo", "warlock"].includes(fold(ch.c.class_name)) &&
+      slot === level &&
+      level >= 6 &&
+      level <= Math.min(9, Math.floor((ch.c.level + 1) / 2));
+    if (
+      !arcanum &&
+      !(Number.isInteger(slot) && slot >= level && slot <= ch.max_slot)
+    )
       return `Espaço de magia do ${level}º ao ${Math.max(level, ch.max_slot)}º círculo`;
     return slot;
   };
-  const weaponMod = (
-    ch: Char,
-    w: NonNullable<StatsItem["effects"]>["weapon"],
-  ) => {
+  const weaponMod = (ch: Char, e: NonNullable<StatsItem["effects"]>) => {
     const m = ch.stats.mods,
-      props = w?.props ?? [];
-    if (props.includes("acuidade"))
+      w = e.weapon;
+    if (agileWeapon(e, ch.c.build, ch.unarmored))
       return m[1] > m[0] ? (["DES", m[1]] as const) : (["FOR", m[0]] as const);
     return w?.kind === "distancia"
       ? (["DES", m[1]] as const)
@@ -470,6 +503,7 @@ export function createTableRolls(table: TableChar[]) {
           if ((c.build.saves ?? []).includes(ability))
             bd.push(...part("Proficiência", pb));
           bd.push(...part("Itens mágicos", st.saves));
+          if (autoFail(ability, conds)) label += " (falha automática)";
         }
       } else if (k === "skill") {
         const row = skillRows.find(([n]) => n === key);
@@ -520,7 +554,7 @@ export function createTableRolls(table: TableChar[]) {
         if (two && ch.shield)
           return { error: "Com escudo, não dá para usar as duas mãos" };
         const act = !item.attunement || (item.attuned ?? 0) > 0,
-          [ml, md] = weaponMod(ch, w);
+          [ml, md] = weaponMod(ch, item.effects!);
         bd.push(...part(ml, md));
         if (st.attacks[idx]?.proficient) bd.push(...part("Proficiência", pb));
         if (act) bd.push(...part(item.name!, item.effects?.magic?.attack ?? 0));
@@ -629,7 +663,7 @@ export function createTableRolls(table: TableChar[]) {
           props = w.props ?? [],
           two = !!ref.two_handed,
           act = !item.attunement || (item.attuned ?? 0) > 0,
-          [ml, md] = weaponMod(ch, w),
+          [ml, md] = weaponMod(ch, item.effects!),
           expr = two && w.versatile ? w.versatile : w.dice;
         bd =
           expr === "1"

@@ -62,8 +62,9 @@ export type SellQuote =
   | { kind: "equipped" };
 
 /**
- * A mesma escolha do servidor: sai uma unidade guardada; vale a compra mais antiga em aberto
- * cujo prazo de devolução já passou; se só restam compras no prazo, a tela oferece "Devolver";
+ * A mesma escolha do servidor: sai uma unidade guardada; contam as compras em aberto mais
+ * novas, uma por unidade na mochila (a de um item já usado ou descartado não serve de base), e
+ * vale a mais antiga delas cujo prazo de devolução já passou; se só restam compras no prazo, a tela oferece "Devolver";
  * sem compra, metade do preço de catálogo, sem promoção.
  */
 export function sellQuote(
@@ -81,7 +82,8 @@ export function sellQuote(
       (a, b) =>
         Date.parse(a.created_at) - Date.parse(b.created_at) ||
         (a.id < b.id ? -1 : a.id > b.id ? 1 : 0),
-    );
+    )
+    .slice(-entry.quantity);
   const oldest = mine.find((p) => !refundable(p, refundOn, now));
   if (oldest)
     return {

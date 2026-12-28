@@ -113,10 +113,16 @@ test("balcão: a mesma escolha do servidor", () => {
   // A mais antiga fora do prazo, mesmo com uma mais nova no prazo.
   const old = bought("a", 901, 72),
     fresh = bought("b", 1200, 2);
-  let q = sellQuote(item, one, [fresh, old], true, now);
+  const two = { quantity: 2, equipped: 0 };
+  let q = sellQuote(item, two, [fresh, old], true, now);
   assert.equal(q.kind, "sell");
   assert.equal(q.price, 450);
   assert.equal(q.purchase.id, "a");
+  // Usou uma: a compra antiga e cara não serve de base para a nova e barata.
+  q = sellQuote(item, one, [fresh, old], true, now);
+  assert.deepEqual(q, { kind: "refund", purchase: fresh });
+  q = sellQuote(item, one, [old, bought("c", 200, 30)], true, now);
+  assert.equal(q.price, 100);
   // Vendida ou devolvida não conta.
   q = sellQuote(
     item,
@@ -136,7 +142,7 @@ test("balcão: a mesma escolha do servidor", () => {
   // Mesma hora: desempata pelo id, como o servidor.
   q = sellQuote(
     item,
-    one,
+    two,
     [bought("y", 400, 50), bought("x", 800, 50)],
     true,
     now,

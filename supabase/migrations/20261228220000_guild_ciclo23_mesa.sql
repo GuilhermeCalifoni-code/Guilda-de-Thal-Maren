@@ -234,7 +234,7 @@ begin
      if props ? 'duas_maos' and shield_i is not null then
        warnings:=warnings||to_jsonb(nm||' pede as duas mãos: com escudo, não dá para usar os dois.');
      end if;
-     md:=case when props ? 'acuidade' then greatest(mods[1],mods[2]) when w->>'kind'='distancia' then mods[2] else mods[1] end;
+     md:=case when private.guild_weapon_agile(e,b,armor_i is null and shield_i is null) then greatest(mods[1],mods[2]) when w->>'kind'='distancia' then mods[2] else mods[1] end;
      prof:=(not built) or coalesce(wprof ? (w->>'group'),false)
        or coalesce(jsonb_typeof(e->'srd_id')='string' and wprof ? (e->>'srd_id'),false);
      duel:=case when style='duelismo' and w->>'kind'='corpo' and not (props ? 'duas_maos') and units=1 then 2 else 0 end;
@@ -353,20 +353,31 @@ select coalesce(jsonb_agg(v order by o),'[]'::jsonb) from jsonb_array_elements(c
         or exists(select 1 from public.guild_reservations r where r.mission_id=mid and r.status='reserved' and r.character_id::text=v->>'source_character'))
 $$;
 
+-- Círculo do maior espaço de magia: Paladino e Patrulheiro avançam na metade do ritmo e o Bruxo
+-- para no 5º (do 6º em diante é Arcana Mística, no próprio círculo). As demais classes, e as que
+-- não conjuram pelo SRD, seguem a tabela do conjurador completo.
+create function private.guild_max_slot(class_name text,lvl int) returns int
+ language sql immutable security definer set search_path='' as $$
+select case when k in ('paladino','paladin','patrulheiro','ranger','guardiao') then case when n<2 then 0 else (n+3)/4 end
+ when k in ('bruxo','warlock') then least(5,(n+1)/2) else least(9,(n+1)/2) end
+from (select translate(lower(coalesce(class_name,'')),'áàâãéêíóôõúç','aaaaeeiooouc') k,greatest(1,least(20,coalesce(lvl,1))) n) x
+$$;
+
 -- O personagem como a mesa precisa dele: o que está equipado, as magias que rolam (prontas ou
 -- não), os efeitos que recebeu (um por magia: duas Bênçãos não somam; os do mestre somam) e a
 -- conta da ficha com eles. "effects" já vem filtrado por guild_vtt_live_effects.
 create function private.guild_vtt_char(mid uuid,cid uuid,effects jsonb) returns jsonb
  language plpgsql stable security definer set search_path='' as $$
 declare c public.guild_characters%rowtype; b jsonb; items jsonb; spells jsonb; fx jsonb; st jsonb; prepares boolean;
- always jsonb; prepared jsonb; known jsonb; ready_presets jsonb; weapons jsonb; stealth boolean; shield boolean;
+ always jsonb; prepared jsonb; known jsonb; ready_presets jsonb; weapons jsonb; stealth boolean; shield boolean; cls text;
 begin
  select * into c from public.guild_characters where id=cid;
  if not found then raise exception 'Personagem não encontrado';end if;
  b:=case when jsonb_typeof(c.sheet_build)='object' then c.sheet_build else '{}'::jsonb end;
  select coalesce(jsonb_agg(jsonb_build_object('id',i.id,'name',i.name,'effects',i.effects,'equipped',gi.equipped,'attuned',gi.attuned,'attunement',i.attunement) order by i.name,i.id),'[]'::jsonb)
    into items from public.guild_inventory gi join public.guild_items i on i.id=gi.item_id where gi.character_id=c.id and gi.equipped>0;
- prepares:=translate(lower(coalesce(c.class_name,'')),'áàâãéêíóôõúç','aaaaeeiooouc') in ('clerigo','cleric','druida','druid','paladino','paladin','mago','wizard');
+ cls:=translate(lower(coalesce(c.class_name,'')),'áàâãéêíóôõúç','aaaaeeiooouc');
+ prepares:=cls in ('clerigo','cleric','druida','druid','paladino','paladin','mago','wizard');
  always:=private.guild_always_prepared(c.class_name,c.subclass,c.level);
  prepared:=case when jsonb_typeof(c.sheet_play->'prepared')='array' then c.sheet_play->'prepared' else '[]'::jsonb end;
  known:=case when jsonb_typeof(b->'spells_known')='array' then b->'spells_known' else '[]'::jsonb end;
@@ -388,19 +399,21 @@ begin
  shield:=exists(select 1 from jsonb_array_elements(items) x where x->'effects' ? 'shield');
  select coalesce(jsonb_agg(k order by k),'[]'::jsonb) into ready_presets from jsonb_each(private.guild_effect_presets()) x(k,v)
   where not (v->>'gm')::boolean and not coalesce((st->>'disadvantage')::boolean,false)
-    and (b='{}'::jsonb or (known ? (v->>'spell') and ((v->>'level')::int=0 or not prepares or prepared ? (v->>'spell') or always ? (v->>'spell'))));
+    and ((b='{}'::jsonb and (cls in ('clerigo','cleric') or (k in ('orientacao','resistencia') and cls in ('druida','druid'))
+        or (k in ('bencao','escudo_da_fe') and cls in ('paladino','paladin') and c.level>=2))) or (known ? (v->>'spell') and ((v->>'level')::int=0 or not prepares or prepared ? (v->>'spell') or always ? (v->>'spell'))));
  return jsonb_build_object('id',c.id,'name',c.name,'level',c.level,'review',c.sheet_review,'build',b,'items',items,'spells',spells,
-   'effects',fx,'stats',st,'prepares',prepares,'max_slot',least(9,(greatest(1,coalesce(c.level,1))+1)/2),'weapons',weapons,
-   'stealth_dis',coalesce(stealth,false),'shield',shield,'presets_ready',ready_presets);
+   'effects',fx,'stats',st,'prepares',prepares,'max_slot',private.guild_max_slot(c.class_name,c.level),'arcanum',cls in ('bruxo','warlock'),'weapons',weapons,
+   'stealth_dis',coalesce(stealth,false),'shield',shield,'unarmored',not shield and not exists(select 1 from jsonb_array_elements(items) x where x->'effects' ? 'armor'),'presets_ready',ready_presets);
 end $$;
 
 -- Para a ficha da mesa ("sheet"): o necessário para os botões de rolar, sem a mochila inteira.
 create function private.guild_vtt_play_sheet(ch jsonb) returns jsonb
- language sql immutable security definer set search_path='' as $$
+ language sql stable security definer set search_path='' as $$
 select jsonb_build_object('stats',ch->'stats','spells',(select coalesce(jsonb_agg(jsonb_build_object('id',s->'id','name',s->'name','level',s->'level',
    'mode',s->'mode','save',s->'save','dice',s->'dice','damage_type',s->'damage_type','upcast_dice',s->'upcast_dice','ready',s->'ready') order by o),'[]'::jsonb)
    from jsonb_array_elements(ch->'spells') with ordinality x(s,o)),
- 'weapons',ch->'weapons','effects',ch->'effects','prepares',ch->'prepares','max_slot',ch->'max_slot','presets_ready',ch->'presets_ready',
+ 'weapons',ch->'weapons','effects',(select coalesce(jsonb_agg((e-'source_owner'-'at')||jsonb_build_object('mine',e->>'source_owner'=auth.uid()::text) order by o),'[]'::jsonb)
+   from jsonb_array_elements(ch->'effects') with ordinality x(e,o)),'prepares',ch->'prepares','max_slot',ch->'max_slot','presets_ready',ch->'presets_ready',
  'stealth_dis',ch->'stealth_dis','shield',ch->'shield','review',ch->'review','half_prof',coalesce(ch->'build'->'half_prof','false'::jsonb),
  'saves',coalesce(ch->'build'->'saves','[]'::jsonb),'skills',coalesce(ch->'build'->'skills','{}'::jsonb))
 $$;
@@ -572,6 +585,8 @@ begin
        label:='Resistência de '||names[idx+1];
        if coalesce(ch->'build'->'saves','[]'::jsonb) @> to_jsonb(idx) then bd:=bd||private.guild_part('Proficiência',pb);end if;
        bd:=bd||private.guild_part('Itens mágicos',(st->>'saves')::int);
+       -- A regra faz falhar sem olhar o dado: a mesa avisa, e o mestre aplica.
+       if idx in (0,1) and conds ?| array['paralisado','atordoado','inconsciente','petrificado'] then label:=label||' (falha automática)';end if;
      end if;
    elsif kind='skill' then
      idx:=array_position(skill_list,key);
@@ -607,7 +622,7 @@ begin
      if two and nullif(w->>'versatile','') is null then raise exception 'Esta arma não é versátil';end if;
      if two and coalesce((ch->>'shield')::boolean,false) then raise exception 'Com escudo, não dá para usar as duas mãos';end if;
      act:=not coalesce((item->>'attunement')::boolean,false) or coalesce((item->>'attuned')::int,0)>0;
-     if props ? 'acuidade' then
+     if private.guild_weapon_agile(item->'effects',ch->'build',(ch->>'unarmored')::boolean) then
        md:=greatest((st->'mods'->>0)::int,(st->'mods'->>1)::int);md_label:=case when (st->'mods'->>1)::int>(st->'mods'->>0)::int then 'DES' else 'FOR' end;
      elsif w->>'kind'='distancia' then md:=(st->'mods'->>1)::int;md_label:='DES';
      else md:=(st->'mods'->>0)::int;md_label:='FOR';end if;
@@ -627,7 +642,8 @@ begin
      if coalesce((st->>'disadvantage')::boolean,false) then raise exception 'Com armadura ou escudo sem proficiência, % não conjura',ch->>'name';end if;
      lvl:=(sp->>'level')::int;
      slot:=case when lvl=0 then 0 else coalesce((b->>'slot')::int,lvl) end;
-     if lvl>0 and slot not between lvl and (ch->>'max_slot')::int then
+     if lvl>0 and slot not between lvl and (ch->>'max_slot')::int
+        and not ((ch->>'arcanum')::boolean and slot=lvl and lvl between 6 and least(9,((ch->>'level')::int+1)/2)) then
        raise exception 'Espaço de magia do %º ao %º círculo',lvl,greatest(lvl,(ch->>'max_slot')::int);
      end if;
      sa:=(st->'spell'->>'ability')::int;
@@ -673,7 +689,8 @@ begin
      if coalesce((st->>'disadvantage')::boolean,false) then raise exception 'Com armadura ou escudo sem proficiência, % não conjura',ch->>'name';end if;
      lvl:=(sp->>'level')::int;
      slot:=case when lvl=0 then 0 else coalesce((b->>'slot')::int,lvl) end;
-     if lvl>0 and slot not between lvl and (ch->>'max_slot')::int then
+     if lvl>0 and slot not between lvl and (ch->>'max_slot')::int
+        and not ((ch->>'arcanum')::boolean and slot=lvl and lvl between 6 and least(9,((ch->>'level')::int+1)/2)) then
        raise exception 'Espaço de magia do %º ao %º círculo',lvl,greatest(lvl,(ch->>'max_slot')::int);
      end if;
      ref:=jsonb_build_object('spell_id',sp->>'id','slot',slot);
@@ -689,7 +706,7 @@ begin
      props:=case when jsonb_typeof(w->'props')='array' then w->'props' else '[]'::jsonb end;
      two:=coalesce((ref->>'two_handed')::boolean,false);
      act:=not coalesce((item->>'attunement')::boolean,false) or coalesce((item->>'attuned')::int,0)>0;
-     if props ? 'acuidade' then
+     if private.guild_weapon_agile(item->'effects',ch->'build',(ch->>'unarmored')::boolean) then
        md:=greatest((st->'mods'->>0)::int,(st->'mods'->>1)::int);md_label:=case when (st->'mods'->>1)::int>(st->'mods'->>0)::int then 'DES' else 'FOR' end;
      elsif w->>'kind'='distancia' then md:=(st->'mods'->>1)::int;md_label:='DES';
      else md:=(st->'mods'->>0)::int;md_label:='FOR';end if;
@@ -764,6 +781,7 @@ revoke all on function private.guild_roll_dice(int,int) from public,anon,authent
 revoke all on function private.guild_roll_terms(jsonb,int,boolean,text) from public,anon,authenticated;
 revoke all on function private.guild_part(text,int) from public,anon,authenticated;
 revoke all on function private.guild_vtt_live_effects(uuid,jsonb) from public,anon,authenticated;
+revoke all on function private.guild_max_slot(text,int) from public,anon,authenticated;
 revoke all on function private.guild_vtt_char(uuid,uuid,jsonb) from public,anon,authenticated;
 revoke all on function private.guild_vtt_play_sheet(jsonb) from public,anon,authenticated;
 revoke all on function private.guild_vtt_view(jsonb,uuid) from public,anon,authenticated;

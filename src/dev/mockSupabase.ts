@@ -4408,7 +4408,8 @@ export function createMockSupabase() {
             (x, y) =>
               Date.parse(x.created_at) - Date.parse(y.created_at) ||
               (x.id < y.id ? -1 : x.id > y.id ? 1 : 0),
-          );
+          )
+          .slice(-row.quantity);
         const bought = open.find((p) => !inWindow(p));
         if (!bought && open.length && refundOn)
           return reject(

@@ -59,7 +59,7 @@ select pg_temp.id(n+100),pg_temp.id(n),'P'||n,'Humano','Guerreiro',100000,'{"hp_
 insert into public.guild_items(id,name,category,price_cp,stock,discount) values
  (pg_temp.id(301),'Espada longa','Armas',1501,9,10),(pg_temp.id(302),'Poção de cura','Consumíveis',5000,9,0),
  (pg_temp.id(303),'Cota de malha','Armaduras',7500,999999,0),(pg_temp.id(304),'Corda de seda','Equipamentos',1000,9,0),
- (pg_temp.id(305),'Lanterna','Equipamentos',500,9,0),(pg_temp.id(306),'Pederneira','Equipamentos',1,9,0);
+ (pg_temp.id(305),'Lanterna','Equipamentos',500,9,0),(pg_temp.id(307),'Tônico','Consumíveis',1000,9,0),(pg_temp.id(306),'Pederneira','Equipamentos',1,9,0);
 insert into public.guild_inventory(character_id,item_id,quantity,equipped) values
  (pg_temp.id(111),pg_temp.id(301),2,1),(pg_temp.id(111),pg_temp.id(302),1,0),(pg_temp.id(111),pg_temp.id(303),1,1),
  (pg_temp.id(111),pg_temp.id(304),3,0),(pg_temp.id(111),pg_temp.id(305),2,0),(pg_temp.id(112),pg_temp.id(304),1,0);
@@ -145,8 +145,20 @@ begin
  n:=(select count(*) from public.guild_ledger where character_id=pg_temp.id(111));
  assert pg_temp.vender(306,0) is null and (select count(*) from public.guild_ledger where character_id=pg_temp.id(111))=n,'item de 1 PC sai por nada, sem extrato';
 
+ -- Usada a cara, a barata não se vende pelo preço da cara.
+ reset role;
+ perform pg_temp.ligar('item_use',true);
+ insert into public.guild_inventory(character_id,item_id,quantity) values(pg_temp.id(111),pg_temp.id(307),2);
+ insert into public.guild_purchases(id,owner_id,character_id,item_id,price_cp,created_at,refund_until) values
+  (pg_temp.id(405),pg_temp.id(11),pg_temp.id(111),pg_temp.id(307),1000,now()-interval '5 days',null),
+  (pg_temp.id(406),pg_temp.id(11),pg_temp.id(111),pg_temp.id(307),200,now()-interval '3 days',null);
+ set local role authenticated;
+ assert pg_temp.err('guild_player','item_use',jsonb_build_object('item_id',pg_temp.id(307),'character_id',pg_temp.id(111),'quantity',1)) is null and pg_temp.m(307)='1/0','usa um tônico';
+ assert pg_temp.vender(307,500) like 'O valor de venda mudou: o balcão agora paga 1 PO.%','a compra do que foi usado não vale mais';
+ assert pg_temp.vender(307,100) is null and pg_temp.vendida(406) and not pg_temp.vendida(405),'vende pela compra barata';
+
  -- 6. Leitura: o dono vê as próprias vendas; outro jogador não.
- assert (select count(*) from public.guild_item_exits where kind='venda')=7,'sete vendas de P11';
+ assert (select count(*) from public.guild_item_exits where kind='venda')=8,'oito vendas de P11';
  assert (select count(*) from public.guild_events where action='sell' and actor_id=pg_temp.id(11))=0,'jogador não lê as atividades';
  perform pg_temp.entrar(12);
  assert (select count(*) from public.guild_item_exits)=0,'outro jogador não lê';

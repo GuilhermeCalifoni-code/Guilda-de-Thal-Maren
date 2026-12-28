@@ -190,7 +190,7 @@ export function computeStats(input: StatsInput): Stats {
         warnings.push(
           name + " pede as duas mãos: com escudo, não dá para usar os dois.",
         );
-      const mod = props.includes("acuidade")
+      const mod = agileWeapon(e, b, armorAt < 0 && shieldAt < 0)
         ? Math.max(mods[0], mods[1])
         : w.kind === "distancia"
           ? mods[1]
@@ -268,7 +268,13 @@ export function computeStats(input: StatsInput): Stats {
   // Ciclo 23: efeitos da mesa na CA (Escudo da Fé ou efeito do mestre), na ordem da entrada.
   for (const fx of Array.isArray(input.effects) ? input.effects : []) {
     const ac = fx?.mods?.ac;
-    if (typeof ac === "number" && Number.isInteger(ac) && ac >= -5 && ac <= 5 && ac !== 0)
+    if (
+      typeof ac === "number" &&
+      Number.isInteger(ac) &&
+      ac >= -5 &&
+      ac <= 5 &&
+      ac !== 0
+    )
       parts.push({ label: fx.label || "Efeito", value: ac });
   }
   for (const k of Object.keys(skills)) if (skills[k] === 0) delete skills[k];
@@ -329,6 +335,28 @@ export function computeStats(input: StatsInput): Stats {
     disadvantage,
     slowed,
   };
+}
+
+/**
+ * Usa o maior entre Força e Destreza: arma com acuidade, ou arma de monge (simples, corpo a
+ * corpo, sem ser pesada nem de duas mãos) nas mãos de um Monge sem armadura nem escudo. O mesmo
+ * que private.guild_weapon_agile.
+ */
+export function agileWeapon(
+  e: NonNullable<StatsItem["effects"]>,
+  build: SheetBuild,
+  unarmored: boolean,
+): boolean {
+  const props = Array.isArray(e.weapon?.props) ? e.weapon.props : [];
+  return (
+    props.includes("acuidade") ||
+    (unarmored &&
+      build.ac_formula === "monge" &&
+      e.weapon?.kind === "corpo" &&
+      e.weapon.group === "simples" &&
+      !props.includes("pesada") &&
+      !props.includes("duas_maos"))
+  );
 }
 
 /** "CA 16 = Cota de malha 16 + Escudo 2" */
