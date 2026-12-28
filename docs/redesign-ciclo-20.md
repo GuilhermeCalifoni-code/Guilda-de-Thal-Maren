@@ -1,4 +1,4 @@
-# Ciclo 20 — Mochila: equipado, consumível e descarte (V0.27.0)
+# Ciclo 20 — Mochila: equipado, consumível e descarte (V0.31.0)
 
 ## O que muda para quem joga
 

@@ -57,10 +57,13 @@ export function ReasonField({
   label,
   value,
   onChange,
+  max = REASON_LIMIT,
 }: {
   label: string;
   value: string;
   onChange: (value: string) => void;
+  /** Limite do servidor para este motivo. */
+  max?: number;
 }) {
   const id = useId();
   return (
@@ -70,14 +73,14 @@ export function ReasonField({
         <textarea
           rows={3}
           required
-          maxLength={REASON_LIMIT}
+          maxLength={max}
           value={value}
           onChange={(e) => onChange(e.target.value)}
           aria-describedby={id}
         />
       </label>
       <small id={id}>
-        {value.length} de {REASON_LIMIT} caracteres
+        {value.length} de {max} caracteres
       </small>
     </div>
   );

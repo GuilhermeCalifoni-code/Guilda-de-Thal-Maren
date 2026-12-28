@@ -5,6 +5,7 @@ import { ConfirmDialog } from "../../components/ui";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   resourceKey,
+  useAdjustDelivered,
   useCredits,
   useFeature,
   useManageDelivered,
@@ -46,6 +47,7 @@ import { isOverdue } from "../../lib/overdueMission";
 import { ItemEdit } from "./ItemEdit";
 import { ItemRulesEdit } from "./ItemRules";
 import { MemberPlan } from "./MemberPlan";
+import { LedgerAdjust } from "./LedgerAdjust";
 import type {
   Char,
   Mission,
@@ -98,6 +100,7 @@ export function AdminScreen({
     promotions = useFeature({ uid, role: profile.role }, "promotions", admin),
     itemEdit = useFeature({ uid, role: profile.role }, "item_edit", admin),
     gear = useFeature({ uid, role: profile.role }, "gear", admin),
+    adjust = useAdjustDelivered({ uid, role: profile.role }, admin),
     // O Super ADM cria contas na Gestão de acessos.
     newPlayer =
       useManageDelivered({ uid, role: profile.role }, admin) &&
@@ -350,6 +353,13 @@ export function AdminScreen({
               do plano.
             </p>
           </FormBox>
+          {adjust && (
+            <LedgerAdjust
+              uid={uid}
+              role={profile.role}
+              members={data.members}
+            />
+          )}
           <FormBox
             title="Cadastrar item de mercado"
             submit="Adicionar ao catálogo"
@@ -489,6 +499,7 @@ export function AdminScreen({
                       mission_reschedule: "Contrato remarcado",
                       reschedule_cancel: "Reserva cancelada após remarcação",
                       reward_fix: "Recompensa corrigida",
+                      ledger_adjust: "Lançamento manual de ouro e PEG",
                       item_edit: "Nome ou preço alterado",
                       item_rules_edit: "Regras de item alteradas",
                       equip: "Item equipado",
@@ -507,6 +518,7 @@ export function AdminScreen({
                       promotion_create: "Promoção criada",
                       promotion_end: "Promoção encerrada",
                       lore_create: "Verbete publicado",
+                      lore_edit: "Verbete editado",
                       rumor_create: "Boato publicado",
                       rumor_review: "Boato revisado",
                     } as Record<string, string>

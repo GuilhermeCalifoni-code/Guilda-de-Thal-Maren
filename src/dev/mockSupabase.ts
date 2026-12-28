@@ -40,12 +40,15 @@ export function createMockSupabase() {
             "prod_admin",
             "c17_admin",
             "c20_admin",
+            "c19_admin",
+            "c19_no_migration",
           ].includes(scenario)
         ? "admin"
         : scenario === "super_admin" ||
             scenario === "r3_super_admin" ||
             scenario === "c8_super_admin" ||
             scenario === "c17_super_admin" ||
+            scenario === "c19_super_admin" ||
             scenario.startsWith("c4_super")
           ? "super_admin"
           : "player";
@@ -1103,9 +1106,12 @@ export function createMockSupabase() {
   // Banco ainda sem a migração do ciclo 17. Nos demais c17_*, os quatro interruptores ligados.
   const noManage = noComplaints || scenario === "c17_no_migration";
   const manageOn = scenario.startsWith("c17_");
+  // Banco ainda sem a migração do ciclo 19: sem lançamento manual nem autores do mural, e a
+  // Biblioteca aceita a ADM como antes.
+  const noAdjust = noManage || scenario === "c19_no_migration";
   // Banco ainda sem a migração do ciclo 20. Nos demais c20_*, a mochila nova ligada, como a
   // migração entrega; c20_off: migração aplicada e "gear" desligado.
-  const noGear = noManage || scenario === "c20_no_migration";
+  const noGear = noAdjust || scenario === "c20_no_migration";
   const gearScenario = scenario.startsWith("c20_") && !noGear;
   const gearOn = (gearScenario && scenario !== "c20_off") || production;
   const features: Record<string, boolean> = {
@@ -1144,8 +1150,41 @@ export function createMockSupabase() {
           item_edit: manageOn,
         }),
     ...(noGear ? {} : { gear: gearOn }),
+    // Só marca a entrega: o servidor não consulta.
+    ...(noAdjust ? {} : { ledger_adjust: true }),
   };
   const cancelHours = features.cancel_24h ? 24 : 48;
+  // Ciclo 19: personagens de outros jogadores, para o lançamento manual da administração.
+  if (scenario.startsWith("c19_")) {
+    const others = [
+      {
+        owner: "mock-c19-ayla",
+        who: "Ayla",
+        name: "Ayla Corvoterra",
+        level: 1,
+        peg: 0,
+        gold_cp: 4000,
+      },
+      {
+        owner: "mock-c19-bento",
+        who: "Bento",
+        name: "Bento Pedrafunda",
+        level: 2,
+        peg: 7,
+        gold_cp: 150,
+      },
+    ];
+    for (const { owner, who, name, level, ...balance } of others) {
+      const member = { id: owner, display_name: who, role: "player" };
+      members.push(member);
+      rows.profiles.push(member);
+      const id = "mock-c19-char-" + who.toLowerCase();
+      characters.push({
+        ...character(id, name, level, "approved", owner),
+        ...balance,
+      });
+    }
+  }
   if (scenario.startsWith("c6_")) {
     const [aldric, lyra] = characters;
     const purchase = (
@@ -1773,6 +1812,8 @@ export function createMockSupabase() {
   const subscriptionDenied =
     "Assinatura inativa: regularize para fazer novas reservas";
   const adminOnly = "Acesso administrativo necessário";
+  const loreWriter =
+    "Só o Super ADM escreve na Biblioteca. A administração continua lendo todos os verbetes.";
   const changed = (what: string) =>
     `O ${what} mudou enquanto você editava. Confira o valor atual e tente de novo.`;
   const invalid = () => reject("Valor fora do limite", "23514");
@@ -2253,6 +2294,7 @@ export function createMockSupabase() {
     ];
   if (!noPromotions)
     actionsOf.guild_promotion = ["promotion_create", "promotion_end"];
+  if (!noAdjust) actionsOf.guild_adjust = ["ledger_adjust"];
   if (!noManage)
     actionsOf.guild_manage = [
       "mission_reschedule",
@@ -3028,6 +3070,21 @@ export function createMockSupabase() {
             .map(({ id, display_name }) => ({ id, display_name })),
         );
       }
+      // Ciclo 19: mirrors private.guild_rumor_authors.
+      if (name === "guild_rumor_authors") {
+        if (noAdjust)
+          return reject(
+            "Could not find the function public.guild_rumor_authors",
+            "PGRST202",
+          );
+        if (!authorized()) return reject("Acesso não autorizado", "42501");
+        const authorIds = new Set(rows.guild_rumors.map((r) => r.author_id));
+        return ok(
+          rows.profiles
+            .filter((profile) => authorIds.has(profile.id))
+            .map(({ id, display_name }) => ({ id, display_name })),
+        );
+      }
       const a = args?.a,
         b = args?.b || {};
       mockActions.push({ name, a, b: clone(b) });
@@ -3296,6 +3353,8 @@ export function createMockSupabase() {
         if (!isAdmin()) return reject(adminOnly);
         const r = rows.guild_lore.find((x) => x.id === b.id);
         if (a === "lore_edit" && !r) return reject(notFound);
+        // Ciclo 19: mirrors private.guild_lore_writer, que só dispara quando há linha a gravar.
+        if (!noAdjust && role !== "super_admin") return reject(loreWriter);
         const values = {
           title: String(b.title ?? "").trim(),
           category: b.category,
@@ -3676,6 +3735,89 @@ export function createMockSupabase() {
           created_at: new Date().toISOString(),
         });
         return done(item.id, `${c.name} descartou ${item.name}`);
+      }
+      // Ciclo 19: mirrors private.guild_adjust.
+      if (name === "guild_adjust") {
+        if (!isAdmin()) return reject(adminOnly);
+        const why = String(b.reason ?? "").replace(
+          /^[ \t\r\n]+|[ \t\r\n]+$/g,
+          "",
+        );
+        if (why.length < 3 || why.length > 500)
+          return reject("Informe o motivo, de 3 a 500 caracteres");
+        const number = (value: unknown) =>
+          value === undefined || value === null || typeof value === "number";
+        if (!number(b.gold_cp) || !number(b.peg))
+          return reject("Informe o ouro e o PEG em números");
+        const coins = Number(b.gold_cp ?? 0),
+          points = Number(b.peg ?? 0);
+        if (!Number.isInteger(coins) || !Number.isInteger(points))
+          return reject("invalid input syntax for type bigint", "22P02");
+        if (Math.abs(coins) > 100000000)
+          return reject(
+            "O ouro de um lançamento vai de −1.000.000 a +1.000.000 PO",
+          );
+        if (Math.abs(points) > 456)
+          return reject("O PEG de um lançamento vai de −456 a +456");
+        if (!coins && !points)
+          return reject("Informe quanto de ouro ou de PEG dar ou tirar");
+        const c = rows.guild_characters.find((x) => x.id === b.character_id);
+        if (!c) return reject("Personagem não encontrado");
+        if (c.owner_id === uid)
+          return reject(
+            "Você não pode lançar ouro ou PEG no próprio personagem",
+          );
+        if (
+          ("expected_gold_cp" in b && b.expected_gold_cp !== c.gold_cp) ||
+          ("expected_peg" in b && b.expected_peg !== c.peg)
+        )
+          return reject(
+            `O saldo de ${c.name} mudou enquanto você editava. Confira o valor atual e tente de novo.`,
+          );
+        if (c.gold_cp + coins < 0)
+          return reject(
+            `${c.name} tem ${goldText(c.gold_cp)}: não dá para tirar ${goldText(-coins)}`,
+          );
+        if (c.gold_cp + coins > 100000000000)
+          return reject(`O saldo de ${c.name} passaria de 1.000.000.000 PO`);
+        if (c.peg + points < 0)
+          return reject(
+            `${c.name} tem ${c.peg} PEG: não dá para tirar ${-points}`,
+          );
+        if (points < 0 && c.peg + points < pegByLevel[c.level - 1])
+          return reject(
+            `${c.name} já está no nível ${c.level}, que pede ${pegByLevel[c.level - 1]} PEG, e ficaria com ${c.peg + points}. O nível não desce, então este lançamento não pode ser feito.`,
+          );
+        const next = pegByLevel[c.level];
+        // Mirrors private.guild_level_notice, que roda antes da mensagem do lançamento.
+        if (c.level < 20 && c.peg < next && c.peg + points >= next)
+          notify(
+            c.owner_id,
+            "level",
+            clip(`${c.name} pode evoluir para o nível ${c.level + 1}.`),
+            c.id,
+          );
+        changeBalance(c, "ajuste", coins, points, null, undefined, why);
+        const detail = [
+          coins ? (coins > 0 ? "+" : "−") + goldText(Math.abs(coins)) : "",
+          points ? (points > 0 ? "+" : "−") + Math.abs(points) + " PEG" : "",
+        ]
+          .filter(Boolean)
+          .join(" e ");
+        notify(
+          c.owner_id,
+          "reward",
+          clip(
+            `A Guilda fez um lançamento manual em ${c.name}: ${detail}. Motivo: ${why}`,
+          ),
+          c.id,
+        );
+        const result = done(
+          c.id,
+          `${c.name}: ${detail}. Motivo: ${why}`.slice(0, 500),
+        );
+        Object.assign(result.data, { gold_cp: c.gold_cp, peg: c.peg });
+        return result;
       }
       if (name === "guild_manage") {
         const feature = (

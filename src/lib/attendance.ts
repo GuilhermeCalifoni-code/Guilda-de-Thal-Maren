@@ -16,6 +16,21 @@ export const toReward = (a: Attendance): Reward =>
       }
     : { present: false, peg: 0, gold_cp: 0 };
 
+/**
+ * Mexer no PEG ou no ouro de quem ainda não foi marcado já marca Presente. De quem está
+ * Ausente, só guarda o valor: `absent` pede para a tela lembrar que ausente não recebe nada.
+ */
+export function rewardEdit(
+  mark: Attendance,
+  part: Partial<Pick<Attendance, "peg" | "gold">>,
+): { mark: Attendance; absent: boolean } {
+  return mark.present === false
+    ? { mark: { ...mark, ...part }, absent: true }
+    : { mark: { ...mark, ...part, present: true }, absent: false };
+}
+export const ABSENT_HINT =
+  "Ausente não recebe PEG nem ouro. Para dar a recompensa, marque Presente.";
+
 const rewardText = (peg: number, gold: number) =>
   peg || gold ? peg + " PEG · " + money(gold) : "sem recompensas";
 export const summaryText = (r: Reward) =>

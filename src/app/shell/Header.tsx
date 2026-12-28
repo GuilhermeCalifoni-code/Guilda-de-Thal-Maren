@@ -8,6 +8,7 @@ import { paths } from "../routes";
 import { rank, roleNames, sections, type Profile } from "../roles";
 import { ShellIcon } from "./Icon";
 import { ModeSwitch, useMode } from "./Mode";
+import { TavernMusic } from "./TavernMusic";
 
 const mainIds = [
   "home",
@@ -118,6 +119,7 @@ export function Header({
       </nav>
       <div className="ln-header-actions">
         {staff && <ModeSwitch className="ln-mode-desktop" />}
+        <TavernMusic />
         <button
           className="ln-round ln-menu-toggle"
           type="button"

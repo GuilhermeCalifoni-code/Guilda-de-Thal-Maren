@@ -43,6 +43,12 @@ export const isRewardFix = (
   row: Pick<LedgerRow, "kind" | "reference_id" | "note">,
 ) => row.kind === "ajuste" && !!row.reference_id && !!row.note;
 
+/** Lançamento manual da administração (ciclo 19): sem contrato, sempre com motivo. */
+export const isManualAdjust = (
+  row: Pick<LedgerRow, "kind" | "reference_id" | "note">,
+) => row.kind === "ajuste" && !row.reference_id && !!row.note;
+export const MANUAL_ADJUST_TITLE = "Lançamento manual da Guilda";
+
 /** `name`: contrato ou item, quando ainda dá para ler. */
 export function ledgerTitle(
   kind: string,

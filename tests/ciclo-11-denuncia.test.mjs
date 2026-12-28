@@ -56,6 +56,8 @@ test("prod e prod_admin: só os interruptores ligados em produção", async () =
         "gear",
         "hp_no_review",
         "item_use",
+        // Ciclo 19: só marca a entrega; vem ligada na migração.
+        "ledger_adjust",
         "no_overlap",
         "party",
         "promotions",
@@ -171,10 +173,7 @@ test("administração: lê a prova, com registro agrupado, até encerrar", async
   assert.equal(page.reported.account, "Conta de Ayla");
   assert.equal(page.reported.account_email, "mock-c9-ayla@example.test");
   await register();
-  assert.equal(
-    (await read(db, t.id, page.next)).messages.length + 30,
-    37,
-  );
+  assert.equal((await read(db, t.id, page.next)).messages.length + 30, 37);
   // Vencida a validade, a tela registra de novo.
   const real = Date.now;
   Date.now = () => real() + 15 * 60000 + 1000;

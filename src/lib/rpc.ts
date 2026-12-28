@@ -39,6 +39,8 @@ const gearActions = [
   "discard",
   "item_rules_edit",
 ];
+/** Ação do ciclo 19: lançamento manual de ouro e PEG pela administração. */
+const adjustActions = ["ledger_adjust"];
 export async function guildRpc(
   action: string,
   body: Record<string, unknown>,
@@ -78,7 +80,9 @@ export async function guildRpc(
                 ? "guild_manage"
                 : gearActions.includes(action)
                   ? "guild_gear"
-                  : "guild_action",
+                  : adjustActions.includes(action)
+                    ? "guild_adjust"
+                    : "guild_action",
     { a: action, b: body },
   );
   if (error)
@@ -159,6 +163,7 @@ const affected: Record<string, (keyof Data | "ledger")[]> = {
     "notifications",
   ],
   reward_fix: ["reservations", "characters", "notifications", "ledger"],
+  ledger_adjust: ["characters", "notifications", "ledger", "events"],
   item_edit: ["items"],
   equip: ["inventory"],
   unequip: ["inventory"],
@@ -184,6 +189,7 @@ const alsoRead: Record<string, string[]> = {
   reschedule_cancel: ["guild-party", "guild-session-info"],
   item_edit: ["guild-promotions"],
   discard: ["guild-item-exits"],
+  rumor_create: ["guild-rumor-authors"],
 };
 export async function invalidateAction(
   client: QueryClient,
